@@ -1056,3 +1056,446 @@ html[data-theme="dark"] .bg-accent-1 {
 html[data-theme="dark"] .bg-accent-3 {
   background-color: rgba(216,75,126,0.2) !important;
 }
+
+/* ════════════════════════════════════════════════════════════
+   DARK MODE — surfaces fast-override.css hardcodes light
+   (fast-override paints ~73 rules white/cream/grey with
+   !important; clay-override.css loads AFTER it, so these
+   same-specificity rules win by order. Anything prefixed
+   with #main-content or :root needs that prefix kept so the
+   specificity matches or beats fast-override's.)
+   ════════════════════════════════════════════════════════════ */
+
+/* — Page canvas — */
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background: #0F172A !important;
+  background-color: #0F172A !important;
+  color-scheme: dark !important;
+}
+html[data-theme="dark"] body {
+  color: #E2E8F0 !important;
+}
+html[data-theme="dark"] body main p,
+html[data-theme="dark"] body main li,
+html[data-theme="dark"] body main td {
+  color: #CBD5E1 !important;
+}
+
+/* — Header / nav chrome — */
+html[data-theme="dark"] header.top,
+html[data-theme="dark"] header[data-public-header] {
+  background: rgba(15,23,42,0.96) !important;
+  border-bottom-color: #334155 !important;
+}
+html[data-theme="dark"] header[data-public-header].pw-scrolled {
+  background: rgba(15,23,42,0.94) !important;
+}
+html[data-theme="dark"] header nav a.border-border,
+html[data-theme="dark"] header[data-public-header] button:not([aria-controls]),
+html[data-theme="dark"] header[data-public-header] button[aria-controls],
+html[data-theme="dark"] .menu-btn {
+  background: #1A2744 !important;
+  border-color: #334155 !important;
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] nav.bar .links {
+  background: rgba(15,23,42,0.98) !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] nav.bar .links a,
+html[data-theme="dark"] nav.bar a.nav {
+  color: #CBD5E1 !important;
+}
+html[data-theme="dark"] nav.bar a.nav:hover,
+html[data-theme="dark"] nav.bar a.nav.active {
+  color: #F472B6 !important;
+}
+html[data-theme="dark"] nav.bar a[aria-current="page"],
+html[data-theme="dark"] nav.bar .links a[aria-current="page"] {
+  color: #F472B6 !important;
+}
+
+/* — Hero band (fast paints it #ecedf0) — */
+html[data-theme="dark"] .hero {
+  background: #16203A !important;
+  background-image: none !important;
+  border-bottom-color: #334155 !important;
+}
+html[data-theme="dark"] .hero::before {
+  background: radial-gradient(600px 220px at 50% 0, rgba(216,75,126,0.14), transparent 70%) !important;
+}
+html[data-theme="dark"] .hero .sub,
+html[data-theme="dark"] .hero .hero-sub,
+html[data-theme="dark"] .hero-meta {
+  color: #94A3B8 !important;
+}
+html[data-theme="dark"] .hero-head,
+html[data-theme="dark"] .hero-head span {
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] .hero-chips li:hover {
+  color: #F1F5F9 !important;
+}
+
+/* — Kickers / callouts / inline code — */
+html[data-theme="dark"] .kicker {
+  background: rgba(216,75,126,0.14) !important;
+  border-color: rgba(216,75,126,0.4) !important;
+  color: #F9A8D4 !important;
+}
+html[data-theme="dark"] .warn,
+html[data-theme="dark"] .error-box {
+  background: rgba(216,75,126,0.12) !important;
+  color: #F9A8D4 !important;
+}
+html[data-theme="dark"] .md code {
+  background: #16203A !important;
+  color: #F9A8D4 !important;
+}
+html[data-theme="dark"] .md pre {
+  background: #16203A !important;
+  border-color: #334155 !important;
+  color: #E2E8F0 !important;
+}
+html[data-theme="dark"] .cf-status.ok,
+html[data-theme="dark"] .expiry {
+  background: rgba(216,75,126,0.14) !important;
+  color: #F9A8D4 !important;
+}
+html[data-theme="dark"] .cf-status.bad {
+  background: #4C1D2E !important;
+  color: #FCA5A5 !important;
+}
+
+/* — Generic cards / panels / sections — */
+html[data-theme="dark"] :is(.card, .panel, .glass, .glass-panel, .dl-card,
+  .stat, .hint, [class*="card"], [class*="panel"], article, aside),
+html[data-theme="dark"] #features > div,
+html[data-theme="dark"] #performance > div,
+html[data-theme="dark"] #screenshots > div,
+html[data-theme="dark"] #faq > div,
+html[data-theme="dark"] [class*="border-neutral-800"],
+html[data-theme="dark"] .creator,
+html[data-theme="dark"] .qa,
+html[data-theme="dark"] #feed > article,
+html[data-theme="dark"] .outside,
+html[data-theme="dark"] .cf-section,
+html[data-theme="dark"] .lnk,
+html[data-theme="dark"] .pay-trust li,
+html[data-theme="dark"] .tbl-scroll,
+html[data-theme="dark"] .checkout .panel {
+  background: #16203A !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] .lnk,
+html[data-theme="dark"] .pay-trust li {
+  color: #CBD5E1 !important;
+}
+
+html[data-theme="dark"] :root .bg-card,
+html[data-theme="dark"] :root .dl-card,
+html[data-theme="dark"] :root .cta-button,
+html[data-theme="dark"] :root .download-btn,
+html[data-theme="dark"] :root .skeuo-shadow,
+html[data-theme="dark"] :root .bg-secondary {
+  background-color: #16203A !important;
+}
+
+/* — #main-content blocks (fast prefixes these with an ID) — */
+html[data-theme="dark"] #main-content .how-card,
+html[data-theme="dark"] #main-content .video-card,
+html[data-theme="dark"] #main-content .shot {
+  background: #16203A !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] #main-content .watch-demo {
+  background: #1A2744 !important;
+  border-color: #334155 !important;
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] #main-content .cta-band .magmad-download,
+html[data-theme="dark"] #main-content .cta-band .watch-demo,
+html[data-theme="dark"] #main-content .cta-band .magmad-platforms a {
+  background: #1A2744 !important;
+  border-color: #334155 !important;
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] #main-content .cta-band .magmad-platforms a:hover {
+  background: rgba(216,75,126,0.16) !important;
+  color: #F472B6 !important;
+}
+
+/* — Tables — */
+html[data-theme="dark"] .tbl thead th {
+  background: #1A2744 !important;
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] .tbl thead th:first-child {
+  background: #1A2744 !important;
+  color: #94A3B8 !important;
+}
+html[data-theme="dark"] .tbl th[scope="row"] {
+  background: #16203A !important;
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] .tbl td.col-hot {
+  background: rgba(216,75,126,0.1) !important;
+}
+html[data-theme="dark"] main .rank {
+  background: #16203A !important;
+  border-color: #334155 !important;
+}
+
+/* — Forms / checkout / contact — */
+html[data-theme="dark"] .checkout .plan-sum,
+html[data-theme="dark"] .checkout input,
+html[data-theme="dark"] .cf-field input,
+html[data-theme="dark"] .cf-field select,
+html[data-theme="dark"] .cf-field textarea,
+html[data-theme="dark"] input[readonly],
+html[data-theme="dark"] .mail,
+html[data-theme="dark"] .suffix {
+  background: #0F172A !important;
+  border-color: #334155 !important;
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] .checkout input::placeholder,
+html[data-theme="dark"] .cf-field input::placeholder,
+html[data-theme="dark"] .cf-field textarea::placeholder {
+  color: #64748B !important;
+}
+html[data-theme="dark"] .suffix,
+html[data-theme="dark"] input[readonly] {
+  color: #94A3B8 !important;
+}
+
+/* — Footer — */
+html[data-theme="dark"] footer.foot {
+  background: #0B1220 !important;
+  border-top-color: #334155 !important;
+  color: #94A3B8 !important;
+}
+html[data-theme="dark"] footer.foot a {
+  color: #CBD5E1 !important;
+}
+html[data-theme="dark"] footer.foot a:hover {
+  color: #F472B6 !important;
+}
+
+/* — Text tokens fast-override pins to near-black — */
+html[data-theme="dark"] a {
+  color: #F472B6 !important;
+}
+html[data-theme="dark"] a:hover {
+  color: #F9A8D4 !important;
+}
+html[data-theme="dark"] .text-foreground,
+html[data-theme="dark"] .text-foreground-1 {
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] .text-foreground-2 {
+  color: #CBD5E1 !important;
+}
+html[data-theme="dark"] .text-muted,
+html[data-theme="dark"] .meta,
+html[data-theme="dark"] .eyebrow,
+html[data-theme="dark"] .chip-muted {
+  color: #94A3B8 !important;
+}
+html[data-theme="dark"] .text-brand-ink {
+  color: #F472B6 !important;
+}
+html[data-theme="dark"] .sec-head span {
+  color: #F472B6 !important;
+}
+
+/* — Ad slots (kept for /subdomains/) — */
+html[data-theme="dark"] .adbar {
+  background: #16203A !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] .ad-slot {
+  background: #16203A !important;
+  border-color: #334155 !important;
+  color: #94A3B8 !important;
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK MODE — 2 · token cascade fix (the real root cause)
+
+   Sections 0/1/10 declare the light clay tokens on `html body`
+   (specificity 0,0,2). The dark block above only re-declared them
+   on `html[data-theme="dark"]` — but a custom property declared on
+   <body> itself beats the value INHERITED from <html>, so every
+   `var(--clay-card)` mirror in section 10 kept resolving to cream.
+   Re-declaring on `html[data-theme="dark"] body` (0,1,2) wins on
+   the element itself and cascades to all descendants.
+   ════════════════════════════════════════════════════════════ */
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  --bg: #0F172A !important;
+  --bg-soft: #16203A !important;
+  --bg-2: #0F172A !important;
+  --bg-3: #1E293B !important;
+  --line: #334155 !important;
+  --line-2: #475569 !important;
+  --deep: #0B1220 !important;
+  --text: #E2E8F0 !important;
+  --muted: #94A3B8 !important;
+  --dim: #CBD5E1 !important;
+  --dim-deco: #94A3B8 !important;
+
+  /* index inline <style> shorthands */
+  --background: #0F172A !important;
+  --foreground: #E2E8F0 !important;
+  --card: #16203A !important;
+  --card-foreground: #E2E8F0 !important;
+  --popover: #16203A !important;
+  --popover-foreground: #E2E8F0 !important;
+  --primary-foreground: #0B1220 !important;
+  --secondary: #1E293B !important;
+  --secondary-foreground: #E2E8F0 !important;
+  --muted: #94A3B8 !important;          /* TEXT token (color: var(--muted) x17) — never a dark surface */
+  --muted-foreground: #94A3B8 !important;
+  --accent: #F472B6 !important;         /* used as link-hover TEXT and as selection/table bg — needs solid pink */
+  --accent-foreground: #F9A8D4 !important;
+  --border: #334155 !important;
+  --input: #334155 !important;
+  --brand-ink: #F472B6 !important;
+
+  /* fast-override.css:637-639 pins these to near-black !important;
+     without a dark counterpart every var(--ink*) text (plans tier
+     names, prices, checkout rows) renders black-on-navy */
+  --ink: #F1F5F9 !important;
+  --ink-2: #CBD5E1 !important;
+  --ink-3: #94A3B8 !important;
+  --line-soft: #334155 !important;
+  --brand-soft: #F9A8D4 !important;
+  --brand-dim: #64748B !important;
+  --green: #4ADE80 !important;
+  --accent-1: #F472B6 !important;
+  --accent-ink: #0B1220 !important;
+  --bg-2: #16203A !important;
+  --bg-3: #1E293B !important;
+
+  /* clay mirror-layer tokens (section 10) */
+  --clay-card: #16203A !important;
+  --clay-line: #334155 !important;
+  --clay-line-hi: #475569 !important;
+  --clay-shadow:
+    0 1px 2px rgba(0,0,0,0.35), 0 10px 30px rgba(0,0,0,0.35),
+    inset 0 1px 0 rgba(255,255,255,0.05) !important;
+  --clay-shadow-hi:
+    0 2px 6px rgba(0,0,0,0.4), 0 16px 44px rgba(0,0,0,0.45),
+    inset 0 1px 0 rgba(255,255,255,0.07) !important;
+  --clay-shadow-sm:
+    0 1px 2px rgba(0,0,0,0.35),
+    inset 0 1px 0 rgba(255,255,255,0.05) !important;
+  --clay-shadow-sm-hi:
+    0 2px 6px rgba(0,0,0,0.4),
+    inset 0 1px 0 rgba(255,255,255,0.07) !important;
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK MODE — 3 · index.html inline <style> opponents
+
+   index.html carries its own fastclient restyle in <head> with
+   `html #main-content …` ID selectors (specificity 1,1,1) that the
+   generic dark rules below cannot outrank. Mirror each one here
+   with an `html[data-theme="dark"] #main-content …` prefix (2,1,1)
+   so clay-override.css wins by specificity, not just by order.
+   ════════════════════════════════════════════════════════════ */
+
+/* hero stage: replace the white smoke gradient with a night one */
+html[data-theme="dark"] #hero::before {
+  background:
+    radial-gradient(ellipse 55% 45% at 78% 6%, rgba(216,75,126,0.16) 0%, rgba(216,75,126,0) 62%),
+    radial-gradient(ellipse 38% 32% at 18% 88%, rgba(56,120,255,0.14) 0%, rgba(56,120,255,0) 70%),
+    linear-gradient(180deg, #131C30 0%, #101A2C 62%, #0F172A 100%) !important;
+}
+
+/* hero copy: index pins these to ink #191817 */
+html[data-theme="dark"] .home-sub,
+html[data-theme="dark"] .hero-sub {
+  color: #94A3B8 !important;
+}
+html[data-theme="dark"] .hero-chips li,
+html[data-theme="dark"] .hero-chips li:hover {
+  color: #E2E8F0 !important;
+}
+html[data-theme="dark"] .hero-badge {
+  background: rgba(216,75,126,0.16) !important;
+  border-color: rgba(216,75,126,0.4) !important;
+  color: #F9A8D4 !important;
+}
+html[data-theme="dark"] .hero-shot {
+  border-color: #334155 !important;
+}
+
+/* header nav links: `html header[data-public-header] nav a` = 0,1,4 */
+html[data-theme="dark"] header[data-public-header] nav a,
+html[data-theme="dark"] nav[aria-label="Main navigation"] a {
+  color: #CBD5E1 !important;
+}
+html[data-theme="dark"] header[data-public-header] nav a:hover,
+html[data-theme="dark"] nav[aria-label="Main navigation"] a:hover {
+  color: #F472B6 !important;
+}
+html[data-theme="dark"] header[data-public-header] a[aria-label="Isolate Client home"] span {
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] header[data-public-header] button svg {
+  color: #E2E8F0 !important;
+}
+
+/* feature + how-it-works typography: `html #main-content …` = 1,1,1 */
+html[data-theme="dark"] #main-content .f-title,
+html[data-theme="dark"] #main-content .how-title {
+  color: #F1F5F9 !important;
+}
+html[data-theme="dark"] #main-content .f-text,
+html[data-theme="dark"] #main-content .how-body {
+  color: #94A3B8 !important;
+}
+html[data-theme="dark"] #main-content .how-card {
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] #main-content .f-icon {
+  background: rgba(216,75,126,0.16) !important;
+  color: #F472B6 !important;
+}
+html[data-theme="dark"] #main-content .how-num {
+  background: rgba(216,75,126,0.2) !important;
+  color: #F9A8D4 !important;
+}
+html[data-theme="dark"] #main-content .shot figcaption,
+html[data-theme="dark"] #main-content .video-label {
+  color: #CBD5E1 !important;
+}
+html[data-theme="dark"] #main-content #performance > div {
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] #main-content #faq details {
+  border-color: #334155 !important;
+}
+
+/* section-head orange span reads fine on dark — keep it, but index's
+   `html .sec-head span` (0,1,1) must not lose to nothing: assert it */
+html[data-theme="dark"] .sec-head span {
+  color: #F472B6 !important;
+}
+
+/* clay section 5 input wells + section 8 toast are still cream */
+html[data-theme="dark"] #xf-toast {
+  background: #16203A !important;
+  color: #E2E8F0 !important;
+}
+html[data-theme="dark"] #xf-toast h4 { color: #F1F5F9 !important; }
+html[data-theme="dark"] #xf-toast p { color: #94A3B8 !important; }
+
+/* clay section 7 footer gradient is cream */
+html[data-theme="dark"] footer.foot {
+  background: #0B1220 !important;
+}

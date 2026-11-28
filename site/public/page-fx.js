@@ -190,8 +190,16 @@
   function getTheme() {
     var attr = document.documentElement.getAttribute('data-theme');
     if (attr === 'dark' || attr === 'light') return attr;
-    var stored = localStorage.getItem(THEME_KEY);
+    var stored = null;
+    try { stored = localStorage.getItem(THEME_KEY); } catch (e) { /* private mode */ }
     if (stored === 'dark' || stored === 'light') return stored;
+    // No stored choice and no attribute yet — follow the OS preference
+    // rather than defaulting everyone to light.
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+      }
+    } catch (e) { /* matchMedia unsupported */ }
     return 'light';
   }
 

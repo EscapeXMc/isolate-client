@@ -5,20 +5,47 @@
  * It must stay in sync with the ThemeProvider's storageKey ("isolate-appearance")
  * in the app bundle — the two used to disagree, which meant the theme the
  * visitor picked was never the one that was restored.
+ *
+ * Resolution order (first match wins):
+ *   1. An explicit choice the visitor made via the Appearance toggle
+ *      (localStorage "isolate-appearance" = "light" | "dark").
+ *   2. The operating system preference via prefers-color-scheme.
+ *   3. Dark, as a last resort.
+ *
+ * BOTH the class (light/dark) and the data-theme attribute are set here:
+ * clay-override.css — the skin loaded last on every page — keys its dark
+ * mode off `html[data-theme="dark"]`, so setting only the class left the
+ * attribute stale and the site stuck on light regardless of the OS.
  */
 (function () {
   "use strict";
 
   var KEY = "isolate-appearance";
-  // The site is pure-black (#0a0a0a) only — always boot dark so Tailwind
-  // `dark:` variants (splash invert, surfaces) resolve correctly regardless
-  // of the visitor's OS preference.
   var DEFAULT = "dark";
   var root = document.documentElement;
 
+  function systemTheme() {
+    try {
+      if (
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches
+      ) {
+        return "dark";
+      }
+      return "light";
+    } catch (e) {
+      return DEFAULT;
+    }
+  }
+
   function apply(theme) {
+    if (theme !== "light" && theme !== "dark") theme = DEFAULT;
+
+    // Class + attribute must agree — the skins read both.
     root.classList.remove("light", "dark");
-    if (theme === "light" || theme === "dark") root.classList.add(theme);
+    root.classList.add(theme);
+    root.setAttribute("data-theme", theme);
+
     root.style.colorScheme = theme === "light" ? "light" : "dark";
 
     // Some Android WebViews force their own dark mode on top of ours and
@@ -39,16 +66,9 @@
     /* private mode */
   }
 
-  var theme = stored || DEFAULT;
-  if (theme === "system") {
-    theme =
-      window.matchMedia &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-  }
-  // Pure-black redesign: dark is the only scheme, whatever was stored.
-  theme = "dark";
+  // An explicit visitor choice wins; otherwise follow the OS.
+  var theme =
+    stored === "light" || stored === "dark" ? stored : systemTheme();
 
   apply(theme);
 })();
