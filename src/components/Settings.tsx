@@ -1,4 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  User,
+  Gauge,
+  Monitor,
+  Coffee,
+  Sparkles,
+  RefreshCw,
+  Zap,
+  MessageCircle,
+  Info,
+  Search,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useApp } from "../stores/app";
 import { api } from "../lib/tauri";
 import type { BoostResult } from "../lib/types";
@@ -24,6 +37,21 @@ const BOOST_TOGGLES: { key: string; label: string; hint: string; win?: boolean }
   { key: "boost_optimize_memory", label: "Tune memory priority", hint: "Windows only", win: true },
 ];
 
+// Sticky nav registry — icon/label for the pill bar, keys power the search.
+const SECTIONS: { id: string; label: string; icon: LucideIcon; keys: string }[] = [
+  { id: "sec-account", label: "Account", icon: User, keys: "account microsoft offline username sign in sign out uuid skin profile" },
+  { id: "sec-performance", label: "Performance", icon: Gauge, keys: "performance memory ram mb xms jvm arguments heap allocation" },
+  { id: "sec-window", label: "Game Window", icon: Monitor, keys: "game window resolution fullscreen width height monitor size auto" },
+  { id: "sec-java", label: "Java", icon: Coffee, keys: "java jdk temurin runtime install rescan version path" },
+  { id: "sec-ai", label: "Isolate AI", icon: Sparkles, keys: "isolate ai groq gemini api key model llm chat" },
+  { id: "sec-updates", label: "Updates", icon: RefreshCw, keys: "updates updater version download feed release github check" },
+  { id: "sec-boost", label: "Boost", icon: Zap, keys: "game boost cleanup temp dns recycle thumbnail processes fps mods memory" },
+  { id: "sec-discord", label: "Discord", icon: MessageCircle, keys: "discord rich presence rpc profile status" },
+  { id: "sec-about", label: "About", icon: Info, keys: "about version data folder path support email copy open" },
+];
+
+const gb = (mb: number) => (mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${mb} MB`);
+
 export default function Settings() {
   const settings = useApp((s) => s.settings);
   const java = useApp((s) => s.java);
@@ -44,6 +72,11 @@ export default function Settings() {
   const [resW, setResW] = useState(String(settings.resolution_width ?? 0));
   const [resH, setResH] = useState(String(settings.resolution_height ?? 0));
   const fullscreen = settings.fullscreen ?? false;
+
+  // Sticky section nav + search.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [q, setQ] = useState("");
+  const [active, setActive] = useState(SECTIONS[0].id);
 
   // Microsoft device-code flow lives in the store (survives navigation).
   const ms = useApp((s) => s.msCode);
@@ -81,11 +114,70 @@ export default function Settings() {
     };
   }, []);
 
+  // Scrollspy — highlight the pill for whichever section owns the upper half
+  // of the viewport. Re-binds when search re-renders the section list.
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+    const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(
+      (e): e is HTMLElement => e !== null,
+    );
+    if (!els.length) return;
+    const byId = new Map(els.map((e) => [e.id, e]));
+    const seen = new Set<string>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) seen.add(e.target.id);
+          else seen.delete(e.target.id);
+        }
+        // Sections stack top-to-bottom, so the active one is the *last* to
+        // enter the band — i.e. the visible one with the greatest top. Picking
+        // the first registry hit kept the previous section lit while the next
+        // one already filled the screen.
+        let activeId: string | null = null;
+        let bestTop = -Infinity;
+        for (const id of seen) {
+          const el = byId.get(id);
+          if (!el) continue;
+          const top = el.getBoundingClientRect().top;
+          if (top > bestTop) {
+            bestTop = top;
+            activeId = id;
+          }
+        }
+        if (activeId) setActive(activeId);
+      },
+      { root, rootMargin: "0px 0px -55% 0px", threshold: 0 },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [q]);
+
+  const query = q.trim().toLowerCase();
+  const visible = SECTIONS.filter(
+    (s) => !query || `${s.label} ${s.keys}`.toLowerCase().includes(query),
+  );
+  const shown = new Set(visible.map((s) => s.id));
+  const has = (id: string) => shown.has(id);
+
+  const goTo = (id: string) => {
+    setActive(id);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const maxRam = sysMb > 0 ? Math.max(1024, sysMb - 2048) : 8192;
   const ramPresets = (() => {
     const list = PRESETS.filter((p) => p <= maxRam);
     return list.length ? list : [1024];
   })();
+
+  // Live gauge values (draft-driven so the bar moves as you type).
+  const ramNum = Math.max(0, Number(ram) || 0);
+  const recMb = sysMb > 0 ? Math.round(sysMb / 2) : 4096;
+  const ramPct = sysMb > 0 ? Math.min(100, (ramNum / sysMb) * 100) : 0;
+  const recPct = sysMb > 0 ? Math.min(100, (recMb / sysMb) * 100) : 50;
+  const ramHot = sysMb > 0 && ramNum > recMb;
 
   async function saveMemory() {
     setSaving(true);
@@ -143,390 +235,553 @@ export default function Settings() {
     notify("ok", `Offline account set to ${r.username}`);
   }
 
+  async function copyDataDir() {
+    try {
+      await navigator.clipboard.writeText(info?.data_dir ?? "");
+      notify("ok", "Data folder path copied");
+    } catch {
+      notify("err", "Couldn't copy — clipboard unavailable");
+    }
+  }
+
   const account = settings.ms_account;
 
   return (
-    <div className="page scroll">
+    <div className="page scroll settings-page" ref={pageRef}>
       <h1>Settings</h1>
       <div className="faint" style={{ marginBottom: 18 }}>
         Everything here is stored locally in <span className="mono">{info?.data_dir}</span>
       </div>
 
-      <div className="settings-grid">
-        {/* ---------- account ---------- */}
-        <section className="panel">
-          <h2>Account</h2>
-
-          {account ? (
-            <>
-              <div className="row between" style={{ marginBottom: 12 }}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>{account.username}</div>
-                  <div className="faint mono">{account.uuid}</div>
-                </div>
-                <span className="badge ok">Microsoft</span>
-              </div>
+      <div className="set-bar">
+        <nav className="sec-nav" aria-label="Settings sections">
+          {visible.map((s) => {
+            const Icon = s.icon;
+            return (
               <button
-                className="btn danger"
-                onClick={async () => {
-                  await api.signOut();
-                  await refreshSettings();
-                  notify("ok", "Signed out");
-                }}
+                key={s.id}
+                type="button"
+                className={`sec-pill ${active === s.id ? "on" : ""}`}
+                onClick={() => goTo(s.id)}
               >
-                Sign out
+                <Icon size={12} />
+                {s.label}
               </button>
-            </>
-          ) : (
-            <>
+            );
+          })}
+        </nav>
+        <div className="set-search">
+          <Search size={14} />
+          <input
+            type="text"
+            value={q}
+            placeholder="Search settings…"
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          {q && (
+            <button
+              type="button"
+              className="set-search-x"
+              aria-label="Clear search"
+              onClick={() => setQ("")}
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="panel" style={{ textAlign: "center", padding: "40px 18px" }}>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>
+            No settings match “{q.trim()}”
+          </div>
+          <div className="faint" style={{ marginBottom: 14 }}>
+            Try “memory”, “java”, “discord” or “update”.
+          </div>
+          <button className="btn sm" type="button" onClick={() => setQ("")}>
+            Clear search
+          </button>
+        </div>
+      ) : (
+        <div className="settings-grid">
+          {/* ---------- account ---------- */}
+          {has("sec-account") && (
+            <section className="panel" id="sec-account">
+              <Head icon={User} title="Account" />
+
+              {account ? (
+                <>
+                  <div className="acct-card">
+                    <div className="acct-ava">
+                      {account.username.slice(0, 1).toUpperCase()}
+                    </div>
+                    <div className="acct-id">
+                      <div className="acct-name">{account.username}</div>
+                      <div className="faint mono">{account.uuid}</div>
+                    </div>
+                    <div className="acct-side">
+                      <span className="badge ok">Microsoft</span>
+                      <button
+                        type="button"
+                        className="btn danger sm"
+                        onClick={async () => {
+                          await api.signOut();
+                          await refreshSettings();
+                          notify("ok", "Signed out");
+                        }}
+                      >
+                        Sign out
+                      </button>
+                    </div>
+                  </div>
+                  <div className="hint">
+                    <span className="dot on" />
+                    Online mode — skins, capes and multiplayer enabled.
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="acct-card">
+                    <div className="acct-ava">
+                      {(settings.offline_username || "Player").slice(0, 1).toUpperCase()}
+                    </div>
+                    <div className="acct-id">
+                      <div className="acct-name">{settings.offline_username || "Player"}</div>
+                      <div className="faint mono">Offline profile</div>
+                    </div>
+                    <div className="acct-side">
+                      <span className="badge">Offline</span>
+                    </div>
+                  </div>
+
+                  <label className="field">
+                    <span>Offline username</span>
+                    <div className="row">
+                      <input
+                        type="text"
+                        value={offlineName}
+                        onChange={(e) => setOfflineName(e.target.value)}
+                        placeholder="Player"
+                      />
+                      <button className="btn" onClick={() => void saveOffline()}>
+                        Use
+                      </button>
+                    </div>
+                    <div className="hint">
+                      Used for offline play. Your UUID is derived from this name.
+                    </div>
+                  </label>
+
+                  <div className="divider" />
+
+                  <h3>Microsoft account</h3>
+                  {ms ? (
+                    <div className="panel" style={{ background: "var(--bg-2)", padding: 14 }}>
+                      <div className="faint" style={{ marginBottom: 6 }}>
+                        Open <span className="mono">{ms.verification_uri}</span> and enter:
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 30,
+                          fontWeight: 800,
+                          letterSpacing: 4,
+                          color: "var(--accent-2)",
+                          fontFamily: "var(--mono)",
+                        }}
+                      >
+                        {ms.user_code}
+                      </div>
+                      <div className="faint" style={{ marginTop: 8 }}>
+                        Waiting for you to finish…
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      className="btn primary block"
+                      disabled={msBusy}
+                      onClick={() => void msStart()}
+                    >
+                      {msBusy ? "Contacting Microsoft…" : "Sign in with Microsoft"}
+                    </button>
+                  )}
+                  {msError && (
+                    <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 10 }}>
+                      {msError}
+                    </div>
+                  )}
+                  <div className="hint" style={{ marginTop: 10 }}>
+                    Microsoft sign-in gives you skins, capes and online servers.
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+
+          {/* ---------- performance ---------- */}
+          {has("sec-performance") && (
+            <section className="panel" id="sec-performance">
+              <Head icon={Gauge} title="Performance" />
+
               <label className="field">
-                <span>Offline username</span>
+                <span>Memory for Minecraft (MB)</span>
                 <div className="row">
                   <input
-                    type="text"
-                    value={offlineName}
-                    onChange={(e) => setOfflineName(e.target.value)}
-                    placeholder="Player"
+                    type="number"
+                    min={512}
+                    step={512}
+                    value={ram}
+                    onChange={(e) => setRam(e.target.value)}
                   />
-                  <button className="btn" onClick={() => void saveOffline()}>
-                    Use
+                  <button className="btn" disabled={saving} onClick={() => void saveMemory()}>
+                    Save
                   </button>
                 </div>
                 <div className="hint">
-                  Used for offline play. Your UUID is derived from this name.
+                  {sysMb > 0
+                    ? `System RAM: ${gb(sysMb)} · recommended ${gb(recMb)} · max ${gb(maxRam)}`
+                    : "Recommended: half of your RAM, max 8192."}
                 </div>
               </label>
 
-              <div className="divider" />
-
-              <h3>Microsoft account</h3>
-              {ms ? (
-                <div className="panel" style={{ background: "var(--bg-2)", padding: 14 }}>
-                  <div className="faint" style={{ marginBottom: 6 }}>
-                    Open <span className="mono">{ms.verification_uri}</span> and enter:
+              {sysMb > 0 && (
+                <>
+                  <div className="ram-gauge" aria-hidden="true">
+                    <div
+                      className={`ram-fill ${ramHot ? "hot" : ""}`}
+                      style={{ width: `${ramPct}%` }}
+                    />
+                    <div className="ram-mark" style={{ left: `${recPct}%` }} />
                   </div>
+                  <div className="ram-legend">
+                    <span className={ramHot ? "hot" : ""}>
+                      Allocated <b>{gb(ramNum)}</b>
+                    </span>
+                    <span>
+                      Recommended <b>{gb(recMb)}</b>
+                    </span>
+                    <span>
+                      System <b>{gb(sysMb)}</b>
+                    </span>
+                  </div>
+                </>
+              )}
+
+              <div className="row wrap" style={{ gap: 8, marginBottom: 16 }}>
+                {ramPresets.map((p) => (
+                  <button
+                    key={p}
+                    className={`btn sm ${Number(ram) === p ? "primary" : ""}`}
+                    onClick={() => void applyRam(p)}
+                  >
+                    {p >= 1024 ? `${p / 1024} GB` : p}
+                  </button>
+                ))}
+              </div>
+
+              <label className="field">
+                <span>Initial memory — Xms (MB, 0 = off)</span>
+                <div className="row">
+                  <input
+                    type="number"
+                    min={0}
+                    step={512}
+                    value={xms}
+                    onChange={(e) => setXms(e.target.value)}
+                  />
+                  <button className="btn" onClick={() => void saveXms()}>
+                    Save
+                  </button>
+                </div>
+                <div className="hint">
+                  Sets <span className="mono">-Xms</span> so the heap doesn't grow mid-game. Leave 0
+                  to skip.
+                </div>
+              </label>
+
+              <label className="field">
+                <span>Extra JVM arguments</span>
+                <input
+                  type="text"
+                  value={jvm}
+                  placeholder="-XX:+UseG1GC -XX:+ParallelRefProcEnabled"
+                  onChange={(e) => setJvm(e.target.value)}
+                />
+                <div className="hint">Applied to every instance unless overridden.</div>
+              </label>
+              <button className="btn" disabled={saving} onClick={() => void saveJvm()}>
+                Save arguments
+              </button>
+            </section>
+          )}
+
+          {/* ---------- game window ---------- */}
+          {has("sec-window") && (
+            <section className="panel" id="sec-window">
+              <Head icon={Monitor} title="Game Window" />
+              <div className="faint" style={{ marginBottom: 10 }}>
+                Passed to Minecraft as <span className="mono">--width</span> ·{" "}
+                <span className="mono">--height</span> · <span className="mono">--fullscreen</span>{" "}
+                when an instance launches.
+              </div>
+
+              <label className="field">
+                <span>Resolution</span>
+                <div className="row">
+                  <input
+                    type="number"
+                    min={0}
+                    step={10}
+                    value={resW}
+                    onChange={(e) => setResW(e.target.value)}
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
+                  <span className="faint">×</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={10}
+                    value={resH}
+                    onChange={(e) => setResH(e.target.value)}
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
+                  <button className="btn" onClick={() => void applyRes()}>
+                    Apply
+                  </button>
+                </div>
+                <div className="hint">
+                  <span className="mono">0 × 0</span> = Minecraft's default window size.
+                </div>
+              </label>
+
+              <div className="row wrap" style={{ gap: 8, marginBottom: 16 }}>
+                {[
+                  [0, 0, "Auto"],
+                  [1280, 720, "1280×720"],
+                  [1600, 900, "1600×900"],
+                  [1920, 1080, "1920×1080"],
+                  [2560, 1440, "2560×1440"],
+                ].map(([w, h, label]) => (
+                  <button
+                    key={String(label)}
+                    className={`btn sm ${Number(resW) === w && Number(resH) === h ? "primary" : ""}`}
+                    onClick={() => void applyRes(Number(w), Number(h))}
+                  >
+                    {String(label)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="row between">
+                <div>
+                  <div style={{ fontSize: 13 }}>Fullscreen on launch</div>
+                  <div className="hint">Overrides the window size above.</div>
+                </div>
+                <Sw
+                  on={fullscreen}
+                  onChange={() => void toggleFullscreen()}
+                  label="Fullscreen on launch"
+                />
+              </div>
+            </section>
+          )}
+
+          {/* ---------- java ---------- */}
+          {has("sec-java") && (
+            <section className="panel" id="sec-java">
+              <Head
+                icon={Coffee}
+                title="Java"
+                action={
+                  <button className="btn sm" onClick={() => void refreshJava(true)}>
+                    Rescan
+                  </button>
+                }
+              />
+
+              <div className="faint" style={{ marginBottom: 10 }}>
+                {java.length} installation{java.length === 1 ? "" : "s"} found
+              </div>
+
+              <div className="java-list">
+                {java.length === 0 && (
+                  <div className="faint" style={{ padding: 8 }}>
+                    No Java found — install one below.
+                  </div>
+                )}
+                {java.map((j) => (
                   <div
-                    style={{
-                      fontSize: 30,
-                      fontWeight: 800,
-                      letterSpacing: 4,
-                      color: "var(--accent-2)",
-                      fontFamily: "var(--mono)",
+                    key={j.path}
+                    className={`java-item ${settings.java_path === j.path ? "on" : ""}`}
+                    onClick={async () => {
+                      await patchSettings({ java_path: j.path });
+                      notify("ok", `Java ${j.major} selected`);
                     }}
                   >
-                    {ms.user_code}
+                    <div>
+                      <strong>Java {j.major}</strong>{" "}
+                      <span className="faint">{j.version}</span>
+                    </div>
+                    <div className="path" title={j.path}>
+                      {j.path}
+                    </div>
                   </div>
-                  <div className="faint" style={{ marginTop: 8 }}>
-                    Waiting for you to finish…
-                  </div>
-                </div>
-              ) : (
-                <button
-                  className="btn primary block"
-                  disabled={msBusy}
-                  onClick={() => void msStart()}
-                >
-                  {msBusy ? "Contacting Microsoft…" : "Sign in with Microsoft"}
-                </button>
-              )}
-              {msError && (
-                <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 10 }}>
-                  {msError}
-                </div>
-              )}
-              <div className="hint" style={{ marginTop: 10 }}>
-                Microsoft sign-in gives you skins, capes and online servers.
+                ))}
               </div>
-            </>
+
+              <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
+                {[21, 17].map((m) => (
+                  <InstallJavaBtn key={m} major={m} />
+                ))}
+                {settings.java_path && (
+                  <button
+                    className="btn sm"
+                    onClick={async () => {
+                      await patchSettings({ java_path: "" });
+                      notify("ok", "Java set to auto-detect");
+                    }}
+                  >
+                    Auto-detect
+                  </button>
+                )}
+              </div>
+              <div className="hint">
+                Temurin JDKs are downloaded from the Eclipse Adoptium API.
+              </div>
+            </section>
           )}
-        </section>
 
-        {/* ---------- performance ---------- */}
-        <section className="panel">
-          <h2>Performance</h2>
-
-          <label className="field">
-            <span>Memory for Minecraft (MB)</span>
-            <div className="row">
-              <input
-                type="number"
-                min={512}
-                step={512}
-                value={ram}
-                onChange={(e) => setRam(e.target.value)}
-              />
-              <button className="btn" disabled={saving} onClick={() => void saveMemory()}>
-                Save
-              </button>
-            </div>
-            <div className="hint">
-              {sysMb > 0
-                ? `System RAM: ${Math.round(sysMb / 1024)} GB · recommended ${Math.round(sysMb / 2048)} GB · max ${Math.round(maxRam / 1024)} GB`
-                : "Recommended: half of your RAM, max 8192."}
-            </div>
-          </label>
-
-          <div className="row wrap" style={{ gap: 8, marginBottom: 16 }}>
-            {ramPresets.map((p) => (
-              <button
-                key={p}
-                className={`btn sm ${Number(ram) === p ? "primary" : ""}`}
-                onClick={() => void applyRam(p)}
-              >
-                {p >= 1024 ? `${p / 1024} GB` : p}
-              </button>
-            ))}
-          </div>
-
-          <label className="field">
-            <span>Initial memory — Xms (MB, 0 = off)</span>
-            <div className="row">
-              <input
-                type="number"
-                min={0}
-                step={512}
-                value={xms}
-                onChange={(e) => setXms(e.target.value)}
-              />
-              <button className="btn" onClick={() => void saveXms()}>
-                Save
-              </button>
-            </div>
-            <div className="hint">
-              Sets <span className="mono">-Xms</span> so the heap doesn't grow mid-game. Leave 0 to
-              skip.
-            </div>
-          </label>
-
-          <label className="field">
-            <span>Extra JVM arguments</span>
-            <input
-              type="text"
-              value={jvm}
-              placeholder="-XX:+UseG1GC -XX:+ParallelRefProcEnabled"
-              onChange={(e) => setJvm(e.target.value)}
-            />
-            <div className="hint">Applied to every instance unless overridden.</div>
-          </label>
-          <button className="btn" disabled={saving} onClick={() => void saveJvm()}>
-            Save arguments
-          </button>
-        </section>
-
-        {/* ---------- game window ---------- */}
-        <section className="panel">
-          <h2>Game Window</h2>
-          <div className="faint" style={{ marginBottom: 10 }}>
-            Passed to Minecraft as <span className="mono">--width</span> ·{" "}
-            <span className="mono">--height</span> · <span className="mono">--fullscreen</span>{" "}
-            when an instance launches.
-          </div>
-
-          <label className="field">
-            <span>Resolution</span>
-            <div className="row">
-              <input
-                type="number"
-                min={0}
-                step={10}
-                value={resW}
-                onChange={(e) => setResW(e.target.value)}
-                style={{ flex: 1, minWidth: 0 }}
-              />
-              <span className="faint">×</span>
-              <input
-                type="number"
-                min={0}
-                step={10}
-                value={resH}
-                onChange={(e) => setResH(e.target.value)}
-                style={{ flex: 1, minWidth: 0 }}
-              />
-              <button className="btn" onClick={() => void applyRes()}>
-                Apply
-              </button>
-            </div>
-            <div className="hint">
-              <span className="mono">0 × 0</span> = Minecraft's default window size.
-            </div>
-          </label>
-
-          <div className="row wrap" style={{ gap: 8, marginBottom: 16 }}>
-            {[
-              [0, 0, "Auto"],
-              [1280, 720, "1280×720"],
-              [1600, 900, "1600×900"],
-              [1920, 1080, "1920×1080"],
-              [2560, 1440, "2560×1440"],
-            ].map(([w, h, label]) => (
-              <button
-                key={String(label)}
-                className={`btn sm ${Number(resW) === w && Number(resH) === h ? "primary" : ""}`}
-                onClick={() => void applyRes(Number(w), Number(h))}
-              >
-                {String(label)}
-              </button>
-            ))}
-          </div>
-
-          <div className="row between">
-            <div>
-              <div style={{ fontSize: 13 }}>Fullscreen on launch</div>
-              <div className="hint">Overrides the window size above.</div>
-            </div>
-            <button
-              className={`btn sm ${fullscreen ? "primary" : ""}`}
-              onClick={() => void toggleFullscreen()}
-            >
-              {fullscreen ? "On" : "Off"}
-            </button>
-          </div>
-        </section>
-
-        {/* ---------- java ---------- */}
-        <section className="panel">
-          <div className="row between" style={{ marginBottom: 12 }}>
-            <h2 style={{ margin: 0 }}>Java</h2>
-            <button className="btn sm" onClick={() => void refreshJava(true)}>
-              Rescan
-            </button>
-          </div>
-
-          <div className="faint" style={{ marginBottom: 10 }}>
-            {java.length} installation{java.length === 1 ? "" : "s"} found
-          </div>
-
-          <div className="java-list">
-            {java.length === 0 && (
-              <div className="faint" style={{ padding: 8 }}>
-                No Java found — install one below.
+          {/* ---------- Isolate AI keys ---------- */}
+          {has("sec-ai") && (
+            <section className="panel" id="sec-ai">
+              <Head icon={Sparkles} title="Isolate AI" />
+              <div className="hint" style={{ marginBottom: 10 }}>
+                Bring your own key — Groq or Gemini. Keys are stored in{" "}
+                <span className="mono">settings.json</span> /{" "}
+                <span className="mono">ai_keys.json</span> on this machine and are never compiled
+                into the app. Groq keys: console.groq.com · Gemini: aistudio.google.com
               </div>
-            )}
-            {java.map((j) => (
-              <div
-                key={j.path}
-                className={`java-item ${settings.java_path === j.path ? "on" : ""}`}
-                onClick={async () => {
-                  await patchSettings({ java_path: j.path });
-                  notify("ok", `Java ${j.major} selected`);
-                }}
-              >
-                <div>
-                  <strong>Java {j.major}</strong>{" "}
-                  <span className="faint">{j.version}</span>
-                </div>
-                <div className="path" title={j.path}>
-                  {j.path}
-                </div>
+              <AiKeyField settingKey="ai_groq_key" label="Groq API key" placeholder="gsk_…" />
+              <AiKeyField settingKey="ai_gemini_key" label="Gemini API key" placeholder="AIza…" />
+
+              <label className="field" style={{ marginTop: 6 }}>
+                <span>Groq model</span>
+                <select
+                  value={String(settings.ai_groq_model ?? "")}
+                  onChange={(e) => void saveModel("ai_groq_model", e.target.value, "Groq model")}
+                >
+                  <option value="">Auto — best available</option>
+                  {GROQ_MODELS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field" style={{ marginTop: 6 }}>
+                <span>Gemini model</span>
+                <select
+                  value={String(settings.ai_gemini_model ?? "")}
+                  onChange={(e) => void saveModel("ai_gemini_model", e.target.value, "Gemini model")}
+                >
+                  <option value="">Auto — best available</option>
+                  {GEMINI_MODELS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="hint">
+                A pinned model is tried first; everything else falls back automatically.
               </div>
-            ))}
-          </div>
+            </section>
+          )}
 
-          <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
-            {[21, 17].map((m) => (
-              <InstallJavaBtn key={m} major={m} />
-            ))}
-            {settings.java_path && (
-              <button
-                className="btn sm"
-                onClick={async () => {
-                  await patchSettings({ java_path: "" });
-                  notify("ok", "Java set to auto-detect");
-                }}
-              >
-                Auto-detect
-              </button>
-            )}
-          </div>
-          <div className="hint">
-            Temurin JDKs are downloaded from the Eclipse Adoptium API.
-          </div>
-        </section>
+          {/* ---------- updater ---------- */}
+          {has("sec-updates") && <UpdateSection notify={notify} id="sec-updates" />}
 
-        {/* ---------- Isolate AI keys ---------- */}
-        <section className="panel">
-          <h2>Isolate AI</h2>
-          <div className="hint" style={{ marginBottom: 10 }}>
-            Bring your own key — Groq or Gemini. Keys are stored in{" "}
-            <span className="mono">settings.json</span> /{" "}
-            <span className="mono">ai_keys.json</span> on this machine and are never compiled
-            into the app. Groq keys: console.groq.com · Gemini: aistudio.google.com
-          </div>
-          <AiKeyField settingKey="ai_groq_key" label="Groq API key" placeholder="gsk_…" />
-          <AiKeyField settingKey="ai_gemini_key" label="Gemini API key" placeholder="AIza…" />
+          {/* ---------- game boost ---------- */}
+          {has("sec-boost") && <BoostPanel notify={notify} id="sec-boost" />}
 
-          <label className="field" style={{ marginTop: 6 }}>
-            <span>Groq model</span>
-            <select
-              value={String(settings.ai_groq_model ?? "")}
-              onChange={(e) => void saveModel("ai_groq_model", e.target.value, "Groq model")}
-            >
-              <option value="">Auto — best available</option>
-              {GROQ_MODELS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field" style={{ marginTop: 6 }}>
-            <span>Gemini model</span>
-            <select
-              value={String(settings.ai_gemini_model ?? "")}
-              onChange={(e) => void saveModel("ai_gemini_model", e.target.value, "Gemini model")}
-            >
-              <option value="">Auto — best available</option>
-              {GEMINI_MODELS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="hint">
-            A pinned model is tried first; everything else falls back automatically.
-          </div>
-        </section>
+          {/* ---------- discord rpc ---------- */}
+          {has("sec-discord") && <DiscordSection notify={notify} id="sec-discord" />}
 
-        {/* ---------- updater ---------- */}
-        <UpdateSection notify={notify} />
-
-        {/* ---------- game boost ---------- */}
-        <BoostPanel notify={notify} />
-
-        {/* ---------- discord rpc ---------- */}
-        <DiscordSection notify={notify} />
-
-        {/* ---------- about ---------- */}
-        <section className="panel">
-          <h2>About</h2>
-          <div className="row between" style={{ marginBottom: 10 }}>
-            <span className="muted">Version</span>
-            <span className="mono">{info?.version ?? "—"}</span>
-          </div>
-          <div className="row between" style={{ marginBottom: 10 }}>
-            <span className="muted">Data folder</span>
-            <button
-              className="btn sm"
-              onClick={() => void api.openPath(info?.data_dir ?? "")}
-            >
-              Open
-            </button>
-          </div>
-          <div className="row between" style={{ marginBottom: 10 }}>
-            <span className="muted">Support</span>
-            <a href="mailto:support@isolateclient.in" className="mono">
-              support@isolateclient.in
-            </a>
-          </div>
-          <div className="divider" />
-          <div className="faint">
-            Isolate Client — a lean Minecraft launcher. No overlays, no telemetry, no
-            background noise.
-          </div>
-        </section>
-      </div>
+          {/* ---------- about ---------- */}
+          {has("sec-about") && (
+            <section className="panel" id="sec-about">
+              <Head icon={Info} title="About" />
+              <div className="row between" style={{ marginBottom: 10 }}>
+                <span className="muted">Version</span>
+                <span className="mono">{info?.version ?? "—"}</span>
+              </div>
+              <div className="row between" style={{ marginBottom: 10 }}>
+                <span className="muted">Data folder</span>
+                <span className="row" style={{ gap: 8 }}>
+                  <button
+                    className="btn sm"
+                    onClick={() => void api.openPath(info?.data_dir ?? "")}
+                  >
+                    Open
+                  </button>
+                  <button className="btn sm" onClick={() => void copyDataDir()}>
+                    Copy
+                  </button>
+                </span>
+              </div>
+              <div className="row between" style={{ marginBottom: 10 }}>
+                <span className="muted">Support</span>
+                <a href="mailto:support@isolateclient.in" className="mono">
+                  support@isolateclient.in
+                </a>
+              </div>
+              <div className="divider" />
+              <div className="faint">
+                Isolate Client — a lean Minecraft launcher. No overlays, no telemetry, no
+                background noise.
+              </div>
+            </section>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+// Icon chip + uppercase title + optional right-side action for a section.
+function Head({ icon: Icon, title, action }: { icon: LucideIcon; title: string; action?: ReactNode }) {
+  return (
+    <div className="sec-head">
+      <span className="sec-ico" aria-hidden="true">
+        <Icon size={13} />
+      </span>
+      <h2>{title}</h2>
+      {action && <div className="sec-act">{action}</div>}
+    </div>
+  );
+}
+
+// Toggle switch — replaces the old On/Off buttons.
+function Sw({
+  on,
+  onChange,
+  label,
+}: {
+  on: boolean;
+  onChange: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      className={`sw ${on ? "on" : ""}`}
+      onClick={onChange}
+    />
   );
 }
 
@@ -617,12 +872,21 @@ function AiKeyField({
           </button>
         )}
       </div>
-      {saved && <div className="hint">Configured ✓</div>}
+      <div className="hint">
+        <span className={`dot ${saved ? "on" : ""}`} />
+        {saved ? "Configured" : "Not set — AI chat stays offline"}
+      </div>
     </label>
   );
 }
 
-function UpdateSection({ notify }: { notify: (k: "ok" | "err", t: string) => void }) {
+function UpdateSection({
+  notify,
+  id,
+}: {
+  notify: (k: "ok" | "err", t: string) => void;
+  id: string;
+}) {
   const [checking, setChecking] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState("");
@@ -637,6 +901,7 @@ function UpdateSection({ notify }: { notify: (k: "ok" | "err", t: string) => voi
   } | null>(null);
   const [dlPath, setDlPath] = useState("");
   const settings = useApp((s) => s.settings);
+  const storeInfo = useApp((s) => s.info);
   const patchSettings = useApp((s) => s.patchSettings);
   const [feedUrl, setFeedUrl] = useState(String(settings.update_api_url ?? ""));
 
@@ -691,16 +956,19 @@ function UpdateSection({ notify }: { notify: (k: "ok" | "err", t: string) => voi
   };
 
   return (
-    <section className="panel">
-      <div className="row between" style={{ marginBottom: 10 }}>
-        <h2 style={{ margin: 0 }}>Updates</h2>
-        <button className="btn sm" disabled={checking} onClick={() => void check()}>
-          {checking ? "Checking…" : "Check for updates"}
-        </button>
-      </div>
+    <section className="panel" id={id}>
+      <Head
+        icon={RefreshCw}
+        title="Updates"
+        action={
+          <button className="btn sm" disabled={checking} onClick={() => void check()}>
+            {checking ? "Checking…" : "Check for updates"}
+          </button>
+        }
+      />
       <div className="row between" style={{ marginBottom: 8 }}>
         <span className="muted">Current</span>
-        <span className="mono">{info?.current_version ?? "—"}</span>
+        <span className="mono">{info?.current_version ?? storeInfo?.version ?? "—"}</span>
       </div>
       {info && info.update_available && (
         <>
@@ -765,7 +1033,13 @@ function UpdateSection({ notify }: { notify: (k: "ok" | "err", t: string) => voi
   );
 }
 
-function DiscordSection({ notify }: { notify: (k: "ok" | "err", t: string) => void }) {
+function DiscordSection({
+  notify,
+  id,
+}: {
+  notify: (k: "ok" | "err", t: string) => void;
+  id: string;
+}) {
   const settings = useApp((s) => s.settings);
   const patchSettings = useApp((s) => s.patchSettings);
   const [status, setStatus] = useState<{ connected?: boolean; enabled?: boolean }>({});
@@ -799,14 +1073,15 @@ function DiscordSection({ notify }: { notify: (k: "ok" | "err", t: string) => vo
   };
 
   return (
-    <section className="panel">
-      <h2>Discord Rich Presence</h2>
+    <section className="panel" id={id}>
+      <Head icon={MessageCircle} title="Discord Rich Presence" />
       <div className="row between">
         <div>
           <div style={{ fontSize: 13 }}>
             Show what you're playing on your Discord profile.
           </div>
           <div className="hint">
+            <span className={`dot ${status.connected ? "on" : ""}`} />
             {status.connected
               ? "Connected"
               : enabled
@@ -814,15 +1089,19 @@ function DiscordSection({ notify }: { notify: (k: "ok" | "err", t: string) => vo
                 : "Disabled"}
           </div>
         </div>
-        <button className={`btn sm ${enabled ? "primary" : ""}`} onClick={() => void toggle()}>
-          {enabled ? "On" : "Off"}
-        </button>
+        <Sw on={enabled} onChange={() => void toggle()} label="Discord Rich Presence" />
       </div>
     </section>
   );
 }
 
-function BoostPanel({ notify }: { notify: (k: "ok" | "err", t: string) => void }) {
+function BoostPanel({
+  notify,
+  id,
+}: {
+  notify: (k: "ok" | "err", t: string) => void;
+  id: string;
+}) {
   const settings = useApp((s) => s.settings);
   const instances = useApp((s) => s.instances);
   const patchSettings = useApp((s) => s.patchSettings);
@@ -847,39 +1126,37 @@ function BoostPanel({ notify }: { notify: (k: "ok" | "err", t: string) => void }
   };
 
   return (
-    <section className="panel">
-      <div className="row between" style={{ marginBottom: 6 }}>
-        <h2 style={{ margin: 0 }}>Game Boost</h2>
-        <button className="btn sm primary" disabled={running} onClick={() => void run()}>
-          {running ? "Boosting…" : "Boost now"}
-        </button>
-      </div>
+    <section className="panel" id={id}>
+      <Head
+        icon={Zap}
+        title="Game Boost"
+        action={
+          <button className="btn sm primary" disabled={running} onClick={() => void run()}>
+            {running ? "Boosting…" : "Boost now"}
+          </button>
+        }
+      />
       <div className="hint" style={{ marginBottom: 8 }}>
         One-click cleanup before launch — pick what "Boost now" should do.
       </div>
       {BOOST_TOGGLES.map((t) => {
         const on = (settings[t.key] as boolean | undefined) ?? t.key === "perf_auto_mods";
         return (
-          <div
-            key={t.key}
-            className="row between"
-            style={{ padding: "7px 0", borderTop: "1px solid var(--border)" }}
-          >
+          <div key={t.key} className="row between boost-row">
             <div style={{ minWidth: 0, paddingRight: 10 }}>
               <div style={{ fontSize: 13 }}>
                 {t.label} {t.win && <span className="faint">(Windows)</span>}
               </div>
               <div className="hint">{t.hint}</div>
             </div>
-            <button
-              className={`btn sm ${on ? "primary" : ""}`}
-              onClick={async () => {
+            <Sw
+              on={on}
+              label={t.label}
+              onChange={async () => {
                 if (await patchSettings({ [t.key]: !on }))
                   notify("ok", `${t.label} ${!on ? "enabled" : "disabled"}`);
               }}
-            >
-              {on ? "On" : "Off"}
-            </button>
+            />
           </div>
         );
       })}

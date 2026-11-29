@@ -1,6 +1,6 @@
 // Isolate Client — shared types.
 
-export type Loader = "vanilla" | "fabric" | "quilt";
+export type Loader = "vanilla" | "fabric" | "quilt" | "forge";
 
 export interface Instance {
   name: string;

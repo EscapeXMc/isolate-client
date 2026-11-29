@@ -27,6 +27,7 @@ const LOADERS: { id: Loader; label: string }[] = [
   { id: "vanilla", label: "Vanilla" },
   { id: "fabric", label: "Fabric" },
   { id: "quilt", label: "Quilt" },
+  { id: "forge", label: "Forge" },
 ];
 
 // Profile-icon tint per loader — grayscale only (white/black palette).
@@ -34,7 +35,34 @@ const LOADER_TINT: Record<Loader, string> = {
   vanilla: "#6b6b6b",
   fabric: "#d4d4d4",
   quilt: "#3f3f46",
+  forge: "#8f8f8f",
 };
+
+/**
+ * The two (version, loader) pairs IsolateClientMod ships for — mirrored from
+ * `ISOLATE_MOD_TARGETS` in src-tauri/src/lib.rs. The "Isolate Mod Support"
+ * cards on the create screen build exactly these.
+ */
+const ISOLATE_TARGETS: { version: string; loader: Loader; note: string }[] = [
+  { version: "1.21.11", loader: "fabric", note: "Latest Isolate client" },
+  { version: "1.8.9", loader: "forge", note: "Classic Isolate" },
+];
+
+/** Mirrors loader_supports() in the backend — which loaders accept which MC versions. */
+function loaderSupports(loader: Loader, ver: string): boolean {
+  const p = ver.split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const v: [number, number, number] = [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0];
+  if (loader === "vanilla") return true;
+  if (loader === "fabric" || loader === "quilt")
+    return v[0] > 1 || (v[0] === 1 && (v[1] > 14 || (v[1] === 14 && v[2] >= 0)));
+  if (loader === "forge") return v[0] === 1 && v[1] === 8 && v[2] === 9;
+  return false;
+}
+
+/** Mirrors isolate_mod_supports() — does this combo actually get the mod? */
+function isolateReady(loader: Loader, ver: string): boolean {
+  return ISOLATE_TARGETS.some((t) => t.loader === loader && t.version === ver);
+}
 
 export default function Instances() {
   const instances = useApp((s) => s.instances);
@@ -356,6 +384,7 @@ function CreateModal({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [vq, setVq] = useState("");
 
   // Load the version catalog once.
   useEffect(() => {
@@ -399,10 +428,61 @@ function CreateModal({
     };
   }, [loader]);
 
-  const currentGroup = useMemo(
-    () => groups.find((g) => g.group === group),
-    [groups, group],
+  const q = vq.trim().toLowerCase();
+  // Versions the selected loader actually accepts (loaderSupports mirrors the
+  // backend), narrowed further by the search box. Empty groups disappear.
+  const visibleGroups = useMemo(
+    () =>
+      groups
+        .map((g) => ({
+          ...g,
+          versions: g.versions.filter(
+            (v) => loaderSupports(loader, v) && (!q || v.toLowerCase().includes(q)),
+          ),
+        }))
+        .filter((g) => g.versions.length > 0),
+    [groups, loader, q],
   );
+
+  const currentGroup = useMemo(
+    () => visibleGroups.find((g) => g.group === group) ?? visibleGroups[0],
+    [visibleGroups, group],
+  );
+
+  // The loader/search can invalidate the current pick — snap back to the
+  // first visible version so Create never submits an unsupported combo.
+  useEffect(() => {
+    if (!visibleGroups.length) return;
+    const flat = visibleGroups.flatMap((g) => g.versions);
+    if (flat.includes(version)) return;
+    const first = flat[0] ?? "";
+    setVersion(first);
+    const owner = visibleGroups.find((g) => g.versions.includes(first));
+    if (owner) setGroup(owner.group);
+  }, [visibleGroups, version]);
+
+  /** One-click path behind the Isolate Mod Support cards. */
+  async function quickCreate(t: (typeof ISOLATE_TARGETS)[number]) {
+    const instName = name.trim() || `Isolate ${t.version}`;
+    setBusy(true);
+    setErr(null);
+    // Fabric needs an explicit loader version; Forge falls back to the
+    // known-good build inside the backend when left empty.
+    let lv = "";
+    if (t.loader !== "vanilla") {
+      const r = await api.getLoaderVersions(t.loader);
+      lv = r.versions?.[0] ?? "";
+      if (t.loader === "fabric" && !lv) {
+        setBusy(false);
+        setErr("Couldn't reach the Fabric meta service — try again.");
+        return;
+      }
+    }
+    const e = await createInstance(instName, t.version, t.loader, lv);
+    setBusy(false);
+    if (e) return setErr(e);
+    await onCreated(instName);
+  }
 
   async function submit() {
     if (!name.trim()) return setErr("Give the instance a name.");
@@ -427,6 +507,31 @@ function CreateModal({
         </header>
 
         <div className="body">
+          {/* Isolate Mod Support — one-click creation for the only two combos
+              the companion mod ships for (mirrors ISOLATE_MOD_TARGETS). */}
+          <div className="iso-card">
+            <div className="iso-head">
+              <span className="iso-title">Isolate Mod Support</span>
+              <span className="iso-sub">One-click setup · mod installs itself</span>
+            </div>
+            <div className="iso-grid">
+              {ISOLATE_TARGETS.map((t) => (
+                <button
+                  key={`${t.version}-${t.loader}`}
+                  className="iso-tile"
+                  disabled={busy}
+                  onClick={() => void quickCreate(t)}
+                >
+                  <span className="iso-ver">{t.version}</span>
+                  <span className="iso-meta">
+                    {t.loader} · {t.note}
+                  </span>
+                  <span className="iso-go">{busy ? "Working…" : "Create instance"}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <label className="field">
             <span>Name</span>
             <input
@@ -462,60 +567,80 @@ function CreateModal({
               </div>
             ) : groups.length === 0 ? (
               <div className="hint">Version list unavailable — check your connection.</div>
-            ) : (
-              <div className="picker">
-                <div className="col" style={{ maxWidth: 130 }}>
-                  {groups.map((g) => (
-                    <div
-                      key={g.group}
-                      className={`item ${g.group === group ? "on" : ""}`}
-                      onClick={() => {
-                        setGroup(g.group);
-                        setVersion(g.versions[0] ?? "");
-                      }}
-                    >
-                      {g.group}
-                    </div>
-                  ))}
-                </div>
-                <div className="col">
-                  {(currentGroup?.versions ?? []).map((v) => (
-                    <div
-                      key={v}
-                      className={`item ${v === version ? "on" : ""}`}
-                      onClick={() => setVersion(v)}
-                    >
-                      {v}
-                    </div>
-                  ))}
-                </div>
-                {loader !== "vanilla" && (
-                  <>
-                    <div className="col" style={{ maxWidth: 150 }}>
-                      <div className="head">{loader} version</div>
-                      {loaderVersions.map((v) => (
-                        <div
-                          key={v}
-                          className={`item ${v === loaderVersion ? "on" : ""}`}
-                          onClick={() => setLoaderVersion(v)}
-                        >
-                          {v}
-                        </div>
-                      ))}
-                      {loaderVersions.length === 0 && (
-                        <div className="faint" style={{ padding: 9 }}>
-                          None available
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
+            ) : visibleGroups.length === 0 ? (
+              <div className="hint">
+                No {loader !== "vanilla" ? `${loader} ` : ""}versions{q ? ` matching “${vq}”` : ""} — try another search.
               </div>
+            ) : (
+              <>
+                <input
+                  type="text"
+                  className="vsearch"
+                  value={vq}
+                  placeholder="Search versions…"
+                  onChange={(e) => setVq(e.target.value)}
+                />
+                <div className="picker">
+                  <div className="col" style={{ maxWidth: 130 }}>
+                    {visibleGroups.map((g) => (
+                      <div
+                        key={g.group}
+                        className={`item ${g.group === group ? "on" : ""}`}
+                        onClick={() => {
+                          setGroup(g.group);
+                          setVersion(g.versions[0] ?? "");
+                        }}
+                      >
+                        {g.group}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="col">
+                    {(currentGroup?.versions ?? []).map((v) => (
+                      <div
+                        key={v}
+                        className={`item ${v === version ? "on" : ""}`}
+                        onClick={() => setVersion(v)}
+                      >
+                        {v}
+                        {isolateReady(loader, v) && (
+                          <span className="iso-mark" title="Isolate mod supported">
+                            ISO
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {loader !== "vanilla" && (
+                    <>
+                      <div className="col" style={{ maxWidth: 150 }}>
+                        <div className="head">{loader} version</div>
+                        {loaderVersions.map((v) => (
+                          <div
+                            key={v}
+                            className={`item ${v === loaderVersion ? "on" : ""}`}
+                            onClick={() => setLoaderVersion(v)}
+                          >
+                            {v}
+                          </div>
+                        ))}
+                        {loaderVersions.length === 0 && (
+                          <div className="faint" style={{ padding: 9 }}>
+                            None available
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </>
             )}
 
             <div className="hint">
               {version
-                ? `Minecraft ${version}${loader !== "vanilla" ? ` · ${loader} ${loaderVersion || "—"}` : ""}`
+                ? `Minecraft ${version}${loader !== "vanilla" ? ` · ${loader} ${loaderVersion || "—"}` : ""}${
+                    isolateReady(loader, version) ? " · Isolate mod auto-installs" : ""
+                  }`
                 : "Select a version"}
             </div>
           </div>

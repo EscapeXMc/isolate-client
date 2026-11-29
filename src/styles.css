@@ -55,6 +55,45 @@
   --cur-row: url("/cursors/toony/vert.png") 7 8, row-resize;
   --cur-nwse: url("/cursors/toony/dia1.png") 8 8, nwse-resize;
   --cur-nesw: url("/cursors/toony/dia2.png") 8 8, nesw-resize;
+
+  /* ── liquid-glass design tokens (ported from liquid-glass-component-library)
+     Required by the vendored components' bg-[var(--lg-*)] utilities and by
+     the .glass-* classes in the ported section at the end of this file. */
+  --lg-blur: 17;
+  --lg-transparency: 10;
+  --lg-reflection: 50;
+  --lg-fluidity: 50;
+  --lg-saturation: 100;
+  --lg-bg: #0a0a0f;
+  --lg-text: #f8fafc;
+  --lg-text-secondary: rgba(255, 255, 255, 0.55);
+  --lg-text-muted: rgba(255, 255, 255, 0.35);
+  --lg-surface: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0.02) 100%);
+  --lg-surface-strong: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.10) 50%, rgba(255, 255, 255, 0.04) 100%);
+  --lg-surface-chrome: linear-gradient(135deg, rgba(0, 0, 0, 0.30) 0%, rgba(0, 0, 0, 0.18) 50%, rgba(0, 0, 0, 0.08) 100%);
+  --lg-border: rgba(255, 255, 255, 0.16);
+  --lg-border-subtle: rgba(255, 255, 255, 0.08);
+  --lg-highlight-top: rgba(255, 255, 255, 0.18);
+  --lg-highlight-bottom: rgba(0, 0, 0, 0.12);
+  --lg-shadow: rgba(0, 0, 0, 0.20);
+  --lg-shadow-strong: rgba(0, 0, 0, 0.30);
+  --lg-reflection-base: rgba(255, 255, 255, 0.05);
+  --lg-surface-stop-1: 0.24%;
+  --lg-surface-stop-2: 0.12%;
+  --lg-surface-stop-3: 0.04%;
+  --lg-surface-strong-stop-1: 0.36%;
+  --lg-surface-strong-stop-2: 0.20%;
+  --lg-surface-strong-stop-3: 0.08%;
+  --lg-surface-dark-stop-1: 0.12%;
+  --lg-surface-dark-stop-2: 0.06%;
+  --lg-surface-dark-stop-3: 0.02%;
+  --lg-ripple: rgba(255, 255, 255, 0.25);
+  --lg-overlay: rgba(0, 0, 0, 0.50);
+  /* interaction-state fills used by the library's nav/list components */
+  --hover-fill: rgba(255, 255, 255, 0.06);
+  --item-fill: rgba(255, 255, 255, 0.04);
+  --item-hover-fill: rgba(255, 255, 255, 0.08);
+  --selected-fill: rgba(255, 255, 255, 0.10);
 }
 * {
   box-sizing: border-box;
@@ -797,7 +836,7 @@ h3 {
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent-2);
-  color: #fff;
+  color: #0a0a0a; /* 10.3:1 on --accent mint — was #fff = 1.92:1 (WCAG fail) */
   box-shadow: var(--clay-ember);
 }
 .btn.primary:hover:not(:disabled) {
@@ -841,6 +880,20 @@ h3 {
   background: var(--panel-3);
   color: var(--text);
 }
+/* ---------- keyboard focus (WCAG 2.4.7 / 1.4.11) ---------- */
+.btn:focus-visible,
+.iconbtn:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+label[for]:focus-visible,
+.nav-item:focus-visible,
+.tab:focus-visible,
+.clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 /* ---------- forms ---------- */
 input[type="text"],
 input[type="number"],
@@ -862,7 +915,7 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: rgba(255,255,255,0.5);
-  box-shadow: 0 0 0 3px rgba(255,255,255,0.12);
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.4);
 }
 select {
   cursor: var(--cur-hand);
@@ -1707,6 +1760,108 @@ label.field > span {
   justify-content: flex-end;
   gap: 10px;
 }
+/* ---------- Isolate Mod Support card (create modal) ---------- */
+.iso-card {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--glass);
+  padding: 13px 14px 14px;
+  margin-bottom: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.iso-card .iso-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.iso-card .iso-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #fff;
+}
+.iso-card .iso-sub {
+  font-size: 11px;
+  color: var(--faint);
+}
+.iso-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.iso-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  color: #fff;
+  font-family: var(--font);
+  text-align: left;
+  cursor: var(--cur-hand);
+  transition: background-color 0.14s ease, border-color 0.14s ease,
+    transform 0.14s ease;
+}
+.iso-tile:hover:not(:disabled) {
+  background: var(--glass-hi);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
+}
+.iso-tile:disabled {
+  opacity: 0.55;
+  cursor: var(--cur-no);
+}
+.iso-tile .iso-ver {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+.iso-tile .iso-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+.iso-tile .iso-go {
+  margin-top: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--faint);
+  transition: color 0.14s ease;
+}
+.iso-tile:hover:not(:disabled) .iso-go {
+  color: #fff;
+}
+/* version list: "ISO" tag on Isolate-supported combos */
+.picker .item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.iso-mark {
+  flex: none;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 1.5px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+/* version search box above the picker */
+.vsearch {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+}
 /* ---------- version picker ---------- */
 .picker {
   display: flex;
@@ -1898,6 +2053,306 @@ label.field > span {
   text-transform: uppercase;
   color: var(--faint);
   margin: 4px 0 8px;
+}
+/* ---- settings upgrade: sticky section nav + search, icon section
+   headers, toggle switches, RAM gauge, account card ---- */
+.settings-grid > .panel {
+  scroll-margin-top: 76px; /* clear the sticky .set-bar on anchor jumps */
+}
+/* Settings is the one page whose sticky bar must sit flush against the
+   scrollport top: .page's 24px top padding is its sticky containing block, so
+   any padding there leaves a strip where the previous section scrolls past
+   above the bar. The heading carries the spacing instead. */
+.settings-page {
+  padding-top: 0;
+}
+.settings-page > h1 {
+  margin-top: 24px;
+}
+.settings-grid > .panel > .btn:not(.block) {
+  align-self: flex-start; /* stop plain buttons stretching to full width */
+}
+.set-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -28px 18px;
+  padding: 10px 28px;
+  background: rgb(13, 15, 18); /* opaque — section text must not ghost through */
+  border-bottom: 1px solid var(--border);
+}
+.sec-nav {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sec-nav::-webkit-scrollbar {
+  display: none;
+}
+.sec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  cursor: var(--cur-hand);
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.sec-pill:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+}
+.sec-pill:active {
+  transform: scale(0.96);
+}
+.sec-pill.on {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: var(--accent);
+}
+.set-search {
+  position: relative;
+  flex: none;
+  width: 176px;
+}
+.set-search > svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--faint);
+  pointer-events: none;
+}
+.set-search input {
+  width: 100%;
+  padding: 8px 26px 8px 31px;
+  font-size: 12.5px;
+  border-radius: 999px;
+}
+.set-search-x {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--faint);
+  background: transparent;
+  border: none;
+  cursor: var(--cur-hand);
+}
+.set-search-x:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+}
+/* section header bar — icon chip + uppercase title + right-side action */
+.sec-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -18px 14px;
+  padding: 12px 18px;
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid var(--border);
+}
+.sec-head h2 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sec-ico {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.sec-act {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* toggle switch — replaces the old On/Off buttons */
+.sw {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.07);
+  cursor: var(--cur-hand);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #b5b5b5;
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), background 0.18s ease;
+}
+.sw:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+}
+.sw.on {
+  background: rgba(52, 211, 153, 0.24);
+  border-color: rgba(52, 211, 153, 0.55);
+}
+.sw.on::after {
+  transform: translateX(18px);
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+}
+.sw:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* RAM gauge — allocated vs system, white tick at the recommendation */
+.ram-gauge {
+  position: relative;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  margin: 4px 0 7px;
+}
+.ram-fill {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.45), var(--accent));
+  transition: width 0.3s ease;
+  min-width: 3px;
+}
+.ram-fill.hot {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45), #fff);
+}
+.ram-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.8);
+  /* dark ring keeps the tick readable when it crosses the white hot fill */
+  box-shadow: 0 0 0 1px rgba(9, 11, 14, 0.9), 0 0 6px rgba(255, 255, 255, 0.55);
+}
+.ram-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--faint);
+  margin-bottom: 14px;
+}
+.ram-legend b {
+  color: var(--text);
+  font-weight: 700;
+}
+.ram-legend span.hot,
+.ram-legend span.hot b {
+  color: #fff; /* over budget: brighten the whole "Allocated" legend entry */
+}
+/* account identity card */
+.acct-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015)),
+    var(--bg-2);
+  margin-bottom: 4px;
+}
+.acct-ava {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-strong);
+}
+.acct-id {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.acct-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+.acct-id .faint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-side {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* status dot for configured / not-set hints */
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.dot.on {
+  background: var(--accent);
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.8);
+}
+.boost-row {
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
 }
 /* Isolate login fields — stacked, full width, even gaps */
 .iso-fields {
@@ -3980,21 +4435,27 @@ label.field > span {
 }
 
 /* ---------- LAUNCH ROCKET OVERLAY --------------------------------
-   Play → full-screen launch sequence: countdown 3-2-1, rocket
-   ignition, liftoff, star warp. Pure CSS — no JS animation loop.
-   Palette: black / white / mint #34d399 only. */
+   Play → full-screen launch sequence, modelled on FastClient:
+   dimmed backdrop (app visible but very dark), glowing orbit ring,
+   white rocket rising with an orange flame trail, floating particles,
+   "Launching Minecraft / Preparing game" + loading dots.
+   Pure CSS — no JS animation loop. Transient overlay only, so the
+   app-shell perf rules (no infinite keyframes) stay intact elsewhere. */
 .lr-overlay {
   position: fixed;
   inset: 0;
   z-index: 500;
-  background: #000;
+  /* dimmed backdrop — the app shows through, heavily darkened */
+  background: rgba(2, 3, 5, 0.88);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   opacity: 1;
   transition: opacity 0.6s ease, transform 0.6s ease;
-  animation: lr-in 0.35s ease both;
+  /* no fill mode: `both` would pin opacity to the keyframe's end value and
+     permanently override the .out fade */
+  animation: lr-in 0.35s ease;
 }
 .lr-overlay.out {
   opacity: 0;
@@ -4006,310 +4467,257 @@ label.field > span {
   to { opacity: 1; }
 }
 
-/* --- star field --- */
-.lr-space {
+/* faint specks drifting across the dimmed backdrop */
+.lr-specks {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.lr-space i {
+.lr-specks i {
   position: absolute;
+  width: 2px;
+  height: 2px;
   border-radius: 50%;
-  background: #fff;
-  opacity: 0.7;
-  animation: lr-twinkle 2.4s ease-in-out infinite;
+  background: rgba(255, 255, 255, 0.5);
+  animation: lr-twinkle 3.4s ease-in-out infinite;
 }
 @keyframes lr-twinkle {
-  0%, 100% { opacity: 0.15; transform: scale(0.7); }
-  50% { opacity: 0.95; transform: scale(1.15); }
-}
-/* hyperspace streaks — appear once the rocket has lifted off */
-.lr-streak {
-  position: absolute;
-  top: -25%;
-  width: 1.5px;
-  height: 90px;
-  background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.85));
-  opacity: 0;
-  animation:
-    lr-streak-in 0.3s 4.4s forwards,
-    lr-streak-fall 0.8s 4.8s linear infinite;
-}
-@keyframes lr-streak-in {
-  to { opacity: 0.8; }
-}
-@keyframes lr-streak-fall {
-  from { transform: translateY(-30vh); }
-  to { transform: translateY(135vh); }
+  0%, 100% { opacity: 0.1; }
+  50% { opacity: 0.6; }
 }
 
-/* --- scene (countdown + rocket + smoke) --- */
-.lr-scene {
+/* --- stage (ring + rocket + text) --- */
+.lr-stage {
   position: relative;
-  width: 100%;
-  height: 430px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  width: min(92vw, 560px);
+  height: 470px;
   pointer-events: none;
-  animation: lr-shake 0.16s 3s ease-in-out 4;
-}
-@keyframes lr-shake {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-5px, 2px); }
-  50% { transform: translate(4px, -3px); }
-  75% { transform: translate(-3px, -2px); }
 }
 
-/* --- countdown 3 · 2 · 1 (stacked, sequential) --- */
-.lr-count {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 140px;
-  height: 120px;
-  display: grid;
-  place-items: center;
-}
-.lr-count span {
-  grid-area: 1 / 1;
-  font-size: 84px;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  color: #fff;
-  opacity: 0;
-  text-shadow: 0 0 26px rgba(52, 211, 153, 0.85), 0 0 6px #000;
-  animation: lr-pop 1s ease-out forwards;
-}
-.lr-count span:nth-child(1) { animation-delay: 0s; }
-.lr-count span:nth-child(2) { animation-delay: 1s; }
-.lr-count span:nth-child(3) { animation-delay: 2s; }
-@keyframes lr-pop {
-  0% { opacity: 0; transform: scale(0.3); }
-  18% { opacity: 1; transform: scale(1.3); }
-  32% { transform: scale(1); }
-  78% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(2.2); }
-}
-
-/* --- ignition glow on the ground --- */
-.lr-glow {
+/* --- floating particles around the ring --- */
+.lr-particles {
   position: absolute;
   left: 50%;
-  bottom: -50px;
-  width: 360px;
-  height: 230px;
+  top: 160px;
+  width: 540px;
+  height: 340px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.lr-particles i {
+  position: absolute;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(52, 211, 153, 0.55), rgba(52, 211, 153, 0));
+  background: rgba(255, 255, 255, 0.55);
   opacity: 0;
-  transform: translateX(-50%) scale(0.4);
-  animation: lr-glow 2.6s 3s ease-out forwards;
+  animation: lr-drift 6s ease-in-out infinite;
 }
-@keyframes lr-glow {
-  0% { opacity: 0; transform: translateX(-50%) scale(0.4); }
-  22% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(-50%) scale(1.7); }
+.lr-particles i.sq {
+  border-radius: 1px;
+}
+.lr-particles i.amber {
+  background: rgba(245, 158, 11, 0.85);
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
+}
+@keyframes lr-drift {
+  0%, 100% {
+    opacity: 0;
+    transform: translateY(8px) rotate(0deg);
+  }
+  25% { opacity: 0.9; }
+  50% {
+    opacity: 0.75;
+    transform: translateY(-14px) rotate(45deg);
+  }
+  75% { opacity: 0.9; }
 }
 
-/* --- rocket --- */
+/* --- glowing orbit ring --- */
+.lr-ring {
+  position: absolute;
+  left: 50%;
+  top: 55px;
+  width: 210px;
+  height: 210px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background:
+    radial-gradient(circle at 50% 55%, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.035) 45%, rgba(255, 255, 255, 0.02) 72%, transparent 78%);
+  box-shadow:
+    inset 0 0 44px rgba(245, 158, 11, 0.07),
+    0 0 34px -8px rgba(245, 158, 11, 0.22);
+}
+/* slightly larger dashed orbit, slow rotation */
+.lr-ring-orbit {
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.13);
+  animation: lr-orbit 16s linear infinite;
+}
+@keyframes lr-orbit {
+  to { transform: rotate(360deg); }
+}
+/* warm glow inside the ring — grows as the rocket climbs */
+.lr-ring-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.5) 0%, rgba(249, 115, 22, 0.22) 42%, rgba(245, 158, 11, 0) 72%);
+  opacity: 0.45;
+  transform: translate(-50%, -50%) scale(0.45);
+  animation: lr-glow-grow 5.6s cubic-bezier(0.4, 0.05, 0.4, 1) forwards;
+}
+@keyframes lr-glow-grow {
+  0% {
+    opacity: 0.4;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  100% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+/* --- rocket ascent + orange flame trail --- */
+.lr-ascent {
+  position: absolute;
+  left: 50%;
+  top: 145px; /* ring centre (55 + 105), rocket sits just above it */
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: lr-rise 5.6s cubic-bezier(0.4, 0.05, 0.4, 1) forwards;
+}
 .lr-rocket {
-  position: relative;
-  width: 150px;
-  height: 240px;
-  margin-bottom: 64px;
-  animation:
-    lr-hover 1.6s ease-in-out infinite,
-    lr-lift 1.8s 3.6s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  width: 46px;
+  height: 46px;
+  color: #fff;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.45))
+    drop-shadow(0 0 22px rgba(245, 158, 11, 0.4));
 }
-@keyframes lr-hover {
-  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-  50% { transform: translateY(-14px) rotate(1.5deg); }
-}
-@keyframes lr-lift {
-  0% { transform: translateY(0); }
-  14% { transform: translateY(12px); }
-  100% { transform: translateY(-160vh) rotate(5deg); }
-}
-.lr-body {
+/* trail anchored under the rocket; height grows in sync with the rise so
+   its foot stays put at the ring centre while the rocket climbs */
+.lr-trail {
   position: absolute;
-  top: 0;
-  left: calc(50% - 33px);
-  width: 66px;
-  height: 155px;
-  z-index: 3;
-  background: linear-gradient(105deg, #ffffff 0%, #ffffff 52%, #b5b5b5 100%);
-  border-radius: 50% 50% 34% 34% / 62% 62% 16% 16%;
-  box-shadow: inset -9px -5px 16px rgba(0, 0, 0, 0.32), 0 0 0 2px #000;
-}
-.lr-window {
-  position: absolute;
-  top: 36px;
+  top: calc(100% - 2px);
   left: 50%;
   transform: translateX(-50%);
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #000;
-  border: 3px solid #34d399;
-  box-shadow: 0 0 14px rgba(52, 211, 153, 0.75);
-}
-.lr-stripe {
-  position: absolute;
-  top: 80px;
-  left: 0;
-  right: 0;
-  height: 7px;
-  background: #000;
-}
-.lr-fin {
-  position: absolute;
-  top: 102px;
-  width: 36px;
-  height: 58px;
-  background: #0d0d0d;
-  z-index: 2;
-}
-.lr-fin.left {
-  left: 10px;
-  transform: skewY(30deg);
-  border-radius: 5px 40% 8px 60%;
-}
-.lr-fin.right {
-  right: 10px;
-  transform: skewY(-30deg);
-  border-radius: 40% 5px 60% 8px;
-}
-.lr-flame {
-  position: absolute;
-  top: 148px;
-  left: calc(50% - 17px);
-  width: 0;
-  height: 0;
-  border-left: 17px solid transparent;
-  border-right: 17px solid transparent;
-  border-top: 70px solid #34d399;
-  z-index: 1;
-  transform-origin: top center;
-  animation: lr-flame-grow 5.4s ease-out forwards;
-}
-.lr-flame-core {
-  position: absolute;
-  top: 148px;
-  left: calc(50% - 9px);
-  width: 0;
-  height: 0;
-  border-left: 9px solid transparent;
-  border-right: 9px solid transparent;
-  border-top: 44px solid #fff;
-  z-index: 2;
-  transform-origin: top center;
+  width: 5px;
+  height: 34px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to bottom,
+    rgba(251, 191, 36, 0.95) 0%,
+    rgba(249, 115, 22, 0.8) 30%,
+    rgba(245, 158, 11, 0.4) 65%,
+    rgba(245, 158, 11, 0) 100%
+  );
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.75),
+    0 0 24px rgba(245, 158, 11, 0.4);
   animation:
-    lr-flame-grow 5.4s ease-out forwards,
-    lr-flick 0.14s 0.4s infinite;
+    lr-trail-grow 5.6s cubic-bezier(0.4, 0.05, 0.4, 1) forwards,
+    lr-flick 0.16s 0.6s ease-in-out infinite;
 }
-@keyframes lr-flame-grow {
-  0%, 54% { transform: scale(0.55); }
-  58% { transform: scale(1.2); }
-  62% { transform: scale(0.95); }
-  66%, 100% { transform: scale(1.55); }
+@keyframes lr-rise {
+  0% { transform: translate(-50%, -50%); }
+  100% { transform: translate(-50%, calc(-50% - 190px)); }
+}
+@keyframes lr-trail-grow {
+  0% { height: 34px; }
+  100% { height: 224px; }
 }
 @keyframes lr-flick {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.72; }
 }
 
-/* --- smoke puffs (ignition, 3s → 5.2s) --- */
-.lr-smoke {
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  width: 240px;
-  height: 90px;
-  transform: translateX(-50%);
-}
-.lr-smoke i {
-  position: absolute;
-  bottom: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffffff, #8a8a8a 68%, #3a3a3a);
-  opacity: 0;
-  animation: lr-puff 1.1s ease-out 2;
-}
-.lr-smoke i:nth-child(1) { left: 8%; width: 46px; height: 46px; animation-delay: 3s; }
-.lr-smoke i:nth-child(2) { left: 28%; width: 62px; height: 62px; animation-delay: 3.15s; }
-.lr-smoke i:nth-child(3) { left: 50%; width: 54px; height: 54px; animation-delay: 3.3s; }
-.lr-smoke i:nth-child(4) { left: 70%; width: 44px; height: 44px; animation-delay: 3.45s; }
-.lr-smoke i:nth-child(5) { left: 38%; width: 70px; height: 70px; animation-delay: 3.6s; }
-@keyframes lr-puff {
-  0% { opacity: 0; transform: translateY(0) scale(0.35); }
-  18% { opacity: 0.95; }
-  100% { opacity: 0; transform: translateY(-52px) scale(1.8); }
-}
-
 /* --- status text --- */
 .lr-text {
   position: absolute;
-  bottom: 7%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(82vw, 560px);
+  top: 370px;
+  left: 0;
+  right: 0;
   text-align: center;
   z-index: 5;
   pointer-events: none;
 }
-.lr-kicker {
-  font-size: 11px;
-  letter-spacing: 0.42em;
-  text-transform: uppercase;
-  color: #34d399;
-  margin-bottom: 10px;
+.lr-title {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
 }
-.lr-name {
-  font-size: clamp(26px, 5vw, 44px);
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-shadow: 0 2px 0 #000, 0 0 44px rgba(52, 211, 153, 0.35);
-}
-.lr-status {
-  margin-top: 10px;
+.lr-sub {
+  margin-top: 8px;
   font-size: 13px;
-  letter-spacing: 0.14em;
-  color: #b5b5b5;
-  animation: lr-blink 1.4s ease-in-out infinite;
+  color: rgba(255, 255, 255, 0.42);
 }
-@keyframes lr-blink {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 1; }
+/* loading dots — staggered fade */
+.lr-dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 14px;
+}
+.lr-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  animation: lr-dot 1.2s ease-in-out infinite;
+}
+.lr-dots i:nth-child(2) { animation-delay: 0.2s; }
+.lr-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes lr-dot {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+/* check circle once the game is up */
+.lr-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-top: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.85);
+  animation: lr-check-pop 0.35s cubic-bezier(0.34, 1.6, 0.64, 1) both;
+}
+@keyframes lr-check-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
 }
 
-/* --- close button --- */
+/* --- close button (subtle glass chip; FastClient shows none) --- */
 .lr-close {
   position: absolute;
   top: 22px;
   right: 24px;
   z-index: 6;
-  background: transparent;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   padding: 9px 18px;
   font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: var(--cur-hand);
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
-/* Idle hover stays on the normal mint accent — red is running-only. */
 .lr-close:hover {
-  background: #34d399;
-  border-color: #34d399;
-  color: #04120c;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #fff;
 }
 /* Close state — red while the game is up (same exception as the main CTA).
    Declared after :hover so it wins on hover too. */
@@ -4318,4 +4726,409 @@ label.field > span {
   background: var(--stop);
   border-color: var(--stop);
   color: #ffffff;
+}
+
+/* ============================================================
+   Sidebar nav — two added tab styles:
+   (2) Sliding / elastic indicator — one pill behind the active
+       item that springs to the new one on page change (position
+       set by Sidebar.tsx via translateY, measured per change).
+   (10) Micro-animated / tactile — springy icon pop on activation
+       + squash on press. One-shot transitions only, per the
+       performance rules at the top of this file.
+   ============================================================ */
+.nav-ind {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  height: 68px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 26px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  /* elastic overshoot on the way, settles clean */
+  transition: transform 0.44s cubic-bezier(0.34, 1.45, 0.64, 1),
+    height 0.28s ease, opacity 0.3s ease;
+}
+/* mint edge tick — brand accent, tiny area (palette: accent ≤10%) */
+.nav-ind::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 3px;
+  height: 24px;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+}
+/* tactile press — quick squash, springs back on release */
+.nav-btn:active {
+  transform: scale(0.94);
+}
+/* springy pop the first moment a tab becomes active + mint glow while it is */
+.nav-btn.is-active .nav-ico {
+  animation: nav-pop 0.5s cubic-bezier(0.34, 1.7, 0.5, 1);
+  filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.4));
+}
+@keyframes nav-pop {
+  0% {
+    transform: translateY(6px) scale(0.5);
+    opacity: 0.3;
+  }
+  60% {
+    transform: translateY(-2px) scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-ind {
+    transition: none;
+  }
+  .nav-btn.is-active .nav-ico {
+    animation: none;
+    filter: none;
+  }
+  .nav-btn:active {
+    transform: none;
+  }
+}
+
+/* ============================================================
+   LIQUID-GLASS PORT — from liquid-glass-component-library
+   (github.com/ObaidQatan/liquid-glass-component-library, src/index.css).
+   Tailwind-4-only syntax (@utility/@theme/@layer) was rewritten as plain
+   CSS so it works with this app's Tailwind 3; color-mix() declarations
+   are preceded by static rgba fallbacks for older WebKitGTK builds.
+   Kept AFTER @tailwind utilities so these classes win same-specificity
+   ties — matching the library's unlayered-CSS behaviour.
+   ============================================================ */
+
+@property --lg-blur {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 17;
+}
+@property --lg-saturation {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 100;
+}
+
+/* ---------- glass blur utilities (backdrop-filter) ---------- */
+.glass-blur {
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) * 0.48px)) saturate(calc(var(--lg-saturation) * 2%));
+  backdrop-filter: blur(calc(var(--lg-blur) * 0.48px)) saturate(calc(var(--lg-saturation) * 2%));
+}
+.glass-blur-sm {
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) * 0.24px)) saturate(calc(var(--lg-saturation) * 2%));
+  backdrop-filter: blur(calc(var(--lg-blur) * 0.24px)) saturate(calc(var(--lg-saturation) * 2%));
+}
+.glass-blur-lg {
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) * 0.8px)) saturate(calc(var(--lg-saturation) * 2%));
+  backdrop-filter: blur(calc(var(--lg-blur) * 0.8px)) saturate(calc(var(--lg-saturation) * 2%));
+}
+.glass-blur-xl {
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) * 1.2px)) saturate(calc(var(--lg-saturation) * 2%));
+  backdrop-filter: blur(calc(var(--lg-blur) * 1.2px)) saturate(calc(var(--lg-saturation) * 2%));
+}
+
+/* ---------- surfaces (theme-aware via --lg-transparency) ---------- */
+.glass-surface {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.024) 0%, rgba(255, 255, 255, 0.012) 50%, rgba(255, 255, 255, 0.004) 100%);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, white calc(var(--lg-transparency) * var(--lg-surface-stop-1)), transparent) 0%,
+    color-mix(in srgb, white calc(var(--lg-transparency) * var(--lg-surface-stop-2)), transparent) 50%,
+    color-mix(in srgb, white calc(var(--lg-transparency) * var(--lg-surface-stop-3)), transparent) 100%
+  );
+}
+.glass-surface-strong {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.036) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.008) 100%);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, white calc(var(--lg-transparency) * var(--lg-surface-strong-stop-1)), transparent) 0%,
+    color-mix(in srgb, white calc(var(--lg-transparency) * var(--lg-surface-strong-stop-2)), transparent) 50%,
+    color-mix(in srgb, white calc(var(--lg-transparency) * var(--lg-surface-strong-stop-3)), transparent) 100%
+  );
+}
+.glass-surface-dark {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.012) 0%, rgba(255, 255, 255, 0.006) 50%, rgba(255, 255, 255, 0.002) 100%);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, white calc(var(--lg-transparency) * var(--lg-surface-dark-stop-1)), transparent) 0%,
+    color-mix(in srgb, white calc(var(--lg-transparency) * var(--lg-surface-dark-stop-2)), transparent) 50%,
+    color-mix(in srgb, white calc(var(--lg-transparency) * var(--lg-surface-dark-stop-3)), transparent) 100%
+  );
+}
+.glass-surface-dynamic {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.025) 50%, rgba(255, 255, 255, 0.01) 100%);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--lg-reflection-base) calc(var(--lg-transparency) * 0.9%), transparent) 0%,
+    color-mix(in srgb, var(--lg-reflection-base) calc(var(--lg-transparency) * 0.5%), transparent) 50%,
+    color-mix(in srgb, var(--lg-reflection-base) calc(var(--lg-transparency) * 0.2%), transparent) 100%
+  );
+}
+
+/* ---------- borders / highlights / reflection ---------- */
+.glass-border {
+  border: 1px solid var(--lg-border);
+}
+.glass-border-subtle {
+  border: 1px solid var(--lg-border-subtle);
+}
+.glass-highlight {
+  box-shadow:
+    inset 0 1px 0 var(--lg-highlight-top),
+    inset 0 -1px 0 var(--lg-highlight-bottom),
+    0 4px 24px var(--lg-shadow);
+}
+.glass-highlight-strong {
+  box-shadow:
+    inset 0 1px 0 var(--lg-highlight-top),
+    inset 0 -1px 0 var(--lg-highlight-bottom),
+    0 8px 32px var(--lg-shadow-strong);
+}
+.glass-inner-glow {
+  box-shadow: inset 0 1px 1px var(--lg-highlight-top);
+}
+.glass-reflection {
+  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--lg-reflection-base) calc(var(--lg-reflection) * 1%), transparent);
+}
+
+/* ---------- text ---------- */
+.text-glass {
+  color: var(--lg-text);
+}
+.text-glass-muted {
+  color: var(--lg-text-secondary);
+}
+.text-glass-dim {
+  color: var(--lg-text-muted);
+}
+
+/* ---------- modal/drawer/sheet backdrops ---------- */
+.glass-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) * 0.24px)) saturate(calc(var(--lg-saturation) * 2%));
+  backdrop-filter: blur(calc(var(--lg-blur) * 0.24px)) saturate(calc(var(--lg-saturation) * 2%));
+}
+.glass-backdrop-subtle {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) * 0.24px)) saturate(calc(var(--lg-saturation) * 2%));
+  backdrop-filter: blur(calc(var(--lg-blur) * 0.24px)) saturate(calc(var(--lg-saturation) * 2%));
+}
+.glass-backdrop-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--lg-overlay);
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur) * 0.24px)) saturate(calc(var(--lg-saturation) * 2%));
+  backdrop-filter: blur(calc(var(--lg-blur) * 0.24px)) saturate(calc(var(--lg-saturation) * 2%));
+}
+[data-glass-mode="liquid-glass"] .glass-backdrop,
+[data-glass-mode="liquid-glass"] .glass-backdrop-subtle,
+[data-glass-mode="liquid-glass"] .glass-backdrop-overlay {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- animations ---------- */
+@keyframes lg-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(2deg); }
+}
+@keyframes lg-pulse-glow {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+@keyframes lg-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes lg-morph {
+  0%, 100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+  25% { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; }
+  50% { border-radius: 50% 60% 30% 60% / 30% 40% 70% 60%; }
+  75% { border-radius: 60% 40% 60% 30% / 70% 30% 50% 60%; }
+}
+.animate-float { animation: lg-float 6s ease-in-out infinite; }
+.animate-float-delayed { animation: lg-float 6s ease-in-out 2s infinite; }
+.animate-float-slow { animation: lg-float 8s ease-in-out 1s infinite; }
+.animate-pulse-glow { animation: lg-pulse-glow 3s ease-in-out infinite; }
+.animate-shimmer { animation: lg-shimmer 2s linear infinite; }
+.animate-morph { animation: lg-morph 12s ease-in-out infinite; }
+
+/* liquid ripple (one-shot press feedback) */
+@keyframes lg-liquid-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.6;
+    border-radius: 45% 55% 50% 50% / 55% 45% 50% 50%;
+  }
+  50% {
+    opacity: 0.3;
+    border-radius: 48% 52% 45% 55% / 52% 48% 55% 45%;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.5);
+    opacity: 0;
+    border-radius: 50%;
+  }
+}
+.liquid-ripple {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, var(--lg-ripple) 0%, transparent 70%);
+  animation: lg-liquid-ripple calc(0.7s + var(--lg-fluidity) * 0.004s) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* top sheen line */
+.dark .glass-top-highlight,
+:root .glass-top-highlight,
+.light .glass-top-highlight {
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.2), transparent);
+}
+.light .glass-top-highlight {
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.6), transparent);
+}
+/* one variant the library writes as hover:glass-surface — registered here
+   because Tailwind 3 cannot apply variants to a non-Tailwind class. */
+.hover\:glass-surface:hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.024) 0%, rgba(255, 255, 255, 0.012) 50%, rgba(255, 255, 255, 0.004) 100%);
+}
+
+/* ============================================================
+   GLOBAL GLASS SKIN — liquid-glass treatment on the app's own
+   shared surfaces (header, panels, cards, buttons, modals,
+   banners, forms). Same black/white/mint palette, glass sheen.
+   Deliberate perf exception: backdrop-filter is used only on the
+   transient .overlay modal scrim (one element, on demand) — the
+   app shell itself stays filter-free per the file's perf rules.
+   ============================================================ */
+.header {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.018) 55%, rgba(255, 255, 255, 0.008) 100%),
+    rgba(9, 11, 14, 0.78);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 24px -18px rgba(0, 0, 0, 0.9);
+}
+
+.panel {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.022) 50%, rgba(255, 255, 255, 0.012) 100%),
+    rgba(18, 20, 24, 0.72);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 16px 40px -24px rgba(0, 0, 0, 0.8);
+}
+
+.card {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.012) 100%),
+    rgba(18, 20, 24, 0.7);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 14px 32px -22px rgba(0, 0, 0, 0.8);
+}
+.card:hover {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.022) 100%),
+    rgba(20, 22, 27, 0.78);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.glass-card {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.02) 100%),
+    rgba(18, 20, 24, 0.6);
+  border-color: rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    var(--shadow);
+}
+
+.btn {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%),
+    var(--panel-2);
+  border-color: rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 6px 16px -10px rgba(0, 0, 0, 0.7);
+}
+.btn:hover:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.06) 100%),
+    var(--panel-3);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+/* mint CTA keeps its claymorphic ember glow, gains the glass top sheen */
+.btn.primary {
+  box-shadow: var(--clay-ember), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.overlay {
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+  background: rgba(4, 6, 10, 0.74);
+}
+
+.modal {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0.02) 100%),
+    rgba(15, 17, 21, 0.94);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 40px 90px -30px rgba(0, 0, 0, 0.9);
+}
+
+.banner {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.035) 100%),
+    rgba(18, 20, 24, 0.92);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 20px 44px -22px rgba(0, 0, 0, 0.9);
+}
+
+input[type="text"],
+input[type="number"],
+input[type="password"],
+textarea {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.018) 100%),
+    var(--bg-2);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+select {
+  background-color: rgba(13, 15, 18, 0.92);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }

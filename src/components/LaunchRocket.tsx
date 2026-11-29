@@ -1,25 +1,42 @@
 import { useEffect, useRef, useState } from "react";
+import { Rocket, Check } from "lucide-react";
 import { useApp } from "../stores/app";
 import { stopGame } from "../lib/actions";
 import { api } from "../lib/tauri";
 
-// Deterministic star field — positions are computed once, all motion is CSS.
-const STARS = Array.from({ length: 28 }, (_, i) => ({
-  l: (i * 37 + 11) % 100,
-  t: (i * 53 + 7) % 100,
-  d: ((i % 7) * 0.4).toFixed(2),
-  s: i % 5 === 0 ? 3 : i % 3 === 0 ? 2 : 1.5,
+// Deterministic particle field around the launch ring — tiny white/amber
+// squares and dots drifting slowly, like FastClient's launch overlay.
+const PARTICLES = Array.from({ length: 22 }, (_, i) => {
+  const amber = i % 5 === 0 || i % 7 === 3;
+  return {
+    // band around the ring (x wider than the ring, y covering ring + text gap)
+    l: (i * 37 + 7) % 100,
+    t: (i * 53 + 11) % 100,
+    d: ((i % 6) * 0.8).toFixed(2),
+    dur: (5 + (i % 5) * 1.4).toFixed(1),
+    s: i % 4 === 0 ? 5 : i % 3 === 0 ? 3 : 2,
+    amber,
+    sq: i % 3 === 1,
+  };
+});
+
+// A few faint specks across the whole dimmed backdrop for depth.
+const SPECKS = Array.from({ length: 10 }, (_, i) => ({
+  l: (i * 61 + 17) % 100,
+  t: (i * 43 + 29) % 100,
+  d: ((i % 5) * 1.1).toFixed(2),
 }));
 
-const STREAKS = [9, 24, 38, 52, 66, 79, 91];
-
-// Minimum on-screen time so the sequence always gets to play out
-// (countdown 3-2-1 → ignition → liftoff ≈ 5.4s).
+// Minimum on-screen time so the ascent always gets to play out
+// (ring glow → rocket rise → trail stretch ≈ 5.6s).
 const MIN_MS = 5800;
 
 /**
  * Full-screen launch sequence shown between clicking Play and Minecraft's
- * window appearing: countdown, rocket ignition, liftoff, star warp.
+ * window appearing — modelled on FastClient's overlay: dimmed backdrop,
+ * glowing orbit ring, white rocket rising with an orange flame trail,
+ * floating particles, "Launching Minecraft / Preparing game" + loading
+ * dots (a check circle once the game is up).
  * Closes when the game is up (after the minimum runtime), on launch
  * errors, on game exit, or via the Close button.
  */
@@ -72,60 +89,71 @@ export default function LaunchRocket() {
   };
 
   return (
-    <div className={`lr-overlay ${leaving ? "out" : ""}`}>
-      <div className="lr-space" aria-hidden>
-        {STARS.map((s, i) => (
+    <div
+      className={`lr-overlay ${leaving ? "out" : ""}`}
+      aria-label={`Launching ${launching}`}
+    >
+      {/* faint specks across the dimmed backdrop */}
+      <div className="lr-specks" aria-hidden>
+        {SPECKS.map((s, i) => (
           <i
             key={i}
             style={{
               left: `${s.l}%`,
               top: `${s.t}%`,
-              width: s.s,
-              height: s.s,
               animationDelay: `${s.d}s`,
             }}
           />
         ))}
-        {STREAKS.map((l, i) => (
-          <b
-            key={i}
-            className="lr-streak"
-            style={{ left: `${l}%`, animationDelay: `${4.4 + i * 0.12}s` }}
-          />
-        ))}
       </div>
 
-      <div className="lr-scene" aria-hidden>
-        <div className="lr-count">
-          <span>3</span>
-          <span>2</span>
-          <span>1</span>
+      <div className="lr-stage">
+        {/* floating particles around the ring */}
+        <div className="lr-particles" aria-hidden>
+          {PARTICLES.map((p, i) => (
+            <i
+              key={i}
+              className={`${p.amber ? "amber " : ""}${p.sq ? "sq" : ""}`}
+              style={{
+                left: `${p.l}%`,
+                top: `${p.t}%`,
+                width: p.s,
+                height: p.s,
+                animationDuration: `${p.dur}s`,
+                animationDelay: `${p.d}s`,
+              }}
+            />
+          ))}
         </div>
-        <div className="lr-glow" />
-        <div className="lr-rocket">
-          <div className="lr-fin left" />
-          <div className="lr-fin right" />
-          <div className="lr-body">
-            <div className="lr-window" />
-            <div className="lr-stripe" />
+
+        {/* glowing orbit ring */}
+        <div className="lr-ring" aria-hidden>
+          <div className="lr-ring-orbit" />
+          <div className="lr-ring-glow" />
+        </div>
+
+        {/* rocket + orange flame trail, rising out of the ring */}
+        <div className="lr-ascent" aria-hidden>
+          <Rocket className="lr-rocket" strokeWidth={1.6} />
+          <i className="lr-trail" />
+        </div>
+
+        <div className="lr-text">
+          <div className="lr-title">Launching Minecraft</div>
+          <div className="lr-sub">
+            {gameRunning ? "Starting game" : "Preparing game"}
           </div>
-          <div className="lr-flame" />
-          <div className="lr-flame-core" />
-        </div>
-        <div className="lr-smoke">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-      </div>
-
-      <div className="lr-text">
-        <div className="lr-kicker">Launch sequence</div>
-        <div className="lr-name">{launching}</div>
-        <div className="lr-status">
-          {gameRunning ? "Minecraft is starting…" : "Preparing launch…"}
+          {gameRunning ? (
+            <div className="lr-check">
+              <Check size={16} strokeWidth={2.4} />
+            </div>
+          ) : (
+            <div className="lr-dots">
+              <i />
+              <i />
+              <i />
+            </div>
+          )}
         </div>
       </div>
 

@@ -33,6 +33,13 @@ const FABRIC_LOADER: &str = "https://meta.fabricmc.net/v2/versions/loader";
 const FABRIC_INSTALLER: &str = "https://meta.fabricmc.net/v2/versions/installer";
 const QUILT_LOADER: &str = "https://meta.quiltmc.org/v3/versions/loader";
 const QUILT_GAME: &str = "https://meta.quiltmc.org/v3/versions/game";
+// Forge (1.8.9 only — see loader_supports / ISOLATE_MOD_TARGETS).
+const FORGE_MAVEN: &str = "https://maven.minecraftforge.net/";
+const FORGE_MAVEN_META: &str =
+    "https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml";
+/// Final recommended Forge build for 1.8.9 — the fallback when an instance
+/// doesn't pin a loader version (or the maven metadata is unreachable).
+const FORGE_189_DEFAULT: &str = "11.15.1.2318-1.8.9";
 
 const MS_CLIENT_ID: &str = "00000000402b5328";
 const MS_SCOPE: &str = "XboxLive.signin XboxLive.offline_access MinecraftWin32.app";
@@ -296,6 +303,80 @@ fn http_get_bearer(url: &str, token: &str) -> Result<Value, String> {
 }
 
 /// Stream a URL to disk. Long timeout — game files can be hundreds of MB.
+/// What a file with this extension is supposed to be (for error messages).
+fn payload_kind(dest: &Path) -> &'static str {
+    match dest
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("jar") | Some("zip") => "a JAR/ZIP archive",
+        Some("json") => "JSON",
+        Some("png") => "a PNG image",
+        Some("gz") => "gzip data",
+        Some("txt") | Some("sha1") | Some("md5") => "text",
+        _ => "the expected file type",
+    }
+}
+
+/// True when `tmp` plausibly holds what `dest` is supposed to contain.
+///
+/// Several Maven mirrors answer with `HTTP 200` + an HTML error page (we have
+/// seen a 1,999-byte HTML document saved as forge-universal.jar). The old
+/// `exists && len > 0` check called that a success, and the game only died
+/// minutes later with `ClassNotFoundException`. Reject poison before the
+/// temp file is renamed into place.
+fn payload_ok(dest: &Path, tmp: &Path) -> bool {
+    use std::io::Read;
+    let mut head = [0u8; 512];
+    let n = match std::fs::File::open(tmp) {
+        Ok(mut f) => f.read(&mut head).unwrap_or(0),
+        Err(_) => return false,
+    };
+    if n == 0 {
+        return false; // empty file is never valid
+    }
+    let head = &head[..n];
+
+    // HTML/XML in any flavour is poison for every extension we fetch
+    // (mirrors serve error pages as `text/html` with HTTP 200).
+    let text = String::from_utf8_lossy(head);
+    let t = text.trim_start_matches('\u{feff}').trim_start();
+    let lower: String = t.chars().take(64).map(|c| c.to_ascii_lowercase()).collect();
+    if lower.starts_with("<!doctype")
+        || lower.starts_with("<html")
+        || lower.starts_with("<!--")
+        || lower.starts_with("<?xml")
+    {
+        return false;
+    }
+
+    match dest
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .as_deref()
+    {
+        // JARs/ZIPs are zip archives: magic "PK".
+        Some("jar") | Some("zip") => head.starts_with(b"PK"),
+        Some("png") => head.starts_with(&[0x89, b'P', b'N', b'G']),
+        Some("gz") => head.starts_with(&[0x1f, 0x8b]),
+        Some("json") => {
+            // Parse the whole file: it is small and catches HTML that does
+            // not start with '<' after trimming (e.g. a leading comment).
+            match std::fs::read(tmp) {
+                Ok(bytes) => serde_json::from_slice::<serde_json::Value>(&bytes).is_ok(),
+                Err(_) => false,
+            }
+        }
+        // Text-ish: must not contain NUL bytes (binary masquerading).
+        Some("txt") | Some("sha1") | Some("md5") => !head.contains(&0),
+        // Unknown extension: only the HTML/empty checks above apply.
+        _ => true,
+    }
+}
+
 fn download_file(url: &str, dest: &Path) -> Result<(), String> {
     blocking(|| {
         if let Some(parent) = dest.parent() {
@@ -310,6 +391,17 @@ fn download_file(url: &str, dest: &Path) -> Result<(), String> {
         {
             let mut f = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
             std::io::copy(&mut resp, &mut f).map_err(|e| e.to_string())?;
+        }
+        // Mirrors intermittently answer HTTP 200 with an HTML error page —
+        // saving that as a .jar poisons the classpath and the game dies
+        // minutes later with ClassNotFoundException. Validate BEFORE rename.
+        if !payload_ok(dest, &tmp) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(format!(
+                "server sent invalid content (not {}) for {}",
+                payload_kind(dest),
+                url
+            ));
         }
         std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
     })
@@ -331,7 +423,8 @@ fn download_file_progress(
             return Err(format!("HTTP {} for {}", resp.status(), url));
         }
         let total = resp.content_length();
-        let mut f = std::fs::File::create(dest).map_err(|e| e.to_string())?;
+        let tmp = dest.with_extension("part");
+        let mut f = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
         let mut buf = vec![0u8; 64 * 1024];
         let mut downloaded: u64 = 0;
         let mut last = Instant::now();
@@ -349,7 +442,17 @@ fn download_file_progress(
             }
         }
         on_progress(downloaded, total);
-        Ok(())
+        drop(f);
+        // Never promote an error page (HTTP 200 + HTML body) into place.
+        if !payload_ok(dest, &tmp) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(format!(
+                "server sent invalid content (not {}) for {}",
+                payload_kind(dest),
+                url
+            ));
+        }
+        std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
     })
 }
 
@@ -396,6 +499,9 @@ fn loader_supports(loader: &str, ver: &str) -> bool {
     match loader {
         "vanilla" => true,
         "fabric" | "quilt" => v >= (1, 14, 0),
+        // Forge is offered only for the version IsolateClientMod ships for
+        // (see ISOLATE_MOD_TARGETS) — other Forge versions can't run our mod.
+        "forge" => v == (1, 8, 9),
         _ => false,
     }
 }
@@ -779,17 +885,22 @@ fn create_instance(
     save_instances(&app, &list);
     let _ = std::fs::create_dir_all(instance_dir(&clean));
     log_msg(&app, &format!("[Instance] Created '{}' ({}/{})", clean, version, loader));
-    // Fabric: inject Fabric API + IsolateClientMod in the background so a
-    // brand-new profile is ready to launch (failures only land in the log).
-    if loader == "fabric" {
+    // Fabric: inject Fabric API so a brand-new profile is ready to launch.
+    // Both supported combos (1.21.11 Fabric, 1.8.9 Forge) also get
+    // IsolateClientMod in the same background pass — failures only land in
+    // the log, never block creation.
+    let isolate_here = isolate_mod_supports(&version, &loader);
+    if loader == "fabric" || isolate_here {
         let h = handle.clone();
         let inst = clean.clone();
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(750));
             let st = h.state::<AppState>();
-            match install_mod_inner(&st, &inst, "fabric-api", "", "mods") {
-                Ok(f) => log_msg(&st, &format!("[IsolateMod] '{inst}': Fabric API → {f}")),
-                Err(e) => log_msg(&st, &format!("[IsolateMod] '{inst}': Fabric API failed ({e})")),
+            if loader == "fabric" {
+                match install_mod_inner(&st, &inst, "fabric-api", "", "mods") {
+                    Ok(f) => log_msg(&st, &format!("[IsolateMod] '{inst}': Fabric API → {f}")),
+                    Err(e) => log_msg(&st, &format!("[IsolateMod] '{inst}': Fabric API failed ({e})")),
+                }
             }
             let v = install_isolate_client_mod_ex(&st, &inst, true);
             if v.get("installed").and_then(|b| b.as_bool()) == Some(true) {
@@ -960,6 +1071,31 @@ fn get_minecraft_versions(app: tauri::State<AppState>, include_snapshots: bool) 
 
 #[tauri::command]
 fn get_loader_versions(_app: tauri::State<AppState>, loader: String) -> Value {
+    // Forge publishes one maven artifact per build across *every* MC version
+    // as a single XML metadata file — parse it and keep only the coordinate
+    // this client supports (Forge is offered for 1.8.9 only, mirroring
+    // loader_supports()).
+    if loader == "forge" {
+        let mut out: Vec<String> = Vec::new();
+        if let Ok(xml) = http_get_text(FORGE_MAVEN_META) {
+            out = xml
+                .split("<version>")
+                .skip(1)
+                .filter_map(|s| s.split("</version>").next())
+                .filter(|v| v.starts_with("1.8.9-"))
+                // Metadata lists full coords (`1.8.9-11.15.1.2318-1.8.9`);
+                // install_inner prefixes the MC version itself, so hand back
+                // just the build (`11.15.1.2318-1.8.9`) like FORGE_189_DEFAULT.
+                .map(|v| v.trim().trim_start_matches("1.8.9-").to_string())
+                .collect();
+            out.reverse(); // metadata lists oldest → newest; show newest first
+        }
+        if out.is_empty() {
+            // Offline / metadata hiccup — the known-good build still resolves.
+            out.push(FORGE_189_DEFAULT.to_string());
+        }
+        return json!({ "versions": out });
+    }
     let list = match loader.as_str() {
         "fabric" => match http_get(FABRIC_LOADER) {
             Ok(v) => v,
@@ -993,7 +1129,8 @@ fn get_supported_loaders() -> Value {
     json!([
         { "id": "vanilla", "label": "Vanilla", "supports_version": "" },
         { "id": "fabric", "label": "Fabric", "min_version": "1.14.0" },
-        { "id": "quilt", "label": "Quilt", "min_version": "1.14.0" }
+        { "id": "quilt", "label": "Quilt", "min_version": "1.14.0" },
+        { "id": "forge", "label": "Forge", "min_version": "1.8.9", "max_version": "1.8.9" }
     ])
 }
 
@@ -1669,7 +1806,9 @@ fn download_many(
                         break;
                     }
                     let (url, dest) = &items[i];
-                    let ok = dest.exists() && dest.metadata().map(|m| m.len() > 0).unwrap_or(false);
+                    // `payload_ok` also catches poisoned files already on
+                    // disk (HTML saved as .jar) so they get re-fetched.
+                    let ok = dest.exists() && payload_ok(dest, dest);
                     if !ok {
                         if let Err(e) = download_file(url, dest) {
                             eprintln!("[Isolate] failed {}: {}", url, e);
@@ -1883,8 +2022,18 @@ fn detect_java(app: tauri::State<AppState>, rescan: bool) -> Value {
     })
 }
 
-/// Pick the java executable to run: per-instance → global setting → newest scan.
-fn resolve_java(app: &AppState, per_instance: Option<&Value>) -> String {
+/// Pick the java executable to run: per-instance → global setting → the
+/// newest scan that can actually run this Minecraft version.
+///
+/// Old versions hard-require an old JVM (1.8.9 → Java 8; Forge breaks even
+/// harder on newer ones), so a global setting that can't run *this* version
+/// falls back to a compatible auto-detected JVM. An explicit per-instance
+/// choice is always honored as-is.
+fn resolve_java(
+    app: &AppState,
+    per_instance: Option<&Value>,
+    mc_version: Option<&str>,
+) -> String {
     if let Some(p) = per_instance
         .and_then(|s| s.get("java_path"))
         .and_then(|p| p.as_str())
@@ -1893,18 +2042,44 @@ fn resolve_java(app: &AppState, per_instance: Option<&Value>) -> String {
         return p.to_string();
     }
     let settings = load_settings(app);
-    if let Some(p) = settings
+    let global = settings
         .get("java_path")
         .and_then(|p| p.as_str())
         .filter(|p| !p.is_empty())
-    {
-        return p.to_string();
-    }
+        .map(|p| p.to_string());
+    let required = mc_version.map(java_major_static);
     let found = scan_java(app, true);
-    if let Some(first) = found.first() {
-        if let Some(p) = first.get("path").and_then(|p| p.as_str()) {
-            return p.to_string();
+    let major_of = |r: &Value| r.get("major").and_then(|m| m.as_u64()).map(|m| m as u32);
+    if let Some(p) = global {
+        let ok = match required {
+            None => true,
+            // Unprovable path → trust the user's explicit setting.
+            Some(req) => match java_probe(Path::new(&p)) {
+                Some((_, major)) => major == req,
+                None => true,
+            },
+        };
+        if ok {
+            return p;
         }
+        log_msg(
+            app,
+            &format!(
+                "[Java] configured Java can't run Minecraft {} (needs Java {}) — auto-picking a compatible one",
+                mc_version.unwrap_or("?"),
+                required.unwrap_or(0)
+            ),
+        );
+    }
+    if let Some(req) = required {
+        if let Some(j) = found.iter().find(|j| major_of(j) == Some(req)) {
+            if let Some(p) = j.get("path").and_then(|p| p.as_str()) {
+                return p.to_string();
+            }
+        }
+    }
+    if let Some(p) = found.first().and_then(|j| j.get("path").and_then(|p| p.as_str())) {
+        return p.to_string();
     }
     "java".to_string()
 }
@@ -2099,6 +2274,90 @@ fn install_blocking(handle: tauri::AppHandle, name: String) {
     }
 }
 
+/// Read the Forge loader version JSON out of a downloaded installer jar.
+///
+/// The installer *is* a zip: old-style (≤ 1.12) installers carry the whole
+/// profile under `install_profile.json → versionInfo`, newer ones point at a
+/// `json` file inside the jar. Server-only libraries (`clientreq: false`)
+/// are dropped, and the main artifact is rewritten with the exact maven path
+/// from `install.filePath` — old profiles name it without the `-universal`
+/// classifier the maven actually serves, which would 404.
+fn forge_version_json_from_installer(path: &Path) -> Result<Value, String> {
+    use std::io::Read;
+    let f = std::fs::File::open(path).map_err(|e| format!("Forge installer: {e}"))?;
+    let mut zip = zip::ZipArchive::new(f).map_err(|e| format!("Forge installer: {e}"))?;
+    let mut text = String::new();
+    zip.by_name("install_profile.json")
+        .map_err(|e| format!("Forge installer has no install_profile.json ({e})"))?
+        .read_to_string(&mut text)
+        .map_err(|e| format!("Forge installer: {e}"))?;
+    let profile: Value =
+        serde_json::from_str(&text).map_err(|e| format!("Forge installer profile: {e}"))?;
+
+    let mut vj = if let Some(vi) = profile.get("versionInfo") {
+        // Old-style (1.8.9 … 1.12): the profile itself is the version JSON.
+        vi.clone()
+    } else if let Some(rel) = profile.get("json").and_then(|j| j.as_str()) {
+        // New-style (1.13+): a file inside the jar, e.g. "/version.json".
+        let mut s = String::new();
+        zip.by_name(rel.trim_start_matches('/'))
+            .map_err(|e| format!("Forge installer has no {rel} ({e})"))?
+            .read_to_string(&mut s)
+            .map_err(|e| format!("Forge installer: {e}"))?;
+        serde_json::from_str(&s).map_err(|e| format!("Forge version JSON: {e}"))?
+    } else {
+        return Err("Forge installer carries no version profile.".into());
+    };
+
+    // Server-only jars (jline, …) have no business on a client classpath.
+    if let Some(arr) = vj.get("libraries").and_then(|l| l.as_array()) {
+        let kept: Vec<Value> = arr
+            .iter()
+            .filter(|l| l.get("clientreq").and_then(|c| c.as_bool()) != Some(false))
+            .cloned()
+            .collect();
+        vj["libraries"] = Value::Array(kept);
+    }
+
+    // Give the main artifact its exact maven path (see doc comment).
+    // Old-style profiles nest the coordinate under `install`; new-style ones
+    // put it at the top level.
+    let install = profile.get("install").unwrap_or(&profile);
+    if let (Some(coord), Some(file)) = (
+        install.get("path").and_then(|p| p.as_str()),
+        install.get("filePath").and_then(|p| p.as_str()),
+    ) {
+        let parts: Vec<&str> = coord.split(':').collect();
+        if parts.len() == 3 {
+            let rel = format!(
+                "{}/{}/{}/{}",
+                parts[0].replace('.', "/"),
+                parts[1],
+                parts[2],
+                file
+            );
+            if let Some(arr) = vj.get_mut("libraries").and_then(|l| l.as_array_mut()) {
+                for lib in arr {
+                    // Only old-style entries (no `downloads` block) need the
+                    // rewrite — new-style profiles already carry exact paths.
+                    if lib.get("name").and_then(|n| n.as_str()) == Some(coord)
+                        && lib.get("downloads").is_none()
+                    {
+                        let url = lib
+                            .get("url")
+                            .and_then(|u| u.as_str())
+                            .filter(|u| !u.is_empty())
+                            .map(|u| u.to_string())
+                            .unwrap_or_else(|| FORGE_MAVEN.to_string());
+                        lib["downloads"] = json!({ "artifact": { "path": rel, "url": url } });
+                    }
+                }
+            }
+        }
+    }
+    Ok(vj)
+}
+
 fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String> {
     let app = handle.state::<AppState>();
     let list = load_instances_raw(&app);
@@ -2170,7 +2429,10 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
         .ok_or("Client URL missing.")?
         .to_string();
     let client_jar = dir.join("client.jar");
-    if !(client_jar.exists() && client_jar.metadata().map(|m| m.len() > 1000).unwrap_or(false)) {
+    if !(client_jar.exists()
+        && client_jar.metadata().map(|m| m.len() > 1000).unwrap_or(false)
+        && payload_ok(&client_jar, &client_jar))
+    {
         download_file(&client_url, &client_jar)?;
     }
 
@@ -2190,7 +2452,7 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
             .ok_or("assetIndex.url missing")?
             .to_string();
         let idx_path = assets_dir().join("indexes").join(format!("{}.json", idx_id));
-        if !idx_path.exists() {
+        if !idx_path.exists() || !payload_ok(&idx_path, &idx_path) {
             download_file(&idx_url, &idx_path)?;
         }
         let index = load_json(&idx_path);
@@ -2263,6 +2525,47 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
         let prof = http_get(&url).map_err(|e| format!("Quilt profile: {}", e))?;
         let prof_path = dir.join("quilt-profile.json");
         save_json(&prof_path, &prof);
+        if let Some(arr) = prof.get("libraries").and_then(|l| l.as_array()) {
+            merged_libs.extend(arr.iter().cloned());
+        }
+    } else if loader == "forge" {
+        // Forge ships as an installer jar on the Forge maven; the jar itself
+        // is a zip carrying the loader version profile. Pull it, extract the
+        // profile, and merge its libraries exactly like Fabric/Quilt do —
+        // the profile also drives main class and game arguments at launch.
+        let fv = if loader_ver.trim().is_empty() {
+            FORGE_189_DEFAULT.to_string()
+        } else {
+            loader_ver.trim().to_string()
+        };
+        // `fv` is normally the bare build (`11.15.1.2318-1.8.9`); tolerate an
+        // already-prefixed coordinate (`1.8.9-11.15.1.2318-1.8.9`) too.
+        let coord = if fv.starts_with(&format!("{}-", mc)) {
+            fv
+        } else {
+            format!("{}-{}", mc, fv)
+        };
+        install_log(&format!("[{}] step forge profile ({})", name, coord));
+        let installer_url = format!(
+            "{}net/minecraftforge/forge/{}/forge-{}-installer.jar",
+            FORGE_MAVEN, coord, coord
+        );
+        let installer = dir.join("forge-installer.jar");
+        let failed = download_many(vec![(installer_url, installer.clone())], 1, &|_, _| {});
+        if failed > 0 || !installer.exists() {
+            let _ = std::fs::remove_file(&installer);
+            return Err(format!(
+                "Forge {} installer could not be downloaded (maven.minecraftforge.net unreachable?).",
+                coord
+            ));
+        }
+        let prof = forge_version_json_from_installer(&installer)
+            .map_err(|e| {
+                let _ = std::fs::remove_file(&installer);
+                e
+            })?;
+        let _ = std::fs::remove_file(&installer);
+        save_json(&dir.join("forge-profile.json"), &prof);
         if let Some(arr) = prof.get("libraries").and_then(|l| l.as_array()) {
             merged_libs.extend(arr.iter().cloned());
         }
@@ -2435,17 +2738,14 @@ fn merged_libraries(dir: &Path, vjson: &Value, loader: &str) -> Vec<Value> {
     if let Some(arr) = vjson.get("libraries").and_then(|l| l.as_array()) {
         libs.extend(arr.iter().cloned());
     }
-    if loader == "fabric" {
-        let p = dir.join("fabric-profile.json");
-        let prof = load_json(&p);
-        if let Some(arr) = prof.get("libraries").and_then(|l| l.as_array()) {
-            libs.extend(arr.iter().cloned());
-        }
-    } else if loader == "quilt" {
-        let p = dir.join("quilt-profile.json");
-        let prof = load_json(&p);
-        if let Some(arr) = prof.get("libraries").and_then(|l| l.as_array()) {
-            libs.extend(arr.iter().cloned());
+    // Every loader profile (fabric / quilt / forge) layers its libraries on
+    // top of the vanilla version JSON.
+    if loader != "vanilla" {
+        let p = dir.join(format!("{}-profile.json", loader));
+        if p.exists() {
+            if let Some(arr) = load_json(&p).get("libraries").and_then(|l| l.as_array()) {
+                libs.extend(arr.iter().cloned());
+            }
         }
     }
     libs
@@ -2569,7 +2869,7 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
         .unwrap_or(true);
 
     // ---- java -----------------------------------------------------------
-    let java = resolve_java(&app, per_instance.as_ref());
+    let java = resolve_java(&app, per_instance.as_ref(), Some(&mc));
     let java_path = PathBuf::from(&java);
     if java != "java" && !java_path.exists() {
         return json!({
@@ -2603,9 +2903,12 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
     // JVM dies instantly with ClassNotFoundException for the main class.
     entries.insert(0, (client_jar.clone(), String::new()));
     // Self-heal: fetch anything missing before launch.
+    // `payload_ok` also flags poisoned files (a mirror once returned an HTML
+    // error page with HTTP 200 and it got saved as forge-universal.jar) so
+    // broken instances repair themselves on the next launch.
     let missing: Vec<(String, PathBuf)> = entries
         .iter()
-        .filter(|(p, _)| !p.exists() || p.metadata().map(|m| m.len() == 0).unwrap_or(true))
+        .filter(|(p, _)| !p.exists() || p.metadata().map(|m| m.len() == 0).unwrap_or(true) || !payload_ok(p, p))
         .map(|(p, u)| (u.clone(), p.clone()))
         .collect();
     if !missing.is_empty() {
@@ -2650,7 +2953,7 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
         .and_then(|m| m.as_str())
         .unwrap_or("net.minecraft.client.main.Main")
         .to_string();
-    if loader == "fabric" || loader == "quilt" {
+    if loader == "fabric" || loader == "quilt" || loader == "forge" {
         let prof = load_json(&dir.join(format!("{}-profile.json", loader)));
         if let Some(m) = prof.get("mainClass").and_then(|m| m.as_str()) {
             main_class = m.to_string();
@@ -2758,7 +3061,7 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
         version_jvm.push("-cp".to_string());
         version_jvm.push(cp.clone());
     }
-    if loader == "fabric" || loader == "quilt" {
+    if loader == "fabric" || loader == "quilt" || loader == "forge" {
         let prof = load_json(&dir.join(format!("{}-profile.json", loader)));
         if let Some(arr) = prof.get("arguments").and_then(|a| a.get("jvm")).and_then(|a| a.as_array()) {
             version_jvm.extend(expand_arg_list(arr, &subs));
@@ -2776,9 +3079,15 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
         // and die with MalformedJsonException → instant exit code 1.
         game_args.extend(s.split_whitespace().map(|x| substitute(x, &subs)));
     }
-    if loader == "fabric" || loader == "quilt" {
+    if loader == "fabric" || loader == "quilt" || loader == "forge" {
         let prof = load_json(&dir.join(format!("{}-profile.json", loader)));
-        if let Some(arr) = prof.get("arguments").and_then(|a| a.get("game")).and_then(|a| a.as_array()) {
+        if let Some(s) = prof.get("minecraftArguments").and_then(|a| a.as_str()) {
+            // Forge's version JSON carries the *complete* legacy argument
+            // string (vanilla's args + --tweakClass) — it replaces the
+            // inherited vanilla list, or every flag would be passed twice.
+            game_args.clear();
+            game_args.extend(s.split_whitespace().map(|x| substitute(x, &subs)));
+        } else if let Some(arr) = prof.get("arguments").and_then(|a| a.get("game")).and_then(|a| a.as_array()) {
             game_args.extend(expand_arg_list(arr, &subs));
         }
     }
@@ -2796,8 +3105,9 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
     // Always ship the newest IsolateClientMod — refreshed on every launch so a
     // profile never boots a stale companion mod. The launch overlay is already
     // up at this point, so the fetch reads as part of the loading screen;
-    // failures are logged and never block the game.
-    if loader == "fabric" {
+    // failures are logged and never block the game. Unsupported (version,
+    // loader) combos are skipped inside the installer without network I/O.
+    {
         let v = install_isolate_client_mod_ex(&app, &clean, true);
         if let Some(err) = v.get("error").and_then(|e| e.as_str()) {
             log_msg(
@@ -3280,7 +3590,7 @@ fn fetch_authlib_injector_url() -> Option<String> {
 #[tauri::command]
 fn ensure_authlib_injector(app: tauri::State<AppState>) -> Value {
     let path = authlib_injector_path();
-    if path.exists() {
+    if path.exists() && payload_ok(&path, &path) {
         return json!({ "success": true, "path": path.to_string_lossy() });
     }
     let url = match fetch_authlib_injector_url() {
@@ -3551,7 +3861,7 @@ fn exchange_elyby_code(app: &AppState, code: String) -> Value {
             // authlib-injector gives us Ely.by skins in-game.
             std::thread::spawn(|| {
                 let path = authlib_injector_path();
-                if !path.exists() {
+                if !path.exists() || !payload_ok(&path, &path) {
                     if let Some(url) = fetch_authlib_injector_url() {
                         let _ = download_file(&url, &path);
                     }
@@ -3708,7 +4018,7 @@ fn modrinth_primary_file(ver: &Value) -> Option<(String, String)> {
 
 fn put_file(dir: &Path, sub: &str, filename: &str, url: &str) -> Result<String, String> {
     let dest = safe_join(&dir.join(sub), filename)?;
-    if dest.exists() && dest.metadata().map(|m| m.len() > 0).unwrap_or(false) {
+    if dest.exists() && dest.metadata().map(|m| m.len() > 0).unwrap_or(false) && payload_ok(&dest, &dest) {
         return Ok(format!("{} (already present)", filename));
     }
     download_file(url, &dest)?;
@@ -4827,14 +5137,31 @@ fn install_performance_mods(
     install_perf_mods_impl(&app, instance, mc_version, loader)
 }
 // ============================================================
-// ISOLATECLIENTMOD — official mod, auto-injected into Fabric profiles
+// ISOLATECLIENTMOD — official mod, auto-injected into supported profiles
+// (1.21.11 Fabric, 1.8.9 Forge — one release tag per MC version)
 // ============================================================
-/// Latest release of the companion mod repo (tag per Minecraft version).
-const ISOLATE_MOD_API: &str = "https://api.github.com/repos/EscapeXMc/IsolateClientMod/releases/latest";
-/// Direct URL used when api.github.com is unreachable (rate limit / block) —
-/// the 1.21.11 jar lives at a stable release-download path.
-const ISOLATE_MOD_FALLBACK: &str =
-    "https://github.com/EscapeXMc/IsolateClientMod/releases/download/1.21.11/isolateclient-1.21.11.jar";
+/// Tag-scoped release API: every Minecraft version has its own release tag
+/// (`1.21.11`, `1.8.9`, …), so each version resolves against its own asset
+/// list instead of `releases/latest`, which only ever points at one of them.
+fn isolate_mod_api_tag(mc: &str) -> String {
+    format!("https://api.github.com/repos/EscapeXMc/IsolateClientMod/releases/tags/{mc}")
+}
+/// API-free fallback — the asset URL is deterministic (tag = MC version,
+/// name = `isolateclient-{mc}.jar`), so a rate-limited or unreachable API can
+/// never block a refresh of a jar we know exists.
+fn isolate_mod_direct_url(mc: &str) -> String {
+    format!(
+        "https://github.com/EscapeXMc/IsolateClientMod/releases/download/{mc}/isolateclient-{mc}.jar"
+    )
+}
+/// (MC version, loader) combos the companion mod ships for — keep in sync
+/// with the releases in EscapeXMc/IsolateClientMod.
+const ISOLATE_MOD_TARGETS: &[(&str, &str)] = &[("1.21.11", "fabric"), ("1.8.9", "forge")];
+
+/// Whether this exact (MC version, loader) pair gets IsolateClientMod.
+fn isolate_mod_supports(mc: &str, loader: &str) -> bool {
+    ISOLATE_MOD_TARGETS.contains(&(mc, loader))
+}
 /// Exact jar name for a Minecraft version: `isolateclient-{mc}.jar`.
 fn isolate_mod_filename(mc: &str) -> String {
     format!("isolateclient-{mc}.jar")
@@ -4850,16 +5177,23 @@ fn pick_isolate_asset(assets: &Value, mc: &str) -> Option<String> {
         .and_then(|a| a.get("browser_download_url").and_then(|u| u.as_str()))
         .map(|u| u.to_string())
 }
-/// Resolve the download URL for this exact MC version.
+/// Resolve the download URL for this exact MC version — the tag-scoped API
+/// first (verifies the release and picks the right asset), then the
+/// deterministic release URL when the API is rate-limited or unreachable.
 fn isolate_mod_download_url(mc: &str) -> Result<String, String> {
-    match http_get(ISOLATE_MOD_API) {
+    match http_get(&isolate_mod_api_tag(mc)) {
         Ok(v) => pick_isolate_asset(&v["assets"], mc)
             .ok_or_else(|| format!("IsolateClientMod has no build for Minecraft {mc}.")),
-        Err(e) if mc == "1.21.11" => {
-            let _ = e; // API hiccup — stable direct URL for the known build.
-            Ok(ISOLATE_MOD_FALLBACK.to_string())
+        Err(e) if e.contains("HTTP 404") => {
+            // The release tag genuinely doesn't exist — don't hit a URL that
+            // would 404 too; say exactly what's missing.
+            Err(format!("IsolateClientMod has no build for Minecraft {mc}."))
         }
-        Err(e) => Err(format!("IsolateClientMod releases unreachable: {e}")),
+        Err(e) => {
+            // Rate limit / offline API — the direct URL still resolves.
+            let _ = e;
+            Ok(isolate_mod_direct_url(mc))
+        }
     }
 }
 /// How long a forced refresh may reuse the jar it just fetched. Keeps a
@@ -4918,9 +5252,9 @@ fn install_isolate_client_mod_ex(app: &AppState, instance: &str, force: bool) ->
         Ok(x) => x,
         Err(e) => return json!({ "success": false, "error": e }),
     };
-    if loader != "fabric" {
+    if !isolate_mod_supports(&mc, &loader) {
         return json!({ "success": true, "installed": false, "skipped": true,
-            "message": "IsolateClientMod needs a Fabric instance." });
+            "message": "IsolateClientMod ships for 1.21.11 (Fabric) and 1.8.9 (Forge)." });
     }
     // One mod refresh at a time — see MOD_INSTALL_LOCK. Vanilla profiles bail
     // out above so they never queue behind a download.
@@ -5000,14 +5334,17 @@ fn install_isolate_client_mod_ex(app: &AppState, instance: &str, force: bool) ->
     );
     json!({ "success": true, "installed": true, "updated": existing, "file": want_file })
 }
-/// Scan every Fabric profile and inject the mod where it's missing — this is
-/// what brings *existing* 1.21.11 instances up to date on startup.
+/// Scan every profile and inject the mod where it's missing — this is what
+/// brings *existing* supported instances (1.21.11 Fabric, 1.8.9 Forge) up to
+/// date on startup.
 fn provision_isolate_client_mod_impl(app: &AppState) -> Value {
     provision_isolate_client_mod_ex(app, false)
 }
 
-/// `force = true` re-checks every Fabric profile against the latest release
-/// instead of treating an existing jar as finished business.
+/// `force = true` re-checks every profile against the latest release instead
+/// of treating an existing jar as finished business. Profiles whose
+/// (version, loader) has no IsolateClientMod build are skipped inside the
+/// installer without ever touching the network.
 fn provision_isolate_client_mod_ex(app: &AppState, force: bool) -> Value {
     let instances = load_instances_raw(app);
     let mut installed = 0usize;
@@ -5015,8 +5352,7 @@ fn provision_isolate_client_mod_ex(app: &AppState, force: bool) -> Value {
     let mut errors: Vec<Value> = Vec::new();
     for rec in &instances {
         let name = rec.get("name").and_then(|n| n.as_str()).unwrap_or("");
-        let loader = rec.get("loader").and_then(|n| n.as_str()).unwrap_or("vanilla");
-        if name.is_empty() || loader != "fabric" {
+        if name.is_empty() {
             continue;
         }
         let v = install_isolate_client_mod_ex(app, name, force);
@@ -5038,7 +5374,7 @@ fn provision_isolate_client_mod_ex(app: &AppState, force: bool) -> Value {
 fn install_isolate_client_mod(app: tauri::State<AppState>, instance: String) -> Value {
     install_isolate_client_mod_impl(&app, &instance)
 }
-/// Manual scan of all Fabric profiles — always pulls the newest release.
+/// Manual scan of all profiles — always pulls the newest release.
 #[tauri::command]
 fn provision_isolate_client_mod(app: tauri::State<AppState>) -> Value {
     provision_isolate_client_mod_ex(&app, true)
@@ -8435,6 +8771,20 @@ fn scan_java_static() -> Vec<Value> {
     out
 }
 
+/// Static Java requirement table — no network I/O, safe on the launch path.
+fn java_major_static(mc_version: &str) -> u32 {
+    let vt = parse_version_tuple(mc_version);
+    if vt >= (1, 21, 0) {
+        21
+    } else if vt >= (1, 20, 2) {
+        17
+    } else if vt >= (1, 17, 0) {
+        16
+    } else {
+        8
+    }
+}
+
 /// Java major version required by a Minecraft version.
 /// Live lookup from Mojang's metadata (`javaVersion.majorVersion`), then a
 /// static fallback table.
@@ -8459,16 +8809,7 @@ fn required_java_major(mc_version: &str) -> u32 {
             }
         }
     }
-    let vt = parse_version_tuple(mc_version);
-    if vt >= (1, 21, 0) {
-        21
-    } else if vt >= (1, 20, 2) {
-        17
-    } else if vt >= (1, 17, 0) {
-        16
-    } else {
-        8
-    }
+    java_major_static(mc_version)
 }
 
 #[tauri::command]
@@ -9037,13 +9378,19 @@ fn release_info(app: &AppState) -> Value {
     }
 }
 
-#[tauri::command]
+// `(async)`: every command below does blocking HTTP (reqwest::blocking) or
+// file I/O. As a plain sync command Tauri runs the body INLINE on the thread
+// that dispatched the invoke — which is the OS main/event-loop thread — so a
+// single request froze the whole webview (no paint, no input). `(async)`
+// moves the body onto the async runtime's threadpool instead (Tauri's
+// "sync_threadpool" path), keeping the UI thread free.
+#[tauri::command(async)]
 fn check_launcher_update(app: tauri::State<AppState>) -> Value {
     release_info(&app)
 }
 
 /// Xryloth exposed both names — keep them as the same feed.
-#[tauri::command]
+#[tauri::command(async)]
 fn check_updates(app: tauri::State<AppState>) -> Value {
     release_info(&app)
 }
@@ -9111,7 +9458,7 @@ fn update_guard(state: &Value, remote: &str) -> Option<&'static str> {
 /// Startup check: release_info() filtered through the anti-loop guards.
 /// This is what the auto modal calls on boot; Settings uses the raw
 /// check_launcher_update instead.
-#[tauri::command]
+#[tauri::command(async)]
 fn startup_update_check(app: tauri::State<AppState>) -> Value {
     let mut info = release_info(&app);
     let st = update_state();
@@ -9283,7 +9630,7 @@ fn live_release_payload(app: &AppState) -> Value {
 }
 
 /// Startup / on-demand check used by the boot path and the banner CTA.
-#[tauri::command]
+#[tauri::command(async)]
 fn check_release_live(app: tauri::State<AppState>) -> Value {
     live_release_payload(&app)
 }
@@ -9456,7 +9803,10 @@ fn download_update_with_progress(
     })
 }
 
-#[tauri::command]
+// `(async)` — the whole download + SHA-256 verify runs on the threadpool.
+// On the main thread this froze the modal (unresponsive buttons) for the
+// entire transfer.
+#[tauri::command(async)]
 fn download_update(
     handle: tauri::AppHandle,
     url: String,
@@ -9530,7 +9880,9 @@ fn file_sha256(path: &Path) -> Result<String, String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
-#[tauri::command]
+// `(async)` — spawning the installer and waiting for it must never run on
+// the UI thread (the modal stays open until the restart hand-off).
+#[tauri::command(async)]
 fn install_update(handle: tauri::AppHandle, path: String) -> Value {
     let p = PathBuf::from(&path);
     if !p.exists() {
@@ -10599,7 +10951,7 @@ fn load_settings_static() -> HashMap<String, Value> {
 /// Download the self-host helper from the URL in the `selfhost_url` setting.
 /// No default is shipped: the user supplies the source, so we never fetch a
 /// binary we did not author.
-#[tauri::command]
+#[tauri::command(async)] // blocking download — keep off the UI thread
 fn download_selfhost(app: tauri::State<AppState>) -> Value {
     let url = load_settings(&app)
         .get("selfhost_url")
@@ -10747,7 +11099,7 @@ fn launch_server(handle: tauri::AppHandle, instance_name: String) -> Value {
             return json!({ "error": "No Paper, Purpur or Spigot JAR found in this instance." })
         }
     };
-    let java = resolve_java(&app, None);
+    let java = resolve_java(&app, None, None);
     log_msg(
         &app,
         &format!(
@@ -13034,8 +13386,10 @@ mod e2e_install_tests {
         assert_eq!(ok, SAMPLE.min(libs.len()));
 
         // ---- CACHE: a populated destination must never be re-fetched ----
+        // Fixture must look like a real jar (zip magic "PK") — payload_ok
+        // rejects non-jar bytes and would re-fetch them.
         let victim = root.path().join("cache-probe.jar");
-        std::fs::write(&victim, b"cached-bytes").unwrap();
+        std::fs::write(&victim, b"PK\x03\x04cached-bytes").unwrap();
         let before = victim.metadata().unwrap().len();
         let bogus = vec![(
             "https://127.0.0.1:1/definitely-not-a-real-artifact.jar".to_string(),
@@ -13495,6 +13849,123 @@ mod step6_modprov_tests {
         assert_eq!(isolate_mod_filename("26.1"), "isolateclient-26.1.jar");
     }
 
+    /// Write a synthetic installer jar (zip) with the given entries.
+    fn write_installer(dir: &Path, entries: &[(&str, &Value)]) -> PathBuf {
+        let jar = dir.join("installer.jar");
+        let f = std::fs::File::create(&jar).expect("create jar");
+        let mut zw = zip::ZipWriter::new(f);
+        let opts: zip::write::FileOptions = Default::default();
+        for (name, v) in entries {
+            zw.start_file(*name, opts).expect("start file");
+            std::io::Write::write_all(&mut zw, v.to_string().as_bytes()).expect("write entry");
+        }
+        zw.finish().expect("finish zip");
+        jar
+    }
+
+    #[test]
+    fn forge_installer_old_style_profile() {
+        // 1.8.9-era installer: whole profile under versionInfo, main artifact
+        // named without the `-universal` classifier the maven actually serves.
+        let profile = json!({
+            "install": {
+                "path": "net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9",
+                "filePath": "forge-1.8.9-11.15.1.2318-1.8.9-universal.jar"
+            },
+            "versionInfo": {
+                "id": "1.8.9-forge1.8.9-11.15.1.2318-1.8.9",
+                "mainClass": "net.minecraft.launchwrapper.Launch",
+                "inheritsFrom": "1.8.9",
+                "minecraftArguments": "--username ${auth_player_name} --tweakClass net.minecraftforge.fml.common.launcher.FMLTweaker",
+                "libraries": [
+                    { "name": "net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9",
+                      "url": "https://maven.minecraftforge.net/" },
+                    { "name": "jline:jline:2.13", "clientreq": false },
+                    { "name": "net.minecraft:launchwrapper:1.12" }
+                ]
+            }
+        });
+        let dir = tempfile::tempdir().expect("tempdir");
+        let jar = write_installer(dir.path(), &[("install_profile.json", &profile)]);
+
+        let vj = forge_version_json_from_installer(&jar).expect("profile parsed");
+        assert_eq!(vj["id"], "1.8.9-forge1.8.9-11.15.1.2318-1.8.9");
+        assert_eq!(vj["mainClass"], "net.minecraft.launchwrapper.Launch");
+        assert_eq!(vj["inheritsFrom"], "1.8.9");
+        // jline (clientreq:false) dropped; the other two survive.
+        let libs = vj["libraries"].as_array().expect("libraries");
+        assert_eq!(libs.len(), 2);
+        assert!(libs.iter().all(|l| !l["name"].as_str().unwrap().starts_with("jline")));
+        // Main artifact got the exact maven path from install.filePath.
+        let main = &libs[0];
+        assert_eq!(
+            main["downloads"]["artifact"]["path"],
+            "net/minecraftforge/forge/1.8.9-11.15.1.2318-1.8.9/forge-1.8.9-11.15.1.2318-1.8.9-universal.jar"
+        );
+        assert_eq!(
+            main["downloads"]["artifact"]["url"],
+            "https://maven.minecraftforge.net/"
+        );
+        // No classifier rewrite on the plain vanilla library.
+        assert!(libs[1].get("downloads").is_none());
+    }
+
+    #[test]
+    fn forge_installer_new_style_profile() {
+        // 1.13+-style installer: profile points at a version JSON file inside
+        // the jar; that JSON already carries exact download paths.
+        let vj_fixture = json!({
+            "id": "1.20.2-forge48.0.29",
+            "inheritsFrom": "1.20.2",
+            "mainClass": "cpw.mods.bootstraplauncher.BootstrapLauncher",
+            "libraries": [
+                { "name": "net.minecraftforge:forge:1.20.2-48.0.29",
+                  "downloads": { "artifact": {
+                      "path": "net/minecraftforge/forge/1.20.2-48.0.29/forge-1.20.2-48.0.29.jar",
+                      "url": "https://maven.minecraftforge.net/" } } },
+                { "name": "some:server-only:1.0", "clientreq": false }
+            ]
+        });
+        let profile = json!({
+            "spec": 1,
+            "profile": "forge",
+            "json": "/version.json",
+            "path": "net.minecraftforge:forge:1.20.2-48.0.29",
+            "filePath": "forge-1.20.2-48.0.29-universal.jar"
+        });
+        let dir = tempfile::tempdir().expect("tempdir");
+        let jar = write_installer(
+            dir.path(),
+            &[("install_profile.json", &profile), ("version.json", &vj_fixture)],
+        );
+
+        let vj = forge_version_json_from_installer(&jar).expect("profile parsed");
+        assert_eq!(vj["id"], "1.20.2-forge48.0.29");
+        assert_eq!(vj["mainClass"], "cpw.mods.bootstraplauncher.BootstrapLauncher");
+        let libs = vj["libraries"].as_array().expect("libraries");
+        assert_eq!(libs.len(), 1, "server-only lib dropped");
+        // Existing downloads block is left untouched (it is authoritative).
+        assert_eq!(
+            libs[0]["downloads"]["artifact"]["path"],
+            "net/minecraftforge/forge/1.20.2-48.0.29/forge-1.20.2-48.0.29.jar"
+        );
+    }
+
+    #[test]
+    fn loader_supports_covers_isolate_targets_only() {
+        // The two combos IsolateClientMod ships for must be creatable…
+        assert!(loader_supports("fabric", "1.21.11"));
+        assert!(loader_supports("forge", "1.8.9"));
+        // …and nothing else Forge, ever.
+        assert!(loader_supports("forge", "1.20.2") == false);
+        assert!(loader_supports("forge", "1.8.8") == false);
+        // isolate_mod_supports is the stricter, loader+version pairing.
+        assert!(isolate_mod_supports("1.21.11", "fabric"));
+        assert!(isolate_mod_supports("1.8.9", "forge"));
+        assert!(!isolate_mod_supports("1.21.11", "vanilla"));
+        assert!(!isolate_mod_supports("1.8.9", "fabric"));
+    }
+
     #[test]
     fn mods_dir_prefix_helper() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -13585,6 +14056,68 @@ mod step6_modprov_tests {
         if let Err(e) = body {
             std::panic::resume_unwind(e);
         }
+    }
+}
+
+// ------------------------------------------------------------
+// Regression guard: HTTP 200 + HTML error page must never be saved as a
+// game artifact. A Maven mirror once served a 1,999-byte HTML page for
+// forge-1.8.9-...-universal.jar; the old `exists && len > 0` check called
+// it a success and the game died minutes later with
+// `ClassNotFoundException: FMLTweaker`. payload_ok must reject it.
+// ------------------------------------------------------------
+#[cfg(test)]
+mod poisoned_download_tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn tmp(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("isolate-poison-{}-{}", std::process::id(), name))
+    }
+
+    #[test]
+    fn html_error_page_is_not_a_jar() {
+        // Byte-for-byte the shape of the page that broke 1.8.9.
+        let dest = tmp("forge-universal.jar");
+        let f = tmp("forge-universal.part");
+        std::fs::write(&f, b"<!--\n  ~ Copyright (c) 2020-2026 dzikoysk\n  ~\n<html><body>404</body></html>").unwrap();
+        assert!(
+            !payload_ok(&dest, &f),
+            "HTML error page must not pass as a .jar"
+        );
+        let _ = std::fs::remove_file(&f);
+    }
+
+    #[test]
+    fn real_zip_magic_passes_as_jar() {
+        let dest = tmp("ok.jar");
+        let f = tmp("ok.part");
+        std::fs::write(&f, b"PK\x03\x04\x00\x00rest-of-archive").unwrap();
+        assert!(payload_ok(&dest, &f), "a real zip must pass as a .jar");
+        let _ = std::fs::remove_file(&f);
+    }
+
+    #[test]
+    fn empty_and_html_json_are_rejected() {
+        let dest = tmp("version.json");
+        let f = tmp("version.part");
+
+        std::fs::write(&f, b"").unwrap();
+        assert!(!payload_ok(&dest, &f), "empty file must be rejected");
+
+        std::fs::write(&f, b"<!DOCTYPE html><html><body>gone</body></html>").unwrap();
+        assert!(!payload_ok(&dest, &f), "HTML must not pass as JSON");
+
+        std::fs::write(&f, b"{\"id\": \"1.8.9\"}").unwrap();
+        assert!(payload_ok(&dest, &f), "real JSON must pass");
+
+        let _ = std::fs::remove_file(&f);
+    }
+
+    #[test]
+    fn payload_kind_names_the_expectation() {
+        assert_eq!(payload_kind(Path::new("a/b/lib.jar")), "a JAR/ZIP archive");
+        assert_eq!(payload_kind(Path::new("a/b/v.json")), "JSON");
     }
 }
 
