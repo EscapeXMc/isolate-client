@@ -248,28 +248,9 @@ export default function Settings() {
 
   return (
     <div className="page scroll settings-page" ref={pageRef}>
-      <h1>Settings</h1>
-      <div className="faint" style={{ marginBottom: 18 }}>
-        Everything here is stored locally in <span className="mono">{info?.data_dir}</span>
-      </div>
-
-      <div className="set-bar">
-        <nav className="sec-nav" aria-label="Settings sections">
-          {visible.map((s) => {
-            const Icon = s.icon;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                className={`sec-pill ${active === s.id ? "on" : ""}`}
-                onClick={() => goTo(s.id)}
-              >
-                <Icon size={12} />
-                {s.label}
-              </button>
-            );
-          })}
-        </nav>
+      <div className="set-layout">
+      {/* left pane — sticky section list with search (Lunar-style) */}
+      <aside className="set-bar">
         <div className="set-search">
           <Search size={14} />
           <input
@@ -291,6 +272,36 @@ export default function Settings() {
             </button>
           )}
         </div>
+
+        <nav className="sec-nav" aria-label="Settings sections">
+          {visible.map((s) => {
+            const Icon = s.icon;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={`sec-pill ${active === s.id ? "on" : ""}`}
+                onClick={() => goTo(s.id)}
+              >
+                <Icon size={15} />
+                {s.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="set-foot">
+          © Isolate Client 2026
+          <br />
+          Not affiliated with Mojang or Microsoft
+        </div>
+      </aside>
+
+      {/* right pane — section cards */}
+      <div className="set-main">
+      <h1>Settings</h1>
+      <div className="faint" style={{ marginBottom: 18 }}>
+        Everything here is stored locally in <span className="mono">{info?.data_dir}</span>
       </div>
 
       {visible.length === 0 ? (
@@ -746,6 +757,8 @@ export default function Settings() {
           )}
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 }

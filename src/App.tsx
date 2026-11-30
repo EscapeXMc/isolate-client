@@ -34,24 +34,30 @@ export default function App() {
 
   // Remote launcher config → accent color + window/document title.
   useEffect(() => {
-    // Palette lock: only approved accents from remote config are applied.
-    // White / Black / mint — anything else (e.g. old blue #3b82f6) is ignored
-    // so the UI can never leave the black-white-mint scheme.
-    const APPROVED = ["#34d399", "#ffffff", "#000000"];
-    if (
-      config.accent &&
-      /^#[0-9a-f]{6}$/i.test(config.accent) &&
-      APPROVED.includes(config.accent.toLowerCase())
-    ) {
-      document.documentElement.style.setProperty("--accent", config.accent);
-      // soften derived tokens
-      document.documentElement.style.setProperty("--accent-soft", `${config.accent}22`);
+    // Palette lock: only cream-safe accents from remote config are applied.
+    // Approved list keeps every accent inside the 60-30-10 terracotta/warm
+    // family so the UI can never leave the cream scheme.
+    const APPROVED = ["#c86d44", "#b25e39", "#5e7c60", "#c88a4b", "#a8543a"];
+    const acc = (config.accent || "").toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(acc) && APPROVED.includes(acc)) {
+      document.documentElement.style.setProperty("--accent", acc);
+      document.documentElement.style.setProperty("--accent-soft", `${acc}22`);
+      // filled buttons sit a shade darker for AA text-on-accent contrast
+      const n = parseInt(acc.slice(1), 16);
+      const r = (n >> 16) & 255,
+        g = (n >> 8) & 255,
+        b = n & 255;
+      const drop = (v: number) => Math.max(0, Math.round(v * 0.85));
+      const aBtn = `#${[drop(r), drop(g), drop(b)]
+        .map((v) => v.toString(16).padStart(2, "0"))
+        .join("")}`;
+      document.documentElement.style.setProperty("--accent-btn", aBtn);
+      document.documentElement.style.setProperty("--accent-hover", aBtn);
       // lighter shade for hover/gradient ends (same hue, lifted toward white)
-      const n = parseInt(config.accent.slice(1), 16);
       const lift = (v: number) => Math.min(255, Math.round(v + (255 - v) * 0.35));
-      const a2 = `#${((lift((n >> 16) & 255) << 16) | (lift((n >> 8) & 255) << 8) | lift(n & 255))
-        .toString(16)
-        .padStart(6, "0")}`;
+      const a2 = `#${[lift(r), lift(g), lift(b)]
+        .map((v) => v.toString(16).padStart(2, "0"))
+        .join("")}`;
       document.documentElement.style.setProperty("--accent-2", a2);
     }
     const title = config.name || "Isolate Client";

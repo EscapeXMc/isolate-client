@@ -30,12 +30,12 @@ const LOADERS: { id: Loader; label: string }[] = [
   { id: "forge", label: "Forge" },
 ];
 
-// Profile-icon tint per loader — grayscale only (white/black palette).
+// Profile-icon tint per loader — warm oat ramp (cream palette).
 const LOADER_TINT: Record<Loader, string> = {
-  vanilla: "#6b6b6b",
-  fabric: "#d4d4d4",
-  quilt: "#3f3f46",
-  forge: "#8f8f8f",
+  vanilla: "#e6dbcb",
+  fabric: "#dcc9b6",
+  quilt: "#c9b9a5",
+  forge: "#b7a48f",
 };
 
 /**
@@ -80,6 +80,8 @@ export default function Instances() {
   const [q, setQ] = useState("");
   const [sortAsc, setSortAsc] = useState(true);
   const [menu, setMenu] = useState<string | null>(null);
+  // Detail-rail selection — falls back to the most recently played profile.
+  const [detailPick, setDetailPick] = useState<string | null>(null);
 
   useEffect(() => {
     void refreshInstances();
@@ -109,15 +111,24 @@ export default function Instances() {
     );
   }, [instances, q, sortAsc]);
 
+  // Profile shown in the right-hand detail rail.
+  const detailName = detailPick ?? selected;
+  const detail = useMemo(
+    () => instances.find((i) => i.name === detailName) ?? shown[0] ?? null,
+    [instances, detailName, shown],
+  );
+
   return (
     <div className="page scroll">
+      <div className="pf-layout">
+      <div className="pf-col">
       <div className="row between" style={{ marginBottom: 14 }}>
         <div>
           <h1>Your Profiles</h1>
         </div>
       </div>
 
-      {/* toolbar — search + version sort (FastClient) */}
+      {/* toolbar — search + version sort + create (Lunar-style top bar) */}
       <div className="pf-toolbar">
         <div className="pf-search">
           <Search aria-hidden />
@@ -135,16 +146,23 @@ export default function Instances() {
           <ArrowUp aria-hidden className={sortAsc ? "" : "flip"} />
           Version
         </button>
+        <button className="btn primary" onClick={() => setCreating(true)}>
+          <Plus aria-hidden /> New Profile
+        </button>
       </div>
 
       <div className="pf-grid">
         {shown.map((i) => {
           const prog = installing[i.name];
-          const isSel = selected === i.name;
+          const isSel = detailName === i.name;
           const loaderLabel =
             LOADERS.find((l) => l.id === i.loader)?.label ?? i.loader;
           return (
-            <div key={i.name} className={`pf-card${isSel ? " sel" : ""}`}>
+            <div
+              key={i.name}
+              className={`pf-card${isSel ? " sel" : ""}`}
+              onClick={() => setDetailPick(i.name)}
+            >
               {isSel && (
                 <span className="pf-check" aria-hidden>
                   ✓
@@ -153,7 +171,7 @@ export default function Instances() {
               <div className="pf-head">
                 <span
                   className="pf-ico"
-                  style={{ background: LOADER_TINT[i.loader] ?? "#3f3f46" }}
+                  style={{ background: LOADER_TINT[i.loader] ?? "#e6dbcb" }}
                   aria-hidden
                 >
                   {i.name.slice(0, 1).toUpperCase()}
@@ -203,7 +221,8 @@ export default function Instances() {
                       <button
                         className={`pf-act primary${active ? " stop" : ""}`}
                         disabled={!active && (gameRunning || !!prog)}
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           if (!active) {
                             void playInstance(i);
                           } else if (gameRunning) {
@@ -231,7 +250,10 @@ export default function Instances() {
                   <button
                     className="pf-act primary"
                     disabled={!!prog}
-                    onClick={() => void installInstance(i.name)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void installInstance(i.name);
+                    }}
                   >
                     {prog ? "Installing…" : "Install"}
                   </button>
@@ -239,14 +261,20 @@ export default function Instances() {
                 <button
                   className="pf-act"
                   title="Mods"
-                  onClick={() => setPage("mods")}
+                  onClick={(e) => {
+                  e.stopPropagation();
+                  setPage("mods");
+                }}
                 >
                   <Puzzle aria-hidden /> Mods
                 </button>
                 <button
                   className="pf-act icon"
                   title="More actions"
-                  onClick={() => setMenu(menu === i.name ? null : i.name)}
+                  onClick={(e) => {
+                  e.stopPropagation();
+                  setMenu(menu === i.name ? null : i.name);
+                }}
                 >
                   <MoreHorizontal aria-hidden />
                 </button>
@@ -289,7 +317,13 @@ export default function Instances() {
         })}
 
         {/* create profile card (FastClient) */}
-        <button className="pf-create" onClick={() => setCreating(true)}>
+        <button
+          className="pf-create"
+          onClick={(e) => {
+            e.stopPropagation();
+            setCreating(true);
+          }}
+        >
           <Plus aria-hidden />
           <span>Create Profile</span>
         </button>
@@ -301,6 +335,156 @@ export default function Instances() {
           Nothing found for “{q}”.
         </div>
       )}
+      </div>
+
+      {/* ---------- detail rail (Lunar-style) ---------- */}
+      {detail && (
+        <aside className="pf-detail" aria-label={`Profile ${detail.name}`}>
+          <div className="pf-hero">
+            <span
+              className="pf-ico"
+              style={{ background: LOADER_TINT[detail.loader] ?? "#e6dbcb" }}
+              aria-hidden
+            >
+              {detail.name.slice(0, 1).toUpperCase()}
+              {pfSrc(detail) && (
+                <img
+                  src={pfSrc(detail) as string}
+                  alt=""
+                  onError={(e) => (e.currentTarget.style.display = "none")}
+                />
+              )}
+            </span>
+          </div>
+
+          <div>
+            <h2 className="pf-d-name">{detail.name}</h2>
+            <div className="pf-d-sub">
+              Isolate +{" "}
+              {LOADERS.find((l) => l.id === detail.loader)?.label ?? detail.loader}{" "}
+              {detail.version}
+            </div>
+          </div>
+
+          <div className="pf-d-tags">
+            <span className="badge">{detail.version}</span>
+            <span className="badge grey">
+              {LOADERS.find((l) => l.id === detail.loader)?.label ?? detail.loader}
+            </span>
+            {detail.installed ? (
+              <span className="badge ok">Ready</span>
+            ) : (
+              <span className="badge">Not installed</span>
+            )}
+            {isolateReady(detail.loader, detail.version) && (
+              <span className="badge ok">Isolate mod</span>
+            )}
+          </div>
+
+          {installing[detail.name] && (
+            <div className="pf-prog">
+              <div className="bar">
+                <i
+                  style={{ width: `${Math.max(2, installing[detail.name].pct)}%` }}
+                />
+              </div>
+              <div className="faint" style={{ marginTop: 5 }}>
+                {installing[detail.name].error ?? installing[detail.name].message}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <div className="pf-d-row">
+              <span>Last played</span>
+              <span>
+                {detail.last_played
+                  ? new Date(detail.last_played).toLocaleDateString()
+                  : "Never"}
+              </span>
+            </div>
+            <div className="pf-d-row">
+              <span>Playtime</span>
+              <span>{formatPlaytime(detail.play_seconds ?? 0)}</span>
+            </div>
+            <div className="pf-d-row">
+              <span>Memory</span>
+              <span>{detail.ram_mb ? `${detail.ram_mb} MB` : "Default"}</span>
+            </div>
+            <div className="pf-d-row">
+              <span>Loader build</span>
+              <span className="mono">{detail.loader_version || "—"}</span>
+            </div>
+          </div>
+
+          <p className="pf-d-note">
+            {detail.installed
+              ? isolateReady(detail.loader, detail.version)
+                ? "The Isolate companion mod auto-installs with this profile — one click and you're in."
+                : "Ready to launch. Mods and resource packs for this profile live under Mods."
+              : "Not installed yet — installing downloads the version, loader and the Isolate companion mod."}
+          </p>
+
+          <div className="pf-d-actions">
+            <button
+              className="btn"
+              title="Profile settings"
+              onClick={() => setEditing(detail)}
+            >
+              <Settings2 aria-hidden />
+            </button>
+            <button
+              className="btn"
+              title="Open folder"
+              onClick={() => void api.openInstanceFolder(detail.name)}
+            >
+              <FolderOpen aria-hidden />
+            </button>
+            {detail.installed ? (
+              (() => {
+                const active =
+                  launching === detail.name ||
+                  (gameRunning && playingInstance === detail.name);
+                return (
+                  <button
+                    className={`btn primary${active ? " danger" : ""}`}
+                    disabled={!active && (gameRunning || !!installing[detail.name])}
+                    onClick={() => {
+                      if (!active) {
+                        void playInstance(detail);
+                      } else if (gameRunning) {
+                        void stopGame();
+                      } else {
+                        useApp.getState().setLaunching(null);
+                        void api.stopGame().catch(() => undefined);
+                      }
+                    }}
+                  >
+                    {active ? (
+                      <>
+                        <X aria-hidden /> Close
+                      </>
+                    ) : (
+                      <>
+                        <Play aria-hidden /> Launch Game
+                      </>
+                    )}
+                  </button>
+                );
+              })()
+            ) : (
+              <button
+                className="btn primary"
+                disabled={!!installing[detail.name]}
+                onClick={() => void installInstance(detail.name)}
+              >
+                {installing[detail.name] ? "Installing…" : "Install"}
+              </button>
+            )}
+          </div>
+        </aside>
+      )}
+      </div>
 
       {creating && (
         <CreateModal

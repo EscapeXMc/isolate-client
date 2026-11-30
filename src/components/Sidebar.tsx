@@ -67,11 +67,11 @@ export default function Sidebar() {
   const items = [...NAV_ITEMS, ...(isAdmin ? [{ id: "admin" as Page, label: "Admin", icon: Shield }] : [])];
 
   return (
-    <aside className="relative z-20 flex h-full w-24 flex-none flex-col border-r border-white/5 bg-[#0d0e12]/90 backdrop-blur-md transition-all duration-200">
-      {/* nav — FastClient card-style items (icon over uppercase label) */}
+    <aside className="relative z-20 flex h-full w-[76px] flex-none flex-col border-r border-[rgba(44,37,32,0.10)] bg-[#F3ECE1] transition-all duration-200">
+      {/* nav — narrow icon rail: icon over uppercase label, terracotta on cream */}
       <nav
         ref={navRef}
-        className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pb-2 pt-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-2 pb-2 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {/* sliding pill — tab style #2 (behind the buttons, glides on change) */}
         <span
@@ -95,10 +95,10 @@ export default function Sidebar() {
               data-nav-active={active ? "" : undefined}
               onClick={() => setPage(item.id)}
               className={[
-                "nav-btn group relative flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-1 py-3.5 font-[family-name:inherit] transition-all duration-200",
+                "nav-btn group relative flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5 font-[family-name:inherit] transition-all duration-200",
                 active
-                  ? "is-active border-transparent bg-transparent text-white hover:bg-white/5"
-                  : "border-transparent bg-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-200",
+                  ? "is-active border-transparent bg-transparent text-[#B25E39] hover:bg-[rgba(200,109,68,0.10)]"
+                  : "border-transparent bg-transparent text-[#6B5E54] hover:bg-[rgba(44,37,32,0.06)] hover:text-[#2C2520]",
               ].join(" ")}
             >
               <Icon
@@ -115,12 +115,13 @@ export default function Sidebar() {
       </nav>
 
       {/* foot — version string (FastClient `v4.0.17` slot) */}
-      <div className="flex flex-col items-center gap-1 border-t border-white/5 px-2 py-2">
-        <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-500">
+      <div className="flex flex-col items-center gap-1.5 border-t border-[rgba(44,37,32,0.10)] px-2 py-2.5">
+        <span className="text-[9px] font-bold uppercase tracking-wider text-[#9A8D82]">
           {info?.version ? `v${info.version}` : "Ready"}
         </span>
         <span
-          className={`h-1.5 w-1.5 rounded-full ${gameRunning ? "bg-white" : "bg-zinc-600"}`}
+          title={gameRunning ? "Game running" : "Idle"}
+          className={`h-1.5 w-1.5 rounded-full ${gameRunning ? "bg-[#C86D44] shadow-[0_0_6px_rgba(200,109,68,0.7)]" : "bg-[#C4B8AC]"}`}
         />
       </div>
     </aside>
