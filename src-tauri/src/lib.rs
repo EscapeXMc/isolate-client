@@ -1655,17 +1655,31 @@ fn libraries_base() -> &'static str {
     "https://libraries.minecraft.net/"
 }
 
+/// Resolve a maven artifact download URL from `downloads.*.url` + path.
+///
+/// Mojang publishes the FULL file URL, but Forge installer profiles publish
+/// only the repository BASE (`https://maven.minecraftforge.net/`). Using the
+/// base as-is fetches the repo's HTML landing page — HTTP 200 + exactly
+/// 1,999 bytes — which the old `exists && len > 0` check stored as
+/// forge-universal.jar and the game died minutes later with
+/// `ClassNotFoundException: FMLTweaker`. Append the path when the URL does
+/// not already end with it.
+fn maven_file_url(art_url: Option<&str>, path: &str) -> String {
+    match art_url.filter(|u| !u.is_empty()) {
+        // Already the full artifact URL (Mojang style).
+        Some(u) if u.trim_end_matches('/').ends_with(path) => u.to_string(),
+        // A bare repository base (Forge installer profile style).
+        Some(u) => format!("{}/{}", u.trim_end_matches('/'), path),
+        None => format!("{}{}", libraries_base(), path),
+    }
+}
+
 /// Resolve a library's main jar: (relative path, url).
 fn lib_artifact(lib: &Value, loader: &str) -> Option<(String, String)> {
     if let Some(dl) = lib.get("downloads") {
         if let Some(art) = dl.get("artifact") {
             let path = art.get("path").and_then(|p| p.as_str())?.to_string();
-            let url = art
-                .get("url")
-                .and_then(|u| u.as_str())
-                .filter(|u| !u.is_empty())
-                .map(|u| u.to_string())
-                .unwrap_or_else(|| format!("{}{}", libraries_base(), path));
+            let url = maven_file_url(art.get("url").and_then(|u| u.as_str()), &path);
             return Some((path, url));
         }
         // `downloads` exists but has no `artifact`: a natives-only platform jar
@@ -1701,12 +1715,7 @@ fn legacy_native_artifact(lib: &Value) -> Option<(String, String)> {
     let classifiers = lib.get("downloads")?.get("classifiers")?;
     let art = classifiers.get(&classifier)?;
     let path = art.get("path").and_then(|p| p.as_str())?.to_string();
-    let url = art
-        .get("url")
-        .and_then(|u| u.as_str())
-        .filter(|u| !u.is_empty())
-        .map(|u| u.to_string())
-        .unwrap_or_else(|| format!("{}{}", libraries_base(), path));
+    let url = maven_file_url(art.get("url").and_then(|u| u.as_str()), &path);
     Some((path, url))
 }
 
@@ -14118,6 +14127,61 @@ mod poisoned_download_tests {
     fn payload_kind_names_the_expectation() {
         assert_eq!(payload_kind(Path::new("a/b/lib.jar")), "a JAR/ZIP archive");
         assert_eq!(payload_kind(Path::new("a/b/v.json")), "JSON");
+    }
+
+    #[test]
+    fn forge_base_url_gets_the_artifact_path_appended() {
+        // Forge installer profiles publish a repository BASE url. Using it
+        // as-is fetched the repo's HTML landing page (HTTP 200 + 1,999 B)
+        // and saved it as forge-universal.jar — the 1.8.9 launch failure.
+        let path = "net/minecraftforge/forge/1.8.9-11.15.0.1656/forge-1.8.9-11.15.0.1656-universal.jar";
+        let url = maven_file_url(Some("https://maven.minecraftforge.net/"), path);
+        assert_eq!(
+            url,
+            format!("https://maven.minecraftforge.net/{}", path),
+            "a bare maven base must be joined with the artifact path"
+        );
+        // Trailing-slash-less base works too.
+        let url = maven_file_url(Some("https://maven.minecraftforge.net"), path);
+        assert_eq!(url, format!("https://maven.minecraftforge.net/{}", path));
+    }
+
+    #[test]
+    fn mojang_full_url_is_left_alone() {
+        let path = "com/google/code/gson/gson/2.8.0/gson-2.8.0.jar";
+        let full = format!("https://libraries.minecraft.net/{}", path);
+        assert_eq!(maven_file_url(Some(&full), path), full);
+        // Missing url falls back to the libraries base.
+        assert_eq!(
+            maven_file_url(None, path),
+            format!("{}{}", libraries_base(), path)
+        );
+        // Empty string behaves like missing.
+        assert_eq!(
+            maven_file_url(Some(""), path),
+            format!("{}{}", libraries_base(), path)
+        );
+    }
+
+    #[test]
+    fn forge_profile_library_resolves_to_a_fetchable_jar_url() {
+        // The exact library entry from a Forge 1.8.9 installer profile.
+        let lib = serde_json::json!({
+            "name": "net.minecraftforge:forge:1.8.9-11.15.0.1656",
+            "url": "https://maven.minecraftforge.net/",
+            "downloads": {
+                "artifact": {
+                    "path": "net/minecraftforge/forge/1.8.9-11.15.0.1656/forge-1.8.9-11.15.0.1656-universal.jar",
+                    "url": "https://maven.minecraftforge.net/"
+                }
+            }
+        });
+        let (rel, url) = lib_artifact(&lib, "forge").expect("forge lib resolves");
+        assert!(url.ends_with(&rel), "url must end with the artifact path: {url}");
+        assert!(
+            !url.trim_end_matches('/').ends_with("maven.minecraftforge.net"),
+            "url must not be the bare repo base: {url}"
+        );
     }
 }
 

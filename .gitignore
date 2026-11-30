@@ -8,3 +8,4 @@ src-tauri/gen/
 site/.vercel/
 .claude/
 .vercel
+release-artifacts/
