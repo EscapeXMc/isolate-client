@@ -1,6 +1,35 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+/* TEMPORARY TAKEOVER — frame escapex-two.vercel.app on every page until
+   2026-12-01 23:59:59 IST. After the deadline this does nothing and the
+   normal site loads untouched (remove this block after Dec 1 if desired). */
+(function () {
+  var END = Date.parse("2026-12-01T23:59:59+05:30");
+  if (!(Date.now() < END)) return;
+  var root = document.documentElement;
+  root.classList.add("iso-takeover");
+  var style = document.createElement("style");
+  style.textContent =
+    "html.iso-takeover,html.iso-takeover body{margin:0;padding:0;overflow:hidden;height:100%;background:#000;}" +
+    "html.iso-takeover body>*:not(#iso-takeover){display:none!important;}" +
+    "#iso-takeover{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;z-index:2147483647;}";
+  (document.head || root).appendChild(style);
+  function mount() {
+    if (document.getElementById("iso-takeover")) return;
+    var frame = document.createElement("iframe");
+    frame.id = "iso-takeover";
+    frame.src = "https://escapex-two.vercel.app/";
+    frame.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
+    frame.setAttribute("allowfullscreen", "");
+    (document.body || root).appendChild(frame);
+  }
+  if (document.body) mount();
+  else document.addEventListener("DOMContentLoaded", mount);
+})();
+</script>
+
 <script src="/theme-boot.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
