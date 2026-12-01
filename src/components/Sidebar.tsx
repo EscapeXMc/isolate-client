@@ -67,8 +67,8 @@ export default function Sidebar() {
   const items = [...NAV_ITEMS, ...(isAdmin ? [{ id: "admin" as Page, label: "Admin", icon: Shield }] : [])];
 
   return (
-    <aside className="relative z-20 flex h-full w-[76px] flex-none flex-col border-r border-[rgba(243,236,225,0.10)] bg-[#17130F] transition-all duration-200">
-      {/* nav — narrow icon rail: icon over uppercase label, emerald on warm black */}
+    <aside className="relative z-20 flex h-full w-[76px] flex-none flex-col border-r border-[rgba(226,236,252,0.10)] bg-[#141414] transition-all duration-200">
+      {/* nav — narrow icon rail: icon over uppercase label, mint on near-black */}
       <nav
         ref={navRef}
         className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-2 pb-2 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -97,8 +97,8 @@ export default function Sidebar() {
               className={[
                 "nav-btn group relative flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5 font-[family-name:inherit] transition-all duration-200",
                 active
-                  ? "is-active border-transparent bg-transparent text-[#22C55E] hover:bg-[rgba(34,197,94,0.14)]"
-                  : "border-transparent bg-transparent text-[#B7AC9F] hover:bg-[rgba(243,236,225,0.07)] hover:text-[#F2ECE2]",
+                  ? "is-active border-transparent bg-transparent text-[#7AFFD3] hover:bg-[rgba(122,255,211,0.14)]"
+                  : "border-transparent bg-transparent text-[#A6AFBE] hover:bg-[rgba(226,236,252,0.07)] hover:text-[#EEF2F7]",
               ].join(" ")}
             >
               <Icon
@@ -115,13 +115,13 @@ export default function Sidebar() {
       </nav>
 
       {/* foot — version string (FastClient `v4.0.17` slot) */}
-      <div className="flex flex-col items-center gap-1.5 border-t border-[rgba(243,236,225,0.10)] px-2 py-2.5">
-        <span className="text-[9px] font-bold uppercase tracking-wider text-[#8B8175]">
+      <div className="flex flex-col items-center gap-1.5 border-t border-[rgba(226,236,252,0.10)] px-2 py-2.5">
+        <span className="text-[9px] font-bold uppercase tracking-wider text-[#6F7787]">
           {info?.version ? `v${info.version}` : "Ready"}
         </span>
         <span
           title={gameRunning ? "Game running" : "Idle"}
-          className={`h-1.5 w-1.5 rounded-full ${gameRunning ? "bg-[#22C55E] shadow-[0_0_6px_rgba(34,197,94,0.7)]" : "bg-[#4A5266]"}`}
+          className={`h-1.5 w-1.5 rounded-full ${gameRunning ? "bg-[#7AFFD3] shadow-[0_0_6px_rgba(122,255,211,0.7)]" : "bg-[#4A5266]"}`}
         />
       </div>
     </aside>

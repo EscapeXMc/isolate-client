@@ -30,12 +30,12 @@ const LOADERS: { id: Loader; label: string }[] = [
   { id: "forge", label: "Forge" },
 ];
 
-// Profile-icon tint per loader — warm oat ramp (cream palette).
+// Profile-icon tint per loader — light blue / mint ramp (60-30-10 palette).
 const LOADER_TINT: Record<Loader, string> = {
-  vanilla: "#e6dbcb",
-  fabric: "#dcc9b6",
-  quilt: "#c9b9a5",
-  forge: "#b7a48f",
+  vanilla: "#d6e4ff",
+  fabric: "#bcd4ff",
+  quilt: "#a3c6ff",
+  forge: "#7affd3",
 };
 
 /**
@@ -171,7 +171,7 @@ export default function Instances() {
               <div className="pf-head">
                 <span
                   className="pf-ico"
-                  style={{ background: LOADER_TINT[i.loader] ?? "#e6dbcb" }}
+                  style={{ background: LOADER_TINT[i.loader] ?? "#d6e4ff" }}
                   aria-hidden
                 >
                   {i.name.slice(0, 1).toUpperCase()}
@@ -343,7 +343,7 @@ export default function Instances() {
           <div className="pf-hero">
             <span
               className="pf-ico"
-              style={{ background: LOADER_TINT[detail.loader] ?? "#e6dbcb" }}
+              style={{ background: LOADER_TINT[detail.loader] ?? "#d6e4ff" }}
               aria-hidden
             >
               {detail.name.slice(0, 1).toUpperCase()}

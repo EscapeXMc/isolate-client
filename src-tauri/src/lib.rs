@@ -3172,6 +3172,8 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
     };
 
     let pid = child.id();
+    // Presence goes up only now — a real Minecraft process is running.
+    rpc_publish_on_launch(&app);
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
     let child_slot: Arc<Mutex<Option<Child>>> = Arc::new(Mutex::new(Some(child)));
@@ -6421,7 +6423,7 @@ fn discord_clear_frame() -> Vec<u8> {
 const DISCORD_CLIENT_ID: &str = "1482212332988797039";
 const RPC_DETAILS: &str = "Isolate Client";
 const RPC_STATE: &str = "via Isolate v1.0";
-const RPC_LARGE_IMAGE: &str = "https://images-ext-1.discordapp.net/external/aL4MxIkpIy6E1YGs2QIFLWvXh8SaRewfb8x0kSCZOgo/%3Fsize%3D1024/https/cdn.discordapp.com/icons/1570392227988119612/db9377aab21547178078e810df1b10e3.png?format=webp&quality=lossless&width=768&height=768";
+const RPC_LARGE_IMAGE: &str = "https://www.logo.dev/search/brands/minecraft.net/logo.png";
 const RPC_LARGE_TEXT: &str = "IsolateClientLogo";
 const RPC_PARTY_ID: &str = "isolate-party";
 const RPC_PARTY_SIZE: u64 = 12;
@@ -6443,6 +6445,9 @@ fn rpc_start_ts() -> i64 {
 
 #[tauri::command]
 fn init_discord_rpc(app: tauri::State<AppState>, handle: tauri::AppHandle) -> Value {
+    // Latch the elapsed timer at launcher start, even though presence itself
+    // is only published once a game launches.
+    let _ = rpc_start_ts();
     let enabled = load_settings(&app)
         .get("discord_rpc")
         .and_then(|v| v.as_bool())
@@ -6512,18 +6517,9 @@ fn init_discord_rpc(app: tauri::State<AppState>, handle: tauri::AppHandle) -> Va
                     *s.discord_handle.lock().unwrap() = Some(DiscordRpcHandle { sender: cmd_tx.clone() });
                 }
 
-                // Publish presence right away — restore the last one if the
-                // frontend pushed one, otherwise send the default spec.
-                if last_activity.is_none() {
-                    last_activity = Some((
-                        RPC_DETAILS.to_string(),
-                        RPC_STATE.to_string(),
-                        RPC_LARGE_IMAGE.to_string(),
-                        RPC_LARGE_TEXT.to_string(),
-                        String::new(),
-                        String::new(),
-                    ));
-                }
+                // Presence is launch-gated: stay silent until a Minecraft
+                // launch pushes the spec. On a reconnect, restore whatever a
+                // previous launch published.
                 if let Some((d, st, li, lt, si, stx)) = last_activity.clone() {
                     let mut w = writer.lock().unwrap();
                     discord_set_activity(&mut *w, "isolate-default", &d, &st, &li, &lt, &si, &stx);
@@ -6658,6 +6654,22 @@ fn update_discord_rpc(
         json!({ "success": true })
     } else {
         json!({ "success": false, "message": "Discord RPC not initialized" })
+    }
+}
+
+/// Publish the launch-gated presence once a game actually starts. No-ops when
+/// RPC is off or not yet connected — the launcher itself never shows activity.
+fn rpc_publish_on_launch(app: &AppState) {
+    let guard = app.discord_handle.lock().unwrap();
+    if let Some(h) = guard.as_ref() {
+        let _ = h.sender.send(DiscordMessage::Update {
+            details: RPC_DETAILS.to_string(),
+            state: RPC_STATE.to_string(),
+            large_image: RPC_LARGE_IMAGE.to_string(),
+            large_text: RPC_LARGE_TEXT.to_string(),
+            small_image: String::new(),
+            small_text: String::new(),
+        });
     }
 }
 
