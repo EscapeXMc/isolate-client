@@ -34,10 +34,10 @@ export default function App() {
 
   // Remote launcher config → accent color + window/document title.
   useEffect(() => {
-    // Palette lock: only cream-safe accents from remote config are applied.
-    // Approved list keeps every accent inside the 60-30-10 terracotta/warm
-    // family so the UI can never leave the cream scheme.
-    const APPROVED = ["#c86d44", "#b25e39", "#5e7c60", "#c88a4b", "#a8543a"];
+    // Palette lock: only on-palette accents from remote config are applied.
+    // Approved list keeps every accent inside the 60-30-10 warm-black /
+    // azure / emerald family so the UI can never leave the scheme.
+    const APPROVED = ["#22c55e", "#17a34a", "#1db95a", "#4ade80", "#2563eb"];
     const acc = (config.accent || "").toLowerCase();
     if (/^#[0-9a-f]{6}$/.test(acc) && APPROVED.includes(acc)) {
       document.documentElement.style.setProperty("--accent", acc);

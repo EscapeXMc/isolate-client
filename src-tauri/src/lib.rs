@@ -6380,29 +6380,32 @@ fn discord_set_activity(
     small_image: &str,
     small_text: &str,
 ) {
-    let start_ts = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64;
     let mut assets = json!({ "large_image": large_image, "large_text": large_text });
     if !small_image.is_empty() {
         assets["small_image"] = json!(small_image);
         assets["small_text"] = json!(small_text);
     }
+    // type 0 = Playing; party + button + elapsed-from-launch per spec.
     let activity = json!({
-        "cmd": "SET_ACTIVITY",
-        "args": {
-            "pid": std::process::id(),
-            "activity": {
-                "details": details,
-                "state": state,
-                "assets": assets,
-                "timestamps": { "start": start_ts },
-            }
+        "type": 0,
+        "details": details,
+        "state": state,
+        "assets": assets,
+        "timestamps": { "start": rpc_start_ts() },
+        "party": {
+            "id": RPC_PARTY_ID,
+            "size": [RPC_PARTY_SIZE, RPC_PARTY_MAX],
         },
+        "buttons": [
+            { "label": RPC_BUTTON_LABEL, "url": RPC_BUTTON_URL }
+        ],
+    });
+    let payload = json!({
+        "cmd": "SET_ACTIVITY",
+        "args": { "pid": std::process::id(), "activity": activity },
         "nonce": nonce,
     });
-    let _ = writer.write_all(&discord_ipc_frame(1, &activity.to_string()));
+    let _ = writer.write_all(&discord_ipc_frame(1, &payload.to_string()));
 }
 
 fn discord_clear_frame() -> Vec<u8> {
@@ -6414,7 +6417,29 @@ fn discord_clear_frame() -> Vec<u8> {
     discord_ipc_frame(1, &clear.to_string())
 }
 
-const DISCORD_CLIENT_ID: &str = "1557369457397997618";
+// ── Rich Presence spec (custom RPC) ─────────────────────────────
+const DISCORD_CLIENT_ID: &str = "1482212332988797039";
+const RPC_DETAILS: &str = "Isolate Client";
+const RPC_STATE: &str = "via Isolate v1.0";
+const RPC_LARGE_IMAGE: &str = "https://images-ext-1.discordapp.net/external/aL4MxIkpIy6E1YGs2QIFLWvXh8SaRewfb8x0kSCZOgo/%3Fsize%3D1024/https/cdn.discordapp.com/icons/1570392227988119612/db9377aab21547178078e810df1b10e3.png?format=webp&quality=lossless&width=768&height=768";
+const RPC_LARGE_TEXT: &str = "IsolateClientLogo";
+const RPC_PARTY_ID: &str = "isolate-party";
+const RPC_PARTY_SIZE: u64 = 12;
+const RPC_PARTY_MAX: u64 = 26;
+const RPC_BUTTON_LABEL: &str = "Isolate 2026";
+const RPC_BUTTON_URL: &str = "https://isolateclient.in";
+
+/// Elapsed timer counts up from launcher start and is never reset (not even
+/// after 24h) — captured once per process.
+static RPC_START_TS: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
+fn rpc_start_ts() -> i64 {
+    *RPC_START_TS.get_or_init(|| {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs() as i64
+    })
+}
 
 #[tauri::command]
 fn init_discord_rpc(app: tauri::State<AppState>, handle: tauri::AppHandle) -> Value {
@@ -6487,10 +6512,21 @@ fn init_discord_rpc(app: tauri::State<AppState>, handle: tauri::AppHandle) -> Va
                     *s.discord_handle.lock().unwrap() = Some(DiscordRpcHandle { sender: cmd_tx.clone() });
                 }
 
-                // Restore last activity, if we had one.
-                if let Some((d, st, li, lt, si, stx)) = &last_activity {
+                // Publish presence right away — restore the last one if the
+                // frontend pushed one, otherwise send the default spec.
+                if last_activity.is_none() {
+                    last_activity = Some((
+                        RPC_DETAILS.to_string(),
+                        RPC_STATE.to_string(),
+                        RPC_LARGE_IMAGE.to_string(),
+                        RPC_LARGE_TEXT.to_string(),
+                        String::new(),
+                        String::new(),
+                    ));
+                }
+                if let Some((d, st, li, lt, si, stx)) = last_activity.clone() {
                     let mut w = writer.lock().unwrap();
-                    discord_set_activity(&mut *w, "isolate-restore", d, st, li, lt, si, stx);
+                    discord_set_activity(&mut *w, "isolate-default", &d, &st, &li, &lt, &si, &stx);
                     let _ = w.flush();
                 }
 

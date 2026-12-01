@@ -486,6 +486,7 @@ export const api = {
   discordInit: () => invoke<Json>("init_discord_rpc"),
   discordUpdate: (
     details: string,
+    state: string,
     largeImage: string,
     largeText: string,
     smallImage: string,
@@ -493,6 +494,7 @@ export const api = {
   ) =>
     invoke<Json>("update_discord_rpc", {
       details,
+      state,
       largeImage,
       largeText,
       smallImage,
