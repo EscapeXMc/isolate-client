@@ -1,5 +1,12 @@
 # Push new GitHub releases to the Firebase RTDB so running clients
 # pick up updates/announcements live (see docs/RELEASE.md).
+#
+# NOTE ON FIELDS: only version/gating fields are written — no top-level
+# downloadUrl / sha256 / size. `apply_fb_latest` (lib.rs) would override the
+# per-platform asset with whatever single file we hashed here (the Windows
+# setup.exe), which would hand Linux clients a .exe to download. The GitHub
+# release feed stays the source of the download URL, so each OS gets its own
+# asset via `pick_release_asset` (setup.exe / AppImage / …).
 name: release-notify
 
 on:
@@ -8,17 +15,16 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version without v (e.g. 0.2.0)"
+        description: "Version without v (e.g. 0.2.4)"
         required: true
 
 jobs:
   push-firebase:
     runs-on: ubuntu-latest
     steps:
-      - name: Resolve version + asset
+      - name: Resolve version
         id: meta
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -e
@@ -27,54 +33,74 @@ jobs:
           else
             VER="${GITHUB_REF_NAME#v}"
           fi
-          ASSET_URL=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v${VER}" \
-            --jq '.assets[] | select(.name | test("setup\\.exe$")) | .browser_download_url' | head -1)
-          if [ -z "$ASSET_URL" ]; then
-            ASSET_URL=$(gh api "repos/${GITHUB_REPOSITORY}/releases" \
-              --jq '.[0].assets[] | select(.name | test("setup\\.exe$")) | .browser_download_url' | head -1)
-          fi
           echo "version=$VER" >> "$GITHUB_OUTPUT"
-          echo "asset=$ASSET_URL" >> "$GITHUB_OUTPUT"
-
-      - name: Download asset + checksum
-        id: sum
-        run: |
-          set -e
-          curl -4 -sL -o /tmp/rel-setup.exe "${{ steps.meta.outputs.asset }}"
-          SIZE=$(stat -c%s /tmp/rel-setup.exe)
-          SHA=$(sha256sum /tmp/rel-setup.exe | cut -d' ' -f1)
-          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
       - name: Push releases/latest to Firebase RTDB
         env:
           FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
+          # Optional: the RTDB currently accepts unauthenticated writes, so a
+          # database secret is only needed once the rules are locked down.
           FIREBASE_AUTH: ${{ secrets.FIREBASE_AUTH }}
           VER: ${{ steps.meta.outputs.version }}
-          URL: ${{ steps.meta.outputs.asset }}
-          SHA: ${{ steps.sum.outputs.sha }}
-          SIZE: ${{ steps.sum.outputs.size }}
         run: |
-          if [ -z "$FIREBASE_DB_URL" ] || [ -z "$FIREBASE_AUTH" ]; then
-            echo "Secrets FIREBASE_DB_URL / FIREBASE_AUTH not set — skipping (see docs/RELEASE.md)."
+          if [ -z "$FIREBASE_DB_URL" ]; then
+            echo "Secret FIREBASE_DB_URL not set — skipping (see docs/RELEASE.md)."
             exit 0
           fi
-          node -e '
+          AUTH_QS=""
+          if [ -n "$FIREBASE_AUTH" ]; then
+            AUTH_QS="auth=$(printf %s "$FIREBASE_AUTH" | jq -sRr @uri)"
+          fi
+          VER="$VER" DB="$FIREBASE_DB_URL" AUTH_QS="$AUTH_QS" node -e '
             const body = {
               latestVersion: process.env.VER,
               minSupportedVersion: "0.1.0",
               forceUpdate: false,
-              downloadUrl: process.env.URL,
-              sha256: process.env.SHA,
-              size: Number(process.env.SIZE),
               updatedAt: Date.now(),
             };
-            fetch(`${process.env.FIREBASE_DB_URL}/releases/latest.json?auth=${encodeURIComponent(process.env.FIREBASE_AUTH)}`, {
+            fetch(`${process.env.DB}/releases/latest.json?${process.env.AUTH_QS}`, {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(body),
             }).then(async (r) => {
               if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
               console.log("✓ releases/latest pushed:", JSON.stringify(body));
+            }).catch((e) => { console.error(e); process.exit(1); });
+          '
+
+      - name: Push releases/announcement (live banner)
+        env:
+          FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
+          FIREBASE_AUTH: ${{ secrets.FIREBASE_AUTH }}
+          VER: ${{ steps.meta.outputs.version }}
+          # Shown to every open client within 15s. Dismissal is keyed by
+          # announcementId, so editing these strings won't re-spam users
+          # unless the id changes.
+          ANN_MESSAGE: "Lunar-style UI, rebuilt Accounts page and a Wayland click fix. Update in Settings."
+        run: |
+          if [ -z "$FIREBASE_DB_URL" ]; then
+            echo "Secret FIREBASE_DB_URL not set — skipping announcement."
+            exit 0
+          fi
+          AUTH_QS=""
+          if [ -n "$FIREBASE_AUTH" ]; then
+            AUTH_QS="auth=$(printf %s "$FIREBASE_AUTH" | jq -sRr @uri)"
+          fi
+          VER="$VER" DB="$FIREBASE_DB_URL" AUTH_QS="$AUTH_QS" \
+          ANN_TITLE="${VER} is live!" \
+          ANN_MESSAGE="$ANN_MESSAGE" node -e '
+            const body = {
+              announcementId: `${new Date().toISOString().slice(0, 10)}-${process.env.VER}`,
+              announcementTitle: process.env.ANN_TITLE,
+              announcementMessage: process.env.ANN_MESSAGE,
+              updatedAt: Date.now(),
+            };
+            fetch(`${process.env.DB}/releases/announcement.json?${process.env.AUTH_QS}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            }).then(async (r) => {
+              if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+              console.log("✓ releases/announcement pushed:", JSON.stringify(body));
             }).catch((e) => { console.error(e); process.exit(1); });
           '
