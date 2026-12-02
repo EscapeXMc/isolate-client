@@ -67,7 +67,7 @@ export default function Sidebar() {
   const items = [...NAV_ITEMS, ...(isAdmin ? [{ id: "admin" as Page, label: "Admin", icon: Shield }] : [])];
 
   return (
-    <aside className="relative z-20 flex h-full w-[76px] flex-none flex-col border-r border-[rgba(226,236,252,0.10)] bg-[#141414] transition-all duration-200">
+    <aside className="rail-glass relative z-20 flex h-full w-[76px] flex-none flex-col border-r border-[rgba(226,236,252,0.10)] transition-all duration-200">
       {/* nav — narrow icon rail: icon over uppercase label, mint on near-black */}
       <nav
         ref={navRef}

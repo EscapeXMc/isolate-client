@@ -249,7 +249,8 @@ export default function App() {
 
   return (
     <div className="app">
-      {/* ambient static gradient layer — no blur, no animation */}
+      {/* ambient static gradient layer — no blur, no animation (glass
+          surfaces above it pick it up through backdrop-filter) */}
       <div className="ambient" aria-hidden />
       {/* full-width top bar (FastClient shell): brand left · account pill + window controls right */}
       <HeaderBar />

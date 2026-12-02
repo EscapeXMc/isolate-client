@@ -228,8 +228,11 @@ export default function AiChat() {
           ))
         )}
         {busy && status && (
-          <div className="faint" style={{ fontSize: 12, marginBottom: 8, fontStyle: "italic" }}>
-            {status}
+          <div className="row ai-status" style={{ fontSize: 12, marginBottom: 8 }}>
+            <span aria-hidden className="ai-orbs">
+              <i /><i /><i />
+            </span>
+            <span className="faint" style={{ fontStyle: "italic" }}>{status}</span>
           </div>
         )}
       </div>

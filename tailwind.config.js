@@ -15,7 +15,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        iso: "#34d399", // app accent (blue)
+        iso: "#7affd3", // app accent (mint — 10% palette accent)
         // liquid-glass palette (ported from the library's Tailwind-4 @theme)
         "liquid-blue": "#3b82f6",
         "liquid-purple": "#8b5cf6",

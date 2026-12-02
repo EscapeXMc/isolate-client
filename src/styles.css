@@ -3,9 +3,9 @@
    60% Near-Black #141414 canvas · 30% Light Blue #80B0FF surfaces
    (dark blue-tinted charcoal panels, cool white-blue borders) ·
    10% Mint #7AFFD3 accent. Cool type (no pure white/black).
-   Performance rules: no backdrop-filter, no rAF, no infinite
-   keyframes (spinner excepted). Only short one-shot transitions
-   on transform/opacity/color.
+   Performance budget: no WebGL. Background blur is limited to
+   the sidebar, modal overlay and right hub; other motion uses
+   short transforms/fades with reduced-motion fallbacks.
    ============================================================ */
 :root {
   /* ── 60% Main (canvas & background) ── */
@@ -172,6 +172,12 @@ img {
   background: var(--bg);
 }
 
+/* left rail: frosted near-black (glass-dark-ui) over ambient gradients */
+.rail-glass {
+  background: rgba(20, 20, 20, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  backdrop-filter: blur(14px) saturate(125%);
+}
 /* body row under the full-width top bar: rail · center · right hub */
 .shell {
   display: flex;
@@ -425,7 +431,9 @@ img {
   z-index: 1;
   width: 304px;
   flex: none;
-  background: rgba(26, 33, 46, 0.94);
+  background: rgba(26, 33, 46, 0.84);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  backdrop-filter: blur(12px) saturate(120%);
   border-left: 1px solid var(--border);
   padding: 6px 14px 16px;
   display: flex;
@@ -626,7 +634,7 @@ img {
 .s-soon {
   flex: none;
   padding: 5px 9px;
-  border: 1px solid rgba(255,255,255,0.35);
+  border: 1px solid rgba(226,236,252,0.22);
   border-radius: 999px;
   background: rgba(255,255,255,0.1);
   color: var(--text);
@@ -772,7 +780,7 @@ h3 {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px;
-  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.13);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .glass-card {
   background: var(--glass);
@@ -844,14 +852,18 @@ h3 {
   gap: 8px;
   box-shadow: var(--clay-btn);
   transition: background-color 0.14s ease, border-color 0.14s ease,
-    transform 0.1s ease;
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .btn:hover:not(:disabled) {
   background: var(--panel-3);
   border-color: var(--border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.45), var(--clay-btn);
 }
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(0.5px);
+  box-shadow: var(--clay-btn);
 }
 .btn:disabled {
   opacity: 0.45;
@@ -866,6 +878,12 @@ h3 {
 .btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -8px rgba(122, 255, 211, 0.55), var(--clay-ember);
+}
+.btn.primary:active:not(:disabled) {
+  transform: translateY(0.5px);
+  box-shadow: var(--clay-ember);
 }
 .btn.ghost {
   background: transparent;
@@ -938,8 +956,8 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: rgba(255,255,255,0.5);
-  box-shadow: 0 0 0 3px rgba(255,255,255,0.4);
+  border-color: rgba(128, 176, 255, 0.55);
+  box-shadow: 0 0 0 3px rgba(128, 176, 255, 0.22);
 }
 select {
   cursor: var(--cur-hand);
@@ -983,7 +1001,7 @@ label.field > span {
   border-color: rgba(172,172,172,0.2);
 }
 .badge.ok {
-  background: rgba(150,150,150,0.12);
+  background: rgba(122,255,211,0.12);
   color: var(--ok);
   border-color: rgba(150,150,150,0.28);
 }
@@ -1155,6 +1173,7 @@ label.field > span {
   appearance: none;
   border: 0;
   cursor: var(--cur-hand);
+  position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -1172,7 +1191,7 @@ label.field > span {
   transform: translateY(-2px);
   filter: brightness(1.06);
   box-shadow: 0 22px 48px -14px rgba(122, 255, 211, 0.7),
-    inset 0 1px 0 rgba(0, 0, 0, 0.39);
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 .launch-cta:active:not(:disabled) {
   transform: translateY(0);
@@ -1339,7 +1358,7 @@ label.field > span {
   transform: translateY(-2px);
 }
 .prof-card.on {
-  border-color: rgba(255,255,255,0.45);
+  border-color: rgba(128,176,255,0.55);
   background: rgba(255,255,255,0.1);
   box-shadow: 0 10px 26px -16px rgba(0,0,0,0.6);
 }
@@ -1416,8 +1435,8 @@ label.field > span {
     color 0.15s ease;
 }
 .prof-add:hover {
-  border-color: rgba(255,255,255,0.45);
-  background: rgba(255,255,255,0.06);
+  border-color: rgba(128,176,255,0.5);
+  background: rgba(128,176,255,0.10);
   color: var(--text);
 }
 .prof-add .plus {
@@ -1701,19 +1720,49 @@ label.field > span {
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 14px;
 }
+/* page-level fade/rise (animation-systems: staged reading order).
+   `backwards` fill only — after the one-shot ends the base styles win,
+   so hover transforms and interactions are never overridden. */
+@keyframes iso-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.cards > *:nth-child(1),
+.pf-grid > *:nth-child(1),
+.ptn-grid > *:nth-child(1),
+.home-grid > *:nth-child(1) { animation: iso-page-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.cards > *:nth-child(2),
+.pf-grid > *:nth-child(2),
+.ptn-grid > *:nth-child(2),
+.home-grid > *:nth-child(2) { animation: iso-page-enter 380ms 50ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.cards > *:nth-child(3),
+.pf-grid > *:nth-child(3),
+.ptn-grid > *:nth-child(3),
+.home-grid > *:nth-child(3) { animation: iso-page-enter 380ms 100ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.cards > *:nth-child(n + 4),
+.pf-grid > *:nth-child(n + 4),
+.ptn-grid > *:nth-child(n + 4),
+.home-grid > *:nth-child(n + 4) { animation: iso-page-enter 380ms 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .card {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
   transition: border-color 0.14s ease, transform 0.14s ease,
-    background-color 0.14s ease;
-  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.13);
+    background-color 0.14s ease, box-shadow 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .card:hover {
-  border-color: var(--border-strong);
+  border-color: rgba(128, 176, 255, 0.42);
   background: var(--panel-2);
   transform: translateY(-2px);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .card .title {
   font-weight: 700;
@@ -2027,10 +2076,10 @@ label.field > span {
   animation: pop 0.16s ease-out;
 }
 .banner.err {
-  border-color: rgba(255,255,255,0.5);
+  border-color: rgba(229,72,77,0.55);
 }
 .banner.ok {
-  border-color: rgba(150,150,150,0.45);
+  border-color: rgba(122,255,211,0.4);
 }
 .banner .txt {
   font-size: 13px;
@@ -2433,7 +2482,7 @@ label.field > span {
   flex-wrap: wrap;
 }
 .adm-row.banned {
-  border-color: rgba(255,255,255,0.45);
+  border-color: rgba(229,72,77,0.5);
   background: rgba(255,255,255,0.05);
 }
 .adm-main {
@@ -2611,7 +2660,7 @@ label.field > span {
   border-color: var(--border-strong);
 }
 .dc-guild.on {
-  border-color: rgba(255,255,255,0.5);
+  border-color: rgba(128,176,255,0.55);
   background: var(--accent-soft);
   color: var(--accent-2);
 }
@@ -2766,7 +2815,7 @@ label.field > span {
   width: 100%;
   text-align: center;
   background: var(--panel);
-  border: 1px solid rgba(255,255,255,0.4);
+  border: 1px solid rgba(128,176,255,0.4);
   border-radius: var(--radius);
   padding: 32px 28px;
   box-shadow: var(--shadow);
@@ -2818,7 +2867,7 @@ label.field > span {
   border-color: var(--border-strong);
 }
 .java-item.on {
-  border-color: rgba(255,255,255,0.5);
+  border-color: rgba(128, 176, 255, 0.65);
   background: var(--accent-soft);
 }
 .java-item .path {
@@ -3067,7 +3116,7 @@ label.field > span {
   margin: 2px 0;
 }
 .md blockquote {
-  border-left: 3px solid rgba(255,255,255,0.5);
+  border-left: 3px solid rgba(128,176,255,0.55);
   margin: 8px 0;
   padding: 2px 12px;
   color: var(--faint);
@@ -3158,7 +3207,7 @@ label.field > span {
   white-space: nowrap;
 }
 .sm-chip.on {
-  border-color: rgba(150,150,150,0.4);
+  border-color: rgba(122,255,211,0.5);
   color: var(--ok);
 }
 
@@ -3171,17 +3220,17 @@ label.field > span {
   color: var(--text);
 }
 .srv-card.on {
-  border-color: rgba(255,255,255,0.5);
+  border-color: rgba(128,176,255,0.6);
   background: var(--accent-soft);
   box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.182),
-    0 0 0 1px rgba(255,255,255,0.5);
+    0 0 0 1px rgba(128,176,255,0.45);
 }
 .srv-card.new {
   border-style: dashed;
   background: transparent;
 }
 .srv-card.new:hover {
-  border-color: rgba(255,255,255,0.5);
+  border-color: rgba(128,176,255,0.5);
   background: var(--accent-soft);
   transform: none;
 }
@@ -3454,7 +3503,7 @@ label.field > span {
   max-width: min(680px, calc(100vw - 32px));
   padding: 10px 12px 10px 14px;
   background: linear-gradient(180deg, var(--panel) 0%, var(--panel) 100%);
-  border: 1px solid rgba(255,255,255,0.3);
+  border: 1px solid rgba(128,176,255,0.38);
   border-radius: 14px;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.468), 0 0 26px rgba(255,255,255,0.12),
     inset 0 1px 0 rgba(0, 0, 0, 0.182);
@@ -3476,7 +3525,7 @@ label.field > span {
   height: 9px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 0 10px rgba(255,255,255,0.5);
+  box-shadow: 0 0 10px rgba(122,255,211,0.5);
   animation: ann-pulse 1.6s ease-in-out infinite;
 }
 @keyframes ann-pulse {
@@ -3629,15 +3678,17 @@ label.field > span {
     ),
     linear-gradient(180deg, var(--panel), var(--panel-3));
   padding: 16px;
-  transition: border-color 0.14s ease, transform 0.14s ease;
+  transition: border-color 0.14s ease, transform 0.14s ease,
+    box-shadow 0.2s ease;
 }
 .pf-card:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
+  border-color: rgba(128, 176, 255, 0.46);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.52);
 }
 .pf-card.sel {
-  border-color: rgba(255,255,255,0.6);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45),
+  border-color: rgba(128, 176, 255, 0.65);
+  box-shadow: 0 0 0 1px rgba(6, 8, 14, 0.45),
     0 10px 26px rgba(0, 0, 0, 0.416);
 }
 .pf-check {
@@ -3779,7 +3830,7 @@ label.field > span {
   height: 26px;
 }
 .pf-create:hover {
-  border-color: rgba(255,255,255,0.6);
+  border-color: rgba(128,176,255,0.55);
   color: var(--text);
   background: rgba(226, 236, 252, 0.07);
 }
@@ -4338,17 +4389,27 @@ label.field > span {
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(700px 420px at 50% 32%, rgba(226, 236, 252, 0.045), transparent 72%),
+    radial-gradient(700px 420px at 50% 32%, rgba(128, 176, 255, 0.10), transparent 70%),
+    radial-gradient(520px 340px at 78% 88%, rgba(122, 255, 211, 0.07), transparent 72%),
     var(--bg);
   padding: 24px;
 }
 .splash-card {
   width: 510px;
   max-width: 100%;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  /* staged hero entrance: one strong moment on boot (animation-systems) */
+  animation: pop 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  border: 1px solid transparent;
   border-radius: 14px;
   overflow: hidden;
+  background:
+    linear-gradient(var(--panel), var(--panel)) padding-box,
+    linear-gradient(
+      155deg,
+      rgba(128, 176, 255, 0.6),
+      rgba(122, 255, 211, 0.3) 46%,
+      rgba(226, 236, 252, 0.16)
+    ) border-box;
   box-shadow: var(--shadow);
 }
 .splash-head {
@@ -5145,14 +5206,21 @@ label.field > span {
 .overlay {
   -webkit-backdrop-filter: blur(10px) saturate(120%);
   backdrop-filter: blur(10px) saturate(120%);
-  background: rgba(6, 8, 14, 0.38);
+  background: rgba(6, 8, 14, 0.62);
 }
 
 .modal {
+  /* gradient border ring around the modal shell (interior kept opaque) */
+  border: 1px solid transparent;
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.075) 0%, rgba(226, 236, 252, 0.04) 50%, rgba(255, 255, 255, 0.02) 100%),
-    rgba(26, 33, 46, 0.97);
-  border-color: rgba(226, 236, 252, 0.18);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.075) 0%, rgba(226, 236, 252, 0.04) 50%, rgba(255, 255, 255, 0.02) 100%) padding-box,
+    rgba(26, 33, 46, 0.97) padding-box,
+    linear-gradient(
+      150deg,
+      rgba(128, 176, 255, 0.55),
+      rgba(122, 255, 211, 0.28) 52%,
+      rgba(226, 236, 252, 0.14)
+    ) border-box;
   box-shadow:
     inset 0 1px 0 rgba(0, 0, 0, 0.416),
     0 40px 90px -30px rgba(0, 0, 0, 0.624);
@@ -5188,6 +5256,42 @@ select {
    Profiles — Lunar-style split: card grid on the left, a sticky
    detail rail on the right with the launch actions pinned low.
    ============================================================ */
+/* thinking-orbs — compact AI status indicator; one-shot motion per dot */
+.ai-orbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 7px;
+}
+.ai-orbs i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(122, 255, 211, 0.55);
+  animation: ai-orb-think 900ms ease-in-out infinite;
+}
+.ai-orbs i:nth-child(2) { animation-delay: 140ms; opacity: 0.82; }
+.ai-orbs i:nth-child(3) { animation-delay: 280ms; opacity: 0.65; }
+@keyframes ai-orb-think {
+  0%, 100% { transform: translateY(0) scale(0.85); opacity: 0.55; }
+  50% { transform: translateY(-3px) scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-orbs i { animation: none; }
+}
+/* AI status row: subtle glass pill around the orbs + status text */
+.ai-status {
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(122, 255, 211, 0.06);
+  border: 1px solid rgba(122, 255, 211, 0.18);
+  width: fit-content;
+}
+
 .pf-layout {
   display: flex;
   align-items: flex-start;
@@ -5206,9 +5310,18 @@ select {
   flex-direction: column;
   gap: 14px;
   padding: 16px;
-  border: 1px solid var(--border);
+  /* masked gradient border (glass-dark-ui): light-blue → mint → cool white,
+     interior kept opaque so backdrop content never bleeds through */
+  border: 1px solid transparent;
   border-radius: 16px;
-  background: var(--panel);
+  background:
+    linear-gradient(var(--panel), var(--panel)) padding-box,
+    linear-gradient(
+      155deg,
+      rgba(128, 176, 255, 0.6),
+      rgba(122, 255, 211, 0.3) 46%,
+      rgba(226, 236, 252, 0.16)
+    ) border-box;
   box-shadow: var(--shadow-card);
 }
 .pf-hero {
@@ -5217,9 +5330,10 @@ select {
   display: grid;
   place-items: center;
   background:
-    radial-gradient(120% 120% at 22% 8%, rgba(226, 236, 252, 0.20), transparent 60%),
+    radial-gradient(120% 120% at 22% 8%, rgba(128, 176, 255, 0.20), transparent 60%),
     linear-gradient(160deg, #212a3b, #161b26);
-  border: 1px solid rgba(128, 176, 255, 0.30);
+  border: 1px solid rgba(128, 176, 255, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .pf-hero .pf-ico {
   width: 74px;
