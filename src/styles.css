@@ -1009,6 +1009,7 @@ label[for]:focus-visible,
 input[type="text"],
 input[type="number"],
 input[type="password"],
+input[type="email"],
 select,
 textarea {
   font: inherit;
@@ -1027,6 +1028,18 @@ select:focus,
 textarea:focus {
   border-color: rgba(255, 255, 255, 0.55);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
+}
+/* Chrome autofill paints its own light background — force the dark theme */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  border-color: var(--border);
+  box-shadow: 0 0 0 1000px var(--bg-2) inset;
+  transition: background-color 9999s ease-out;
 }
 select {
   cursor: var(--cur-hand);
@@ -4400,6 +4413,264 @@ label.field > span {
 }
 .acc-card .acc-rename:focus {
   border-color: rgba(204, 214, 255, 0.3);
+}
+
+/* ================= Accounts rebuild — hero, brand kit, skin studio ================= */
+.acc-page {
+  padding-top: 24px;
+}
+/* ---- hero: real render art + live full-body player over it ---- */
+.acc-hero {
+  position: relative;
+  height: 208px;
+  margin-bottom: 26px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--panel-3);
+  box-shadow: var(--shadow-card);
+}
+.acc-hero-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+  pointer-events: none;
+}
+.acc-hero-vig {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* left scrim keeps the name readable over the bright sky,
+     right scrim seats the player render */
+  background:
+    linear-gradient(
+      90deg,
+      rgba(7, 9, 13, 0.94) 0%,
+      rgba(7, 9, 13, 0.8) 32%,
+      rgba(7, 9, 13, 0.28) 60%,
+      rgba(7, 9, 13, 0.6) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 9, 13, 0.3) 0%,
+      transparent 42%,
+      rgba(7, 9, 13, 0.5) 100%
+    );
+}
+.acc-hero-txt {
+  position: absolute;
+  left: 26px;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 58%;
+}
+.acc-hero-txt .tinycaps {
+  color: var(--accent-2);
+}
+.acc-hero-txt h1 {
+  margin: 6px 0 10px;
+  font-size: 31px;
+  font-weight: 900;
+  letter-spacing: -0.6px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+.acc-hero-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.acc-hero-sub {
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+.acc-hero-player {
+  position: absolute;
+  right: 38px;
+  bottom: -8px;
+  height: 200px;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55));
+}
+/* ---- section rule: micro-label + hairline ---- */
+.acc-sec {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 2px 0 14px;
+}
+.acc-sec-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+/* ---- provider marks (real Microsoft SVG / Isolate shield / Ely.by wordmark) ---- */
+.acc-logo {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  vertical-align: -3px;
+  margin-right: 7px;
+  flex: none;
+  object-fit: contain;
+}
+.acc-logo.round {
+  border-radius: 50%;
+}
+.acc-logo.lg {
+  width: 34px;
+  height: 34px;
+  margin-right: 0;
+}
+.btn .acc-logo {
+  margin-right: 0; /* button gap already handles spacing */
+}
+.ely-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-right: 7px;
+  border-radius: 4px;
+  background: linear-gradient(160deg, #3d7bfd, #1f4fd8);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  vertical-align: -3px;
+  flex: none;
+}
+.ely-mark.sm {
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+  margin-right: 0;
+}
+/* ---- lower layout: sign-in column + sticky skin studio ---- */
+.acc-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 18px;
+  align-items: start;
+}
+.acc-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.acc-flow:last-child {
+  position: sticky;
+  top: 0;
+}
+/* panel with the FastClient uppercase header bar (was .settings-grid > .panel) */
+.acc-panel {
+  padding: 0 18px 18px;
+}
+.acc-panel > h2 {
+  display: flex;
+  align-items: center;
+  margin: 0 -18px 14px;
+  padding: 13px 18px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--faint);
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid var(--border);
+  border-radius: 13px 13px 0 0;
+}
+/* ---- Microsoft device-code waiting state ---- */
+.ms-code-box {
+  background: var(--bg-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  padding: 16px;
+}
+.ms-code {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 5px;
+  color: var(--accent-2);
+  text-align: center;
+  padding: 8px 0 2px;
+  text-shadow: 0 0 22px rgba(0, 255, 101, 0.35);
+}
+/* ---- signed-in Isolate session row ---- */
+.iso-session {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.iso-session-id {
+  flex: 1;
+  min-width: 0;
+}
+/* ---- skin studio: tall live render + raw texture swatch ---- */
+.skin-stage {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.skin-body {
+  height: 172px;
+  flex: none;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
+}
+.skin-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.skin-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skin-tex {
+  width: 56px;
+  height: 56px;
+  margin-top: 4px;
+  image-rendering: pixelated;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+/* hero/cards responsive squeeze */
+@media (max-width: 1080px) {
+  .acc-lower {
+    grid-template-columns: 1fr;
+  }
+  .acc-flow:last-child {
+    position: static;
+  }
+  .acc-hero-player {
+    right: 16px;
+    height: 170px;
+  }
 }
 
 /* ---------- Partnerships public toolbar ---------- */

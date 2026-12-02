@@ -9,6 +9,17 @@ function headErr(e: SyntheticEvent<HTMLImageElement>) {
   }
 }
 
+/** Full-body render with a Steve fallback (same two-strike rule). */
+function bodyErr(e: SyntheticEvent<HTMLImageElement>) {
+  const el = e.currentTarget;
+  if (!el.dataset.fb) {
+    el.dataset.fb = "1";
+    el.src = "https://mc-heads.net/body/Steve";
+  } else {
+    el.style.display = "none";
+  }
+}
+
 // Accounts — Isolate login, offline, Microsoft, Ely.by, skins.
 import { useEffect, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
@@ -248,14 +259,59 @@ export default function Accounts() {
   const msAccount = settings.ms_account;
   const elyAccount = settings.ely_account;
 
+  // ---- hero identity: the account you actually play as ----
+  const activeName = msAccount?.username ?? elyAccount?.username ?? (offlineName || "Player");
+  const activeKey = msAccount?.uuid ?? elyAccount?.uuid ?? (offlineName || "Steve");
+  const linked = (msAccount ? 1 : 0) + (elyAccount ? 1 : 0) + 1;
+
+  // current skin texture (http(s) / asset / packaged local file → asset protocol)
+  const rawSkin = skin.skin_url || "";
+  const skinTex = rawSkin
+    ? rawSkin.startsWith("http") || rawSkin.startsWith("data:")
+      ? rawSkin
+      : convertFileSrc(rawSkin)
+    : "https://mc-heads.net/skin/Steve";
+
   return (
-    <div className="page scroll">
-      <h1>Accounts</h1>
-      <div className="faint" style={{ marginBottom: 18 }}>
-        Signing in gives you skins, capes and online servers. Tokens stay on this machine.
+    <div className="page acc-page scroll">
+      {/* ================= HERO — real art + live full-body render ================= */}
+      <section className="acc-hero">
+        <img className="acc-hero-art" src="/vp-art.jpg" alt="" aria-hidden />
+        <div className="acc-hero-vig" aria-hidden />
+
+        <div className="acc-hero-txt">
+          <div className="tinycaps">Account studio</div>
+          <h1>{activeName}</h1>
+          <div className="acc-hero-chips">
+            <span className="badge">{msAccount ? "Microsoft" : elyAccount ? "Ely.by" : "Offline"}</span>
+            {rank && (
+              <span className="badge ok" title={`Since ${rank.since ?? "?"}`}>
+                ★ {rankLabel(rank.plan)}
+              </span>
+            )}
+            {isAdmin && <span className="badge warn">ADMIN</span>}
+            {signedIn && !isAdmin && <span className="badge grey">Isolate member</span>}
+          </div>
+          <div className="acc-hero-sub mono">
+            {linked} account{linked === 1 ? "" : "s"} linked · sign-in tokens never leave this machine
+          </div>
+        </div>
+
+        <img
+          className="acc-hero-player"
+          src={`https://mc-heads.net/body/${encodeURIComponent(activeKey)}`}
+          alt=""
+          aria-hidden
+          onError={bodyErr}
+        />
+      </section>
+
+      {/* ================= LINKED ACCOUNTS ================= */}
+      <div className="acc-sec">
+        <span className="tinycaps">Linked accounts</span>
+        <div className="acc-sec-line" aria-hidden />
       </div>
 
-      {/* ---------- account cards + dashed add (FastClient structure) ---------- */}
       <div className="acc-grid">
         {msAccount ? (
           <article className="acc-card">
@@ -267,7 +323,10 @@ export default function Accounts() {
               />
             </span>
             <div className="acc-id">
-              <div className="acc-name">{msAccount.username}</div>
+              <div className="acc-name">
+                <img className="acc-logo" src="/img/ms-logo.svg" alt="" aria-hidden />
+                <span>{msAccount.username}</span>
+              </div>
               <div className="acc-sub mono">{msAccount.uuid}</div>
             </div>
             <div className="acc-tags">
@@ -295,7 +354,12 @@ export default function Accounts() {
               />
             </span>
             <div className="acc-id">
-              <div className="acc-name">{elyAccount.username}</div>
+              <div className="acc-name">
+                <span className="ely-mark" aria-hidden>
+                  e
+                </span>
+                <span>{elyAccount.username}</span>
+              </div>
               <div className="acc-sub mono">{elyAccount.uuid}</div>
             </div>
             <div className="acc-tags">
@@ -324,7 +388,9 @@ export default function Accounts() {
               />
             </span>
             <div className="acc-id">
-              <div className="acc-name">{offlineName || "Player"}</div>
+              <div className="acc-name">
+                <span>{offlineName || "Player"}</span>
+              </div>
               <div className="acc-sub">Offline · UUID derived from name</div>
             </div>
             <span className="badge grey">Local</span>
@@ -353,230 +419,239 @@ export default function Accounts() {
         )}
       </div>
 
-      <div className="settings-grid">
-        {/* Microsoft */}
-        <section className="panel">
-          <h2>Microsoft</h2>
-          {ms ? (
-            <div className="panel" style={{ background: "var(--bg-2)", padding: 14 }}>
-              <div className="faint" style={{ marginBottom: 6 }}>
-                Open <span className="mono">{ms.verification_uri}</span> and enter:
+      {/* ================= SIGN-IN FLOWS + SKIN STUDIO ================= */}
+      <div className="acc-sec">
+        <span className="tinycaps">Sign in &amp; customize</span>
+        <div className="acc-sec-line" aria-hidden />
+      </div>
+
+      <div className="acc-lower">
+        <div className="acc-flow">
+          {/* Microsoft */}
+          <section className="panel acc-panel">
+            <h2>
+              <img className="acc-logo" src="/img/ms-logo.svg" alt="" aria-hidden />
+              Microsoft
+            </h2>
+            <div className="hint" style={{ marginBottom: 10 }}>
+              Unlocks online servers, capes and your purchased skins.
+            </div>
+            {ms ? (
+              <div className="ms-code-box">
+                <div className="faint" style={{ marginBottom: 8 }}>
+                  Open <span className="mono">{ms.verification_uri}</span> and enter:
+                </div>
+                <div className="ms-code mono">{ms.user_code}</div>
+                <div className="faint" style={{ marginTop: 10 }}>
+                  Waiting for you to finish…
+                </div>
+                <button className="btn sm" style={{ marginTop: 12 }} onClick={msReset}>
+                  Cancel
+                </button>
               </div>
-              <div
-                style={{
-                  fontSize: 30,
-                  fontWeight: 800,
-                  letterSpacing: 4,
-                  color: "var(--accent-2)",
-                  fontFamily: "var(--mono)",
-                }}
+            ) : (
+              <button className="btn primary block" disabled={msBusy} onClick={() => void msStart()}>
+                <img className="acc-logo" src="/img/ms-logo.svg" alt="" aria-hidden />
+                {msBusy ? "Contacting Microsoft…" : "Sign in with Microsoft"}
+              </button>
+            )}
+            {msError && (
+              <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 10 }}>{msError}</div>
+            )}
+          </section>
+
+          {/* Ely.by */}
+          <section className="panel acc-panel">
+            <h2>
+              <span className="ely-mark sm" aria-hidden>
+                e
+              </span>
+              Ely.by
+            </h2>
+            <div className="hint" style={{ marginBottom: 10 }}>
+              Uses authlib-injector so Ely.by skins show in-game.
+            </div>
+            {elyWaiting ? (
+              <div className="ms-code-box">
+                <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                  Waiting for the browser…
+                </div>
+                <div className="faint" style={{ fontSize: 12 }}>
+                  Finish signing in at <span className="mono">account.ely.by</span> — this window
+                  listens on 127.0.0.1:8080.
+                </div>
+              </div>
+            ) : (
+              <button className="btn primary block" disabled={elyBusy} onClick={() => void startEly()}>
+                {elyBusy ? "Opening browser…" : "Sign in with Ely.by"}
+              </button>
+            )}
+            {elyError && (
+              <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 10 }}>{elyError}</div>
+            )}
+
+            <div className="divider" />
+            <div className="faint" style={{ fontSize: 12, marginBottom: 8 }}>
+              Callback problem? Paste the <span className="mono">code</span> query parameter manually:
+            </div>
+            <div className="row" style={{ gap: 8 }}>
+              <input
+                type="text"
+                placeholder="authorization code"
+                value={elyManual}
+                onChange={(e) => setElyManual(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <button
+                className="btn"
+                disabled={elyBusy || !elyManual.trim()}
+                onClick={() => void completeElyManual()}
               >
-                {ms.user_code}
-              </div>
-              <div className="faint" style={{ marginTop: 8 }}>Waiting for you to finish…</div>
-              <button className="btn sm" style={{ marginTop: 10 }} onClick={msReset}>
-                Cancel
+                Submit
               </button>
             </div>
-          ) : (
-            <button className="btn primary block" disabled={msBusy} onClick={() => void msStart()}>
-              {msBusy ? "Contacting Microsoft…" : "Sign in with Microsoft"}
-            </button>
-          )}
-          {msError && (
-            <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 10 }}>{msError}</div>
-          )}
-        </section>
+          </section>
 
-        {/* Ely.by */}
-        <section className="panel">
-          <h2>Ely.by</h2>
-          <div className="hint" style={{ marginBottom: 10 }}>
-            Uses authlib-injector so Ely.by skins show in-game.
-          </div>
-          {elyWaiting ? (
-            <div className="panel" style={{ background: "var(--bg-2)", padding: 14 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
-                Waiting for the browser…
-              </div>
-              <div className="faint" style={{ fontSize: 12 }}>
-                Finish signing in at <span className="mono">account.ely.by</span> — this window
-                listens on 127.0.0.1:8080.
-              </div>
+          {/* Isolate login — players AND admin use this same form */}
+          <section className="panel acc-panel iso-login">
+            <h2>
+              <img className="acc-logo round" src="/logo.jpeg" alt="" aria-hidden />
+              Isolate account
+            </h2>
+            <div className="hint" style={{ marginBottom: 10 }}>
+              {isoMode === "login"
+                ? "Sign in to sync your account. Admins sign in here too — same form."
+                : "Create a free Isolate account. Takes seconds."}
             </div>
-          ) : (
-            <button className="btn primary block" disabled={elyBusy} onClick={() => void startEly()}>
-              {elyBusy ? "Opening browser…" : "Sign in with Ely.by"}
-            </button>
-          )}
-          {elyError && (
-            <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 10 }}>{elyError}</div>
-          )}
+            {signedIn ? (
+              <div className="iso-session">
+                <img className="acc-logo round lg" src="/logo.jpeg" alt="" aria-hidden />
+                <div className="iso-session-id">
+                  <div className="acc-name">
+                    <span>{isoEmail || "session"}</span>
+                  </div>
+                  <div className="acc-sub">
+                    {isAdmin ? "Administrator" : "Member"}
+                    {rank ? ` · ${rankLabel(rank.plan)}` : ""}
+                  </div>
+                </div>
+                <div className="row" style={{ gap: 6 }}>
+                  {isAdmin && (
+                    <button
+                      className="btn sm primary"
+                      onClick={() => useApp.getState().setPage("admin")}
+                    >
+                      Admin panel
+                    </button>
+                  )}
+                  <button className="btn sm" onClick={isoLogout}>
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="row" style={{ gap: 6, marginBottom: 10 }}>
+                  <button
+                    className={`btn sm ${isoMode === "login" ? "primary" : ""}`}
+                    style={{ flex: 1 }}
+                    onClick={() => setIsoMode("login")}
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    className={`btn sm ${isoMode === "register" ? "primary" : ""}`}
+                    style={{ flex: 1 }}
+                    onClick={() => setIsoMode("register")}
+                  >
+                    Register
+                  </button>
+                </div>
+                <div className="iso-fields">
+                  <input
+                    type="email"
+                    value={isoEmail}
+                    onChange={(e) => setIsoEmail(e.target.value)}
+                    placeholder="Email"
+                    spellCheck={false}
+                    autoComplete="email"
+                    onKeyDown={(e) => e.key === "Enter" && void isoSubmit()}
+                  />
+                  <input
+                    type="password"
+                    value={isoPass}
+                    onChange={(e) => setIsoPass(e.target.value)}
+                    placeholder="Password"
+                    autoComplete={isoMode === "login" ? "current-password" : "new-password"}
+                    onKeyDown={(e) => e.key === "Enter" && void isoSubmit()}
+                  />
+                  <button className="btn primary block" disabled={isoBusy} onClick={() => void isoSubmit()}>
+                    {isoBusy
+                      ? "Please wait…"
+                      : isoMode === "login"
+                        ? "Sign in"
+                        : "Create account"}
+                  </button>
+                </div>
+                {isoErr && (
+                  <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 8 }}>{isoErr}</div>
+                )}
+              </>
+            )}
+          </section>
+        </div>
 
-          <div className="divider" />
-          <div className="faint" style={{ fontSize: 12, marginBottom: 8 }}>
-            Callback problem? Paste the <span className="mono">code</span> query parameter manually:
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            <input
-              type="text"
-              placeholder="authorization code"
-              value={elyManual}
-              onChange={(e) => setElyManual(e.target.value)}
-              style={{ flex: 1 }}
-            />
-            <button className="btn" disabled={elyBusy || !elyManual.trim()} onClick={() => void completeElyManual()}>
-              Submit
-            </button>
-          </div>
-        </section>
-
-        {/* skin */}
-        <section className="panel">
-          <h2>Skin</h2>
-          <div className="row" style={{ gap: 14, alignItems: "center" }}>
-            {(() => {
-              // Custom skins are raw filesystem paths — must go through
-              // convertFileSrc or the webview blocks them (CSP / file://).
-              const raw = skin.skin_url || "";
-              const src = raw
-                ? raw.startsWith("http") || raw.startsWith("data:")
-                  ? raw
-                  : convertFileSrc(raw)
-                : "https://mc-heads.net/skin/Steve";
-              return (
+        {/* Skin studio */}
+        <div className="acc-flow">
+          <section className="panel acc-panel">
+            <h2>Skin studio</h2>
+            <div className="skin-stage">
+              <img
+                className="skin-body"
+                src={`https://mc-heads.net/body/${encodeURIComponent(activeKey)}`}
+                alt="Current player render"
+                onError={bodyErr}
+              />
+              <div className="skin-meta">
+                <div className="skin-name">{skin.username || activeName}</div>
+                <div className="faint" style={{ fontSize: 12 }}>
+                  {skin.custom_skin ? "Custom skin active" : "Default / account skin"}
+                  <br />
+                  {skin.slim ? "slim (Alex)" : "classic (Steve)"}
+                </div>
                 <img
-                  src={src}
-                  alt="skin"
+                  className="skin-tex"
+                  src={skinTex}
+                  alt="Skin texture"
                   onError={(e) => {
                     const el = e.currentTarget;
                     if (!el.src.endsWith("/Steve")) el.src = "https://mc-heads.net/skin/Steve";
                   }}
-                  style={{
-                    width: 64,
-                    height: 64,
-                    imageRendering: "pixelated",
-                    background: "var(--bg-2)",
-                    borderRadius: 8,
-                    border: "1px solid var(--border)",
-                    objectFit: "contain",
-                  }}
                 />
-              );
-            })()}
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700 }}>{skin.username || settings.offline_username || "Player"}</div>
-              <div className="faint" style={{ fontSize: 12 }}>
-                {skin.custom_skin ? "Custom skin active" : "Default / account skin"}
-                {skin.slim ? " · slim (Alex)" : " · classic (Steve)"}
               </div>
             </div>
-          </div>
-          <div className="row" style={{ gap: 8, marginTop: 12 }}>
-            <button className="btn" onClick={pickSkin}>
-              Upload PNG skin
-            </button>
-            {skin.custom_skin && (
-              <button
-                className="btn danger"
-                onClick={async () => {
-                  const r = await api.clearCustomSkin();
-                  if (r.error) notify("err", String(r.error));
-                  else {
-                    notify("ok", "Custom skin cleared.");
-                    setSkin(await api.getSkinInfo() as typeof skin);
-                  }
-                }}
-              >
-                Reset
+            <div className="row" style={{ gap: 8, marginTop: 14 }}>
+              <button className="btn primary" onClick={pickSkin}>
+                Upload PNG skin
               </button>
-            )}
-          </div>
-        </section>
-
-        {/* Isolate login — players AND admin use this same form */}
-        <section className="panel iso-login">
-          <h2>Isolate account</h2>
-          <div className="hint" style={{ marginBottom: 10 }}>
-            {isoMode === "login"
-              ? "Sign in to sync your account. Admins sign in here too — same form."
-              : "Create a free Isolate account. Takes seconds."}
-          </div>
-          {signedIn ? (
-            <div className="row between" style={{ gap: 8, flexWrap: "wrap" }}>
-              <span className={`badge ${isAdmin ? "ok" : ""}`}>
-                {isAdmin ? "ADMIN — " : "Signed in — "}
-                {isoEmail || "session"}
-              </span>
-              {rank && (
-                <span className="badge ok" title={`Since ${rank.since ?? "?"} · ${rank.payment_id ?? ""}`}>
-                  ★ {rankLabel(rank.plan)}
-                </span>
-              )}
-              <div className="row" style={{ gap: 6 }}>
-                {isAdmin && (
-                  <button
-                    className="btn sm primary"
-                    onClick={() => useApp.getState().setPage("admin")}
-                  >
-                    Admin panel
-                  </button>
-                )}
-                <button className="btn sm" onClick={isoLogout}>
-                  Sign out
+              {skin.custom_skin && (
+                <button
+                  className="btn danger"
+                  onClick={async () => {
+                    const r = await api.clearCustomSkin();
+                    if (r.error) notify("err", String(r.error));
+                    else {
+                      notify("ok", "Custom skin cleared.");
+                      setSkin((await api.getSkinInfo()) as typeof skin);
+                    }
+                  }}
+                >
+                  Reset
                 </button>
-              </div>
+              )}
             </div>
-          ) : (
-            <>
-              <div className="row" style={{ gap: 6, marginBottom: 10 }}>
-                <button
-                  className={`btn sm ${isoMode === "login" ? "primary" : ""}`}
-                  style={{ flex: 1 }}
-                  onClick={() => setIsoMode("login")}
-                >
-                  Sign in
-                </button>
-                <button
-                  className={`btn sm ${isoMode === "register" ? "primary" : ""}`}
-                  style={{ flex: 1 }}
-                  onClick={() => setIsoMode("register")}
-                >
-                  Register
-                </button>
-              </div>
-              <div className="iso-fields">
-                <input
-                  type="email"
-                  value={isoEmail}
-                  onChange={(e) => setIsoEmail(e.target.value)}
-                  placeholder="Email"
-                  spellCheck={false}
-                  autoComplete="email"
-                  onKeyDown={(e) => e.key === "Enter" && void isoSubmit()}
-                />
-                <input
-                  type="password"
-                  value={isoPass}
-                  onChange={(e) => setIsoPass(e.target.value)}
-                  placeholder="Password"
-                  autoComplete={isoMode === "login" ? "current-password" : "new-password"}
-                  onKeyDown={(e) => e.key === "Enter" && void isoSubmit()}
-                />
-                <button className="btn primary block" disabled={isoBusy} onClick={() => void isoSubmit()}>
-                  {isoBusy
-                    ? "Please wait…"
-                    : isoMode === "login"
-                      ? "Sign in"
-                      : "Create account"}
-                </button>
-              </div>
-              {isoErr && (
-                <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 8 }}>{isoErr}</div>
-              )}
-            </>
-          )}
-        </section>
+          </section>
+        </div>
       </div>
     </div>
   );
