@@ -35,7 +35,7 @@ const LOADER_TINT: Record<Loader, string> = {
   vanilla: "#d6e4ff",
   fabric: "#bcd4ff",
   quilt: "#a3c6ff",
-  forge: "#7affd3",
+  forge: "#07d35c",
 };
 
 /**

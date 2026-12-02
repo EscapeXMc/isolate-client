@@ -39,9 +39,9 @@ export default function Sidebar() {
   const gameRunning = useApp((s) => s.gameRunning);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  // Sliding indicator (tab style #2): one pill behind the active item that
-  // glides/elastically springs to the new one on page change. Position is
-  // measured once per change — no rAF loop (styles.css perf rules).
+  // LC-style active indicator: 4px bar on the rail's left edge, 24px tall,
+  // vertically centered on the active item. Position measured per change —
+  // no rAF loop (styles.css perf rules).
   const navRef = useRef<HTMLElement>(null);
   const [ind, setInd] = useState({ top: 0, height: 68, ready: false });
   useLayoutEffect(() => {
@@ -67,19 +67,18 @@ export default function Sidebar() {
   const items = [...NAV_ITEMS, ...(isAdmin ? [{ id: "admin" as Page, label: "Admin", icon: Shield }] : [])];
 
   return (
-    <aside className="rail-glass relative z-20 flex h-full w-[76px] flex-none flex-col border-r border-[rgba(226,236,252,0.10)] transition-all duration-200">
-      {/* nav — narrow icon rail: icon over uppercase label, mint on near-black */}
+    <aside className="rail-glass relative z-20 flex h-full w-[72px] flex-none flex-col border-r border-[rgba(220, 227, 254,0.18)] transition-all duration-200">
+      {/* nav — LC narrow icon rail: icon over uppercase label, space-dark tones */}
       <nav
         ref={navRef}
-        className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-2 pb-2 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {/* sliding pill — tab style #2 (behind the buttons, glides on change) */}
+        {/* LC active bar — 4px × 24px, left edge, roundedRight 10px */}
         <span
           aria-hidden
           className="nav-ind"
           style={{
-            transform: `translateY(${ind.top}px)`,
-            height: ind.height,
+            transform: `translateY(${ind.top + (ind.height - 24) / 2}px)`,
             opacity: ind.ready ? 1 : 0,
           }}
         />
@@ -95,10 +94,10 @@ export default function Sidebar() {
               data-nav-active={active ? "" : undefined}
               onClick={() => setPage(item.id)}
               className={[
-                "nav-btn group relative flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5 font-[family-name:inherit] transition-all duration-200",
+                "nav-btn group relative flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-[10px] border px-1 py-2.5 font-[family-name:inherit] transition-all duration-200",
                 active
-                  ? "is-active border-transparent bg-transparent text-[#7AFFD3] hover:bg-[rgba(122,255,211,0.14)]"
-                  : "border-transparent bg-transparent text-[#A6AFBE] hover:bg-[rgba(226,236,252,0.07)] hover:text-[#EEF2F7]",
+                  ? "is-active border-transparent bg-transparent text-[#edeef3]"
+                  : "border-transparent bg-transparent text-[#b1b3c0] opacity-80 hover:bg-[rgba(202, 203, 245,0.08)] hover:text-[#edeef3] hover:opacity-100",
               ].join(" ")}
             >
               <Icon
@@ -115,13 +114,13 @@ export default function Sidebar() {
       </nav>
 
       {/* foot — version string (FastClient `v4.0.17` slot) */}
-      <div className="flex flex-col items-center gap-1.5 border-t border-[rgba(226,236,252,0.10)] px-2 py-2.5">
-        <span className="text-[9px] font-bold uppercase tracking-wider text-[#6F7787]">
+      <div className="flex flex-col items-center gap-1.5 border-t border-[rgba(204, 214, 255,0.10)] px-2 py-2.5">
+        <span className="text-[9px] font-bold uppercase tracking-wider text-[#797b87]">
           {info?.version ? `v${info.version}` : "Ready"}
         </span>
         <span
           title={gameRunning ? "Game running" : "Idle"}
-          className={`h-1.5 w-1.5 rounded-full ${gameRunning ? "bg-[#7AFFD3] shadow-[0_0_6px_rgba(122,255,211,0.7)]" : "bg-[#4A5266]"}`}
+          className={`h-1.5 w-1.5 rounded-full ${gameRunning ? "bg-[#07d35c] shadow-[0_0_6px_rgba(7, 211, 92,0.7)]" : "bg-[#464752]"}`}
         />
       </div>
     </aside>
