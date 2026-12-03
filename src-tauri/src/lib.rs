@@ -216,6 +216,81 @@ fn http_client(timeout_secs: u64) -> Result<reqwest::blocking::Client, String> {
     })
 }
 
+// ---- offline fast-path ----------------------------------------------------
+// Everything network-ish on the launch path used to run with full request
+// timeouts (15–30s per host, up to 600s for a stalled download) *before*
+// Java spawned — offline, clicking Play sat for minutes behind failing
+// requests, and behind the startup sweep while it held MOD_INSTALL_LOCK.
+// Probe reachability once (2s budget per host, cached 5s) and let callers
+// skip network work entirely instead of waiting for it to fail.
+static NET_PROBE: Mutex<Option<(bool, Instant)>> = Mutex::new(None);
+const NET_PROBE_TTL_SECS: u64 = 5;
+
+fn net_reachable() -> bool {
+    let mut slot = NET_PROBE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((ok, at)) = *slot {
+        if at.elapsed().as_secs() < NET_PROBE_TTL_SECS {
+            return ok;
+        }
+    }
+    // Two hosts: the mod/injector live on GitHub, the game's own metadata on
+    // Mojang — reachable if EITHER answers, so a GitHub outage never reads as
+    // "offline" and skips a library repair that could have succeeded.
+    let ok = [
+        "https://github.com/robots.txt",
+        "https://launchermeta.mojang.com/mc/game/version_manifest.json",
+    ]
+    .iter()
+    .any(|u| {
+        http_client(2)
+            .and_then(|c| c.get(*u).send().map_err(|e| e.to_string()))
+            .map(|r| r.status().is_success())
+            .unwrap_or(false)
+    });
+    *slot = Some((ok, Instant::now()));
+    ok
+}
+
+#[cfg(test)]
+mod offline_launch_tests {
+    use super::*;
+
+    /// The launch path gates every network step on this probe: it must fail
+    /// fast (bounded by the 2s/host budget) and cache, so one launch never
+    /// pays for reachability more than once.
+    #[test]
+    fn net_probe_is_bounded_and_cached() {
+        let t = Instant::now();
+        let online = net_reachable();
+        let first = t.elapsed();
+        assert!(first < Duration::from_secs(10), "probe took {:?}", first);
+        let t2 = Instant::now();
+        assert_eq!(net_reachable(), online, "cached probe must agree with the first result");
+        assert!(t2.elapsed() < Duration::from_millis(100), "second call must hit the cache");
+        println!("[offline] net reachable = {} (first probe {:?})", online, first);
+    }
+
+    /// Offline, a forced IsolateClientMod refresh must answer from the
+    /// `~/.isolate/updates` cache (or keep the installed jar) instead of
+    /// stacking GitHub API + download timeouts before Java can spawn.
+    /// Exercise the offline branch inside a network namespace:
+    ///   unshare -rn cargo test offline -- --nocapture
+    #[test]
+    fn offline_force_refresh_is_instant() {
+        if net_reachable() {
+            println!("[offline] online — offline branch not exercised (re-run under unshare -rn)");
+            return;
+        }
+        let app = AppState::new();
+        let t = Instant::now();
+        let v = install_isolate_client_mod_ex(&app, "Isolate 1.8.9", true);
+        let dt = t.elapsed();
+        println!("[offline] force refresh -> {} in {:?}", v, dt);
+        assert!(dt < Duration::from_secs(8), "offline refresh took {:?}", dt);
+        assert_eq!(v["success"], true, "offline refresh must not error: {v}");
+    }
+}
+
 fn http_get(url: &str) -> Result<Value, String> {
     blocking(|| {
         let c = http_client(30)?;
@@ -2923,21 +2998,37 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
     if !missing.is_empty() {
         let h = handle.clone();
         let n = clean.clone();
-        progress(&h, &n, 0, &format!("Repairing {} libraries", missing.len()), false, None);
-        let failed = download_many(missing, 6, &|_, _| {});
-        // Close the entry out. A bar left at `done:false` sticks in the bottom
-        // install tray for the rest of the session (it only clears on `done`).
-        if failed > 0 {
+        if net_reachable() {
+            progress(&h, &n, 0, &format!("Repairing {} libraries", missing.len()), false, None);
+            let failed = download_many(missing, 6, &|_, _| {});
+            // Close the entry out. A bar left at `done:false` sticks in the bottom
+            // install tray for the rest of the session (it only clears on `done`).
+            if failed > 0 {
+                progress(
+                    &h,
+                    &n,
+                    100,
+                    &format!("{failed} libraries could not be repaired — launch may fail"),
+                    true,
+                    Some(format!("{failed} libraries could not be repaired.")),
+                );
+            } else {
+                progress(&h, &n, 100, "Libraries ready", true, None);
+            }
+        } else {
+            // Offline: repair downloads would sit on connect/transfer timeouts
+            // for minutes before Java could spawn — fail fast, honestly.
             progress(
                 &h,
                 &n,
                 100,
-                &format!("{failed} libraries could not be repaired — launch may fail"),
+                &format!("Offline — {} libraries missing", missing.len()),
                 true,
-                Some(format!("{failed} libraries could not be repaired.")),
+                Some(format!(
+                    "You're offline and {} libraries are missing. Connect to the internet once to repair this instance.",
+                    missing.len()
+                )),
             );
-        } else {
-            progress(&h, &n, 100, "Libraries ready", true, None);
         }
     }
     let cp = classpath_string(&entries);
@@ -3049,9 +3140,16 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
     if using_elyby {
         let inj = authlib_injector_path();
         if !inj.exists() {
-            log_msg(&app, "[Launch] Fetching authlib-injector for Ely.by…");
-            if let Some(url) = fetch_authlib_injector_url() {
-                let _ = download_file(&url, &inj);
+            if net_reachable() {
+                log_msg(&app, "[Launch] Fetching authlib-injector for Ely.by…");
+                if let Some(url) = fetch_authlib_injector_url() {
+                    let _ = download_file(&url, &inj);
+                }
+            } else {
+                // Two API lookups (30s each) + a download (600s cap) would
+                // stall the launch for minutes — the game itself is fine
+                // without the agent, only Ely.by skins are disabled this run.
+                log_msg(&app, "[Launch] Offline — skipping authlib-injector fetch (Ely.by skins disabled this run)");
             }
         }
         if inj.exists() {
@@ -5268,10 +5366,24 @@ fn install_isolate_client_mod_ex(app: &AppState, instance: &str, force: bool) ->
             "message": "IsolateClientMod ships for 1.21.11 (Fabric) and 1.8.9 (Forge)." });
     }
     // One mod refresh at a time — see MOD_INSTALL_LOCK. Vanilla profiles bail
-    // out above so they never queue behind a download.
-    let _mi = MOD_INSTALL_LOCK
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    // out above so they never queue behind a download. A *forced* refresh
+    // (launch / startup sweep / game exit) never waits in line either: if
+    // another refresh is already running, skip — the jar in mods/ is good
+    // enough and the running refresh will bring the newest one anyway.
+    let _mi = if force {
+        match MOD_INSTALL_LOCK.try_lock() {
+            Ok(g) => g,
+            Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => {
+                return json!({ "success": true, "installed": false, "skipped": true,
+                    "message": "Another IsolateClientMod refresh is already running." });
+            }
+        }
+    } else {
+        MOD_INSTALL_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    };
     let mods = dir.join("mods");
     if let Err(e) = std::fs::create_dir_all(&mods) {
         return json!({ "success": false, "error": e.to_string() });
@@ -5288,18 +5400,38 @@ fn install_isolate_client_mod_ex(app: &AppState, instance: &str, force: bool) ->
     };
     // Resolve (and download) *before* touching mods/ — a network failure must
     // never trade a working jar for nothing.
-    let cached = match ensure_isolate_mod_cached(&mc, max_age) {
-        Ok(p) => p,
-        Err(e) => {
-            if existing {
-                return json!({ "success": true, "installed": false, "skipped": true,
-                    "message": format!("Keeping the installed IsolateClientMod ({e}).") });
+    // Offline (see net_reachable()): don't even try — the request timeouts
+    // would stack up for minutes on the launch path. Install from the updates
+    // cache when we have one, otherwise keep whatever is already in mods/.
+    let cached = if net_reachable() {
+        match ensure_isolate_mod_cached(&mc, max_age) {
+            Ok(p) => p,
+            Err(e) => {
+                if existing {
+                    return json!({ "success": true, "installed": false, "skipped": true,
+                        "message": format!("Keeping the installed IsolateClientMod ({e}).") });
+                }
+                if e.contains("no build for Minecraft") {
+                    return json!({ "success": true, "installed": false, "skipped": true,
+                        "message": e });
+                }
+                return json!({ "success": false, "error": e });
             }
-            if e.contains("no build for Minecraft") {
-                return json!({ "success": true, "installed": false, "skipped": true,
-                    "message": e });
-            }
-            return json!({ "success": false, "error": e });
+        }
+    } else {
+        let p = updates_dir().join(isolate_mod_filename(&mc));
+        if p.metadata().map(|m| m.len() > 1024).unwrap_or(false) {
+            log_msg(
+                app,
+                &format!("[IsolateMod] '{instance}': offline — using cached {}", isolate_mod_filename(&mc)),
+            );
+            p
+        } else if existing {
+            return json!({ "success": true, "installed": false, "skipped": true,
+                "message": "Offline — keeping the installed IsolateClientMod." });
+        } else {
+            return json!({ "success": true, "installed": false, "skipped": true,
+                "message": "Offline and no cached IsolateClientMod — will fetch on the next online run." });
         }
     };
     let want_file = isolate_mod_filename(&mc);
