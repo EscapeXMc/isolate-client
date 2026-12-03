@@ -17,6 +17,10 @@ on:
       version:
         description: "Version without v (e.g. 0.2.4)"
         required: true
+      message:
+        description: "Announcement line shown in-app (falls back to the default below when empty)"
+        required: false
+        default: "Lunar-style UI, rebuilt Accounts page and a Wayland click fix. Update in Settings."
 
 jobs:
   push-firebase:
@@ -76,7 +80,7 @@ jobs:
           # Shown to every open client within 15s. Dismissal is keyed by
           # announcementId, so editing these strings won't re-spam users
           # unless the id changes.
-          ANN_MESSAGE: "Lunar-style UI, rebuilt Accounts page and a Wayland click fix. Update in Settings."
+          ANN_MESSAGE: ${{ inputs.message || 'Lunar-style UI, rebuilt Accounts page and a Wayland click fix. Update in Settings.' }}
         run: |
           if [ -z "$FIREBASE_DB_URL" ]; then
             echo "Secret FIREBASE_DB_URL not set — skipping announcement."
