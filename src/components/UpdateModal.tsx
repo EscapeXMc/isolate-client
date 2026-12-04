@@ -1,10 +1,13 @@
 // ============================================================
 // Auto-update modal (Step 5) — cool animated download dialog.
 //
-// Flow: startup_update_check (anti-loop filtered) → Download
-// (mark_update_attempt first, so a failed install can never
-// re-prompt in a loop) → Install & restart (hot-swap in the
-// backend: AppImage replace / installer / .deb, then re-run).
+// The dialog DRIVES ITSELF (auto mode, the default): a 3s countdown →
+// download → install, no click required. The install waits for anything a
+// restart would interrupt (a running game, an in-flight instance install)
+// and the download is retried a few times on transient failures.
+// mark_update_attempt fires at INSTALL time, not download time: a failed
+// download must not trip the anti-loop guard and silence the update
+// forever — only a restart that didn't land may do that.
 //
 // Motion follows the site's UX principles: staged entrance
 // (scale+fade, slow-in-out), squash & stretch on :active,
@@ -12,6 +15,7 @@
 // ============================================================
 import { useEffect, useRef, useState } from "react";
 import { api, onEvent } from "../lib/tauri";
+import { useApp } from "../stores/app";
 import type { UpdateInfo } from "../lib/types";
 
 type Phase =
@@ -28,12 +32,20 @@ const fmtMB = (bytes: number) =>
 const fmtSpeed = (bps: number) =>
   bps > 0 ? `${(bps / 1_048_576).toFixed(1)} MB/s` : "";
 
+/** Seconds the intro lingers before auto-starting ( Later stays clickable ). */
+const AUTO_START_SECS = 5;
+/** Transient-failure retries for the automatic download. */
+const AUTO_RETRIES = 3;
+
 export default function UpdateModal({
   info,
   onClose,
+  auto = true,
 }: {
   info: UpdateInfo;
   onClose: () => void;
+  /** Self-driving flow: countdown → download → install, no click needed. */
+  auto?: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [pct, setPct] = useState(0);
@@ -44,7 +56,16 @@ export default function UpdateModal({
   const [error, setError] = useState("");
   const [dlPath, setDlPath] = useState("");
   const [dismissed, setDismissed] = useState(false);
+  const [autoIn, setAutoIn] = useState(auto ? AUTO_START_SECS : 0);
+  const [retries, setRetries] = useState(0);
   const logRef = useRef<HTMLDivElement>(null);
+
+  // The install must not yank the launcher away from a running game or a
+  // half-installed instance — it waits instead of failing halfway.
+  const gameRunning = useApp((s) => s.gameRunning);
+  const installingCount = useApp(
+    (s) => Object.keys(s.installing).length,
+  );
 
   const version = info.latest_version || info.tag || "";
 
@@ -90,9 +111,6 @@ export default function UpdateModal({
     }
     setPhase("downloading");
     setLog(["Preparing download…"]);
-    // Anti-loop: record the attempt BEFORE downloading. If the install
-    // never lands, startup_update_check will not re-prompt for this tag.
-    void api.markUpdateAttempt(version).catch(() => undefined);
     try {
       const r = (await api.downloadUpdate(
         info.download_url,
@@ -111,6 +129,10 @@ export default function UpdateModal({
 
   const install = async () => {
     if (!dlPath) return;
+    // Anti-loop: record the attempt at INSTALL time, not download time.
+    // A download that never finished must keep retrying on the next boot;
+    // only a restart that didn't land may silence this tag for good.
+    void api.markUpdateAttempt(version).catch(() => undefined);
     setPhase("installing");
     setLog((l) => [...l, "Applying update — Isolate will restart…"]);
     try {
@@ -124,6 +146,42 @@ export default function UpdateModal({
       setPhase("error");
     }
   };
+
+  // ---- self-driving flow (auto mode) ------------------------
+  // 1) countdown on the intro screen → start the download by itself.
+  useEffect(() => {
+    if (!auto || phase !== "intro") return;
+    if (autoIn <= 0) {
+      void startDownload();
+      return;
+    }
+    const t = setTimeout(() => setAutoIn((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, phase, autoIn]);
+
+  // 2) transient download failures retry themselves (a dropped connection
+  //    must not leave the client stuck on the old build until next boot).
+  useEffect(() => {
+    if (!auto || phase !== "error" || dlPath) return;
+    if (retries >= AUTO_RETRIES) return;
+    const t = setTimeout(() => {
+      setRetries((r) => r + 1);
+      void startDownload();
+    }, 3000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, phase, dlPath, retries]);
+
+  // 3) downloaded → apply it, but never while a game or an instance
+  //    install is running; the effect re-arms the moment they finish.
+  const installBlocked = gameRunning || installingCount > 0;
+  useEffect(() => {
+    if (!auto || phase !== "downloaded" || installBlocked) return;
+    const t = setTimeout(() => void install(), 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, phase, installBlocked]);
 
   const later = async () => {
     setDismissed(true);
@@ -214,11 +272,20 @@ export default function UpdateModal({
               <span className="upd-check" aria-hidden>
                 ✓
               </span>
-              Download ready — install now to switch to v{version}.
+              {installBlocked
+                ? `Download ready — installing as soon as ${
+                    gameRunning ? "Minecraft closes" : "the instance finishes installing"
+                  }…`
+                : `Download ready — install now to switch to v${version}.`}
             </div>
           )}
 
           {phase === "error" && <div className="upd-err">⚠ {error}</div>}
+          {phase === "error" && auto && retries < AUTO_RETRIES && (
+            <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>
+              Retrying automatically in 3s ({retries + 1}/{AUTO_RETRIES})…
+            </div>
+          )}
 
           {info.release_notes && phase === "intro" && (
             <details className="upd-notes" open>
@@ -247,7 +314,7 @@ export default function UpdateModal({
                 </button>
               )}
               <button className="btn primary upd-cta" onClick={() => void startDownload()}>
-                Update Now
+                {auto && autoIn > 0 ? `Update Now · auto in ${autoIn}s` : "Update Now"}
               </button>
             </>
           )}
@@ -268,12 +335,21 @@ export default function UpdateModal({
           )}
           {phase === "downloaded" && (
             <>
-              <button className="btn ghost" onClick={onClose}>
-                Install on next exit
-              </button>
-              <button className="btn primary upd-cta" onClick={() => void install()}>
-                Install &amp; restart
-              </button>
+              {auto && installBlocked ? (
+                <button className="btn" disabled>
+                  <span className="spin" /> Waiting for{" "}
+                  {gameRunning ? "Minecraft to close" : "instance install"}…
+                </button>
+              ) : (
+                <>
+                  <button className="btn ghost" onClick={onClose}>
+                    Install on next exit
+                  </button>
+                  <button className="btn primary upd-cta" onClick={() => void install()}>
+                    Install &amp; restart
+                  </button>
+                </>
+              )}
             </>
           )}
           {phase === "error" && (

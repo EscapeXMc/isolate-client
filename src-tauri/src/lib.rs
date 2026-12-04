@@ -9573,15 +9573,32 @@ fn release_info(app: &AppState) -> Value {
 // single request froze the whole webview (no paint, no input). `(async)`
 // moves the body onto the async runtime's threadpool instead (Tauri's
 // "sync_threadpool" path), keeping the UI thread free.
+/// `release_info()` ⊕ Firebase `releases/latest`, with NO anti-loop
+/// filtering: the Settings "Check for updates" button is an explicit user
+/// action, so dismissed/attempted must not hide a release from it. The
+/// Firebase half matters because GitHub's unauthenticated API budget
+/// (60 req/h per IP, shared behind CGNAT) is often already spent — without
+/// it a rate-limited client reports "You're on the latest version" while a
+/// newer release exists.
+fn release_info_with_fb(app: &AppState) -> Value {
+    let mut info = release_info(app);
+    if let Ok(fb) = firebase_node("latest") {
+        if fb.is_object() {
+            apply_fb_latest(&mut info, &fb);
+        }
+    }
+    info
+}
+
 #[tauri::command(async)]
 fn check_launcher_update(app: tauri::State<AppState>) -> Value {
-    release_info(&app)
+    release_info_with_fb(&app)
 }
 
 /// Xryloth exposed both names — keep them as the same feed.
 #[tauri::command(async)]
 fn check_updates(app: tauri::State<AppState>) -> Value {
-    release_info(&app)
+    release_info_with_fb(&app)
 }
 
 // ---------------- auto-update anti-loop state (Step 5) ----------------
@@ -9712,6 +9729,35 @@ fn firebase_node(path: &str) -> Result<Value, String> {
     http_get(&format!("{}/{}.json", RELEASE_FB, path))
 }
 
+/// Release-asset name + URL for this platform built purely from the version.
+/// The release workflow's asset names are fixed (`IsolateClient_<ver>_…`),
+/// so a client that can't reach the GitHub API — 60 unauthenticated requests
+/// per hour per IP (behind CGNAT that budget is shared and often already
+/// spent) or a transient outage — can still download an update that Firebase
+/// told it about. `None` where we ship no asset (macOS, non-x64).
+fn deterministic_asset(version: &str) -> Option<(String, String)> {
+    let v = version
+        .trim()
+        .trim_start_matches(|c| c == 'v' || c == 'V');
+    if v.is_empty() || !v.starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    if !matches!(std::env::consts::ARCH, "x86_64") {
+        return None;
+    }
+    let name = if cfg!(target_os = "windows") {
+        format!("IsolateClient_{v}_windows64-setup.exe")
+    } else if cfg!(target_os = "linux") {
+        format!("IsolateClient_{v}_amd64.AppImage")
+    } else {
+        return None;
+    };
+    let url = format!(
+        "https://github.com/EscapeXMc/isolate-client/releases/download/v{v}/{name}"
+    );
+    Some((name, url))
+}
+
 /// Apply `releases/latest` Firebase fields onto the GitHub-derived info.
 /// Returns `force` (forceUpdate or current < minSupportedVersion).
 fn apply_fb_latest(info: &mut Value, fb: &Value) -> bool {
@@ -9724,13 +9770,30 @@ fn apply_fb_latest(info: &mut Value, fb: &Value) -> bool {
         return false;
     }
     if version_gt(&latest, APP_VERSION) {
-        info["update_available"] = json!(true);
-        info["latest_version"] = json!(latest);
-        if let Some(u) = fb
+        // What GitHub told us *before* this override — "" when the API was
+        // unreachable. If it disagrees with Firebase, any download_url
+        // release_info derived belongs to a *different* version and must be
+        // replaced, not trusted.
+        let gh_ver = info
+            .get("latest_version")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        let gh_mismatch = gh_ver != latest;
+        // Firebase's own URL wins when present; otherwise prepare the
+        // built-from-version fallback.
+        let fb_url = fb
             .get("downloadUrl")
             .and_then(|v| v.as_str())
-            .filter(|s| !s.is_empty())
-        {
+            .filter(|s| !s.is_empty());
+        let fallback = if fb_url.is_some() {
+            None
+        } else {
+            deterministic_asset(&latest)
+        };
+        info["update_available"] = json!(true);
+        info["latest_version"] = json!(latest);
+        if let Some(u) = fb_url {
             info["download_url"] = json!(u);
             if info
                 .get("download_name")
@@ -9739,6 +9802,23 @@ fn apply_fb_latest(info: &mut Value, fb: &Value) -> bool {
                 .is_empty()
             {
                 info["download_name"] = json!(u.rsplit('/').next().unwrap_or("update.bin"));
+            }
+        }
+        // Safety net: no usable asset URL for *this* version (GitHub API
+        // rate-limited/unreachable, or its release has no assets attached
+        // yet) — build it from the version alone so the update can still
+        // download instead of silently never arriving.
+        let have_url = !info
+            .get("download_url")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .is_empty();
+        if let Some((name, url)) = fallback.filter(|_| !have_url || gh_mismatch) {
+            info["download_url"] = json!(url);
+            info["download_name"] = json!(name);
+            if gh_mismatch {
+                // Size came from a different release — unknown from here.
+                info["download_size"] = json!(0);
             }
         }
         if let Some(s) = fb
