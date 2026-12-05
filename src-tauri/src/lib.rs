@@ -227,27 +227,38 @@ static NET_PROBE: Mutex<Option<(bool, Instant)>> = Mutex::new(None);
 const NET_PROBE_TTL_SECS: u64 = 5;
 
 fn net_reachable() -> bool {
-    let mut slot = NET_PROBE.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((ok, at)) = *slot {
-        if at.elapsed().as_secs() < NET_PROBE_TTL_SECS {
-            return ok;
+    {
+        let slot = NET_PROBE.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((ok, at)) = *slot {
+            if at.elapsed().as_secs() < NET_PROBE_TTL_SECS {
+                return ok;
+            }
         }
     }
     // Two hosts: the mod/injector live on GitHub, the game's own metadata on
     // Mojang — reachable if EITHER answers, so a GitHub outage never reads as
     // "offline" and skips a library repair that could have succeeded.
-    let ok = [
-        "https://github.com/robots.txt",
-        "https://launchermeta.mojang.com/mc/game/version_manifest.json",
-    ]
-    .iter()
-    .any(|u| {
-        http_client(2)
-            .and_then(|c| c.get(*u).send().map_err(|e| e.to_string()))
-            .map(|r| r.status().is_success())
-            .unwrap_or(false)
+    //
+    // The whole probe runs under `blocking()`: launch_game is an async
+    // command, and reqwest::blocking drops a shell runtime per request —
+    // doing that on the async worker panics ("Cannot drop a runtime in a
+    // context where blocking is not allowed") and kills the launch before
+    // Java spawns. The lock is taken and released around the cache only, so
+    // the network wait never happens while it's held.
+    let ok = blocking(|| {
+        [
+            "https://github.com/robots.txt",
+            "https://launchermeta.mojang.com/mc/game/version_manifest.json",
+        ]
+        .iter()
+        .any(|u| {
+            http_client(2)
+                .and_then(|c| c.get(*u).send().map_err(|e| e.to_string()))
+                .map(|r| r.status().is_success())
+                .unwrap_or(false)
+        })
     });
-    *slot = Some((ok, Instant::now()));
+    *NET_PROBE.lock().unwrap_or_else(|e| e.into_inner()) = Some((ok, Instant::now()));
     ok
 }
 
@@ -268,6 +279,20 @@ mod offline_launch_tests {
         assert_eq!(net_reachable(), online, "cached probe must agree with the first result");
         assert!(t2.elapsed() < Duration::from_millis(100), "second call must hit the cache");
         println!("[offline] net reachable = {} (first probe {:?})", online, first);
+    }
+
+    /// Regression: `launch_game` is an async command, so every reqwest
+    /// blocking call on the launch path runs inside Tokio. `reqwest::blocking`
+    /// builds (and drops) a shell runtime per request in debug builds — doing
+    /// that outside `blocking()` panics with "Cannot drop a runtime in a
+    /// context where blocking is not allowed" and the launch task dies before
+    /// Java ever spawns. This probe must be safe to call from async context.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn net_probe_is_async_context_safe() {
+        // Called directly on a worker thread — the same context `launch_game`
+        // runs in. A missing `blocking()` guard panics here.
+        let online = net_reachable();
+        println!("[offline] async-safe probe = {online}");
     }
 
     /// Offline, a forced IsolateClientMod refresh must answer from the
@@ -3609,24 +3634,28 @@ fn exchange_ms_token(ms_token: &str) -> Result<(String, String, String), String>
         return Err("Minecraft services rejected the Xbox token.".into());
     }
 
-    let c = http_client(30)?;
-    let resp = c
-        .get("https://api.minecraftservices.com/minecraft/profile")
-        .bearer_auth(mc_token)
-        .send()
-        .map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
-        return Err(
-            "This Microsoft account owns no Minecraft Java Edition profile.".into(),
-        );
-    }
-    let profile: Value = resp.json().map_err(|e| e.to_string())?;
-    let name = profile.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string();
-    let uuid = profile.get("id").and_then(|n| n.as_str()).unwrap_or("").to_string();
-    if name.is_empty() || uuid.is_empty() {
-        return Err("Could not read the Minecraft profile.".into());
-    }
-    Ok((mc_token.to_string(), name, uuid))
+    // Guarded: this runs inside the async `complete_microsoft_auth_cmd`.
+    let (mc_token, name, uuid) = blocking(|| -> Result<(String, String, String), String> {
+        let c = http_client(30)?;
+        let resp = c
+            .get("https://api.minecraftservices.com/minecraft/profile")
+            .bearer_auth(mc_token)
+            .send()
+            .map_err(|e| e.to_string())?;
+        if !resp.status().is_success() {
+            return Err(
+                "This Microsoft account owns no Minecraft Java Edition profile.".into(),
+            );
+        }
+        let profile: Value = resp.json().map_err(|e| e.to_string())?;
+        let name = profile.get("name").and_then(|n| n.as_str()).unwrap_or("").to_string();
+        let uuid = profile.get("id").and_then(|n| n.as_str()).unwrap_or("").to_string();
+        if name.is_empty() || uuid.is_empty() {
+            return Err("Could not read the Minecraft profile.".into());
+        }
+        Ok((mc_token.to_string(), name, uuid))
+    })?;
+    Ok((mc_token, name, uuid))
 }
 
 /// Step 2: exchange the polled MS token for a Minecraft account.
@@ -4013,14 +4042,16 @@ fn sign_out(app: tauri::State<AppState>) -> Value {
 const MODRINTH_API: &str = "https://api.modrinth.com/v2";
 
 fn http_get_query(url: &str, params: &[(&str, String)]) -> Result<Value, String> {
-    let c = http_client(30)?;
-    let resp = c.get(url).query(params).send().map_err(|e| e.to_string())?;
-    let status = resp.status();
-    if !status.is_success() {
-        let t = resp.text().unwrap_or_default();
-        return Err(format!("HTTP {}: {}", status, t));
-    }
-    resp.json::<Value>().map_err(|e| e.to_string())
+    blocking(|| {
+        let c = http_client(30)?;
+        let resp = c.get(url).query(params).send().map_err(|e| e.to_string())?;
+        let status = resp.status();
+        if !status.is_success() {
+            let t = resp.text().unwrap_or_default();
+            return Err(format!("HTTP {}: {}", status, t));
+        }
+        resp.json::<Value>().map_err(|e| e.to_string())
+    })
 }
 
 fn find_instance(app: &AppState, name: &str) -> Option<Value> {
@@ -5996,19 +6027,20 @@ fn get_public_ip() -> Value {
         }
     }
     for url in ["https://api.ipify.org", "https://ifconfig.me/ip", "https://icanhazip.com"] {
-        let c = match http_client(8) {
-            Ok(c) => c,
-            Err(_) => continue,
-        };
-        if let Ok(resp) = c.get(url).send() {
-            if let Ok(text) = resp.text() {
-                let t = text.trim().to_string();
-                if !t.is_empty()
-                    && t.len() <= 45
-                    && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == ':' || c == '-')
-                {
-                    return json!({ "success": true, "ip": t });
-                }
+        // Guarded: keeps the shell-runtime drop off the async worker if this
+        // is ever reached from an async command.
+        let fetched = blocking(|| -> Option<String> {
+            let c = http_client(8).ok()?;
+            let resp = c.get(url).send().ok()?;
+            resp.text().ok()
+        });
+        if let Some(text) = fetched {
+            let t = text.trim().to_string();
+            if !t.is_empty()
+                && t.len() <= 45
+                && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == ':' || c == '-')
+            {
+                return json!({ "success": true, "ip": t });
             }
         }
     }
@@ -11063,14 +11095,20 @@ fn image_meta_read(path: &Path) -> Value {
     }
 }
 
-/// Download a remote image into the cache (blocking; callers thread-guard).
+/// Download a remote image into the cache. Self-guarded: reachable from
+/// commands and worker threads alike, so the reqwest shell-runtime drop must
+/// never happen on a Tokio worker.
 fn image_fetch_into_cache(url: &str, conditional: bool) -> Result<(), String> {
     let (file, meta) = image_cache_paths(url);
     let _ = std::fs::create_dir_all(image_cache_dir());
     if conditional && file.exists() {
         // A conditional fetch keeps bandwidth low; if the server does not send
         // a body we simply keep the copy we already have.
-        if let Ok(c) = http_client(60) {
+        let _ = blocking(|| {
+            let c = match http_client(60) {
+                Ok(c) => c,
+                Err(_) => return,
+            };
             let mut headers = reqwest::header::HeaderMap::new();
             if let Ok(v) = reqwest::header::HeaderValue::from_str(&format!(
                 "{}",
@@ -11080,7 +11118,7 @@ fn image_fetch_into_cache(url: &str, conditional: bool) -> Result<(), String> {
             }
             if let Ok(resp) = c.get(url).headers(headers).send() {
                 if resp.status().as_u16() == 304 {
-                    return Ok(());
+                    return;
                 }
                 if resp.status().is_success() {
                     if let Ok(bytes) = resp.bytes() {
@@ -11089,12 +11127,11 @@ fn image_fetch_into_cache(url: &str, conditional: bool) -> Result<(), String> {
                                 &meta,
                                 &json!({ "fetched_at": chrono::Local::now().timestamp() }),
                             );
-                            return Ok(());
                         }
                     }
                 }
             }
-        }
+        });
         return Ok(());
     }
     download_file(url, &file)?;
