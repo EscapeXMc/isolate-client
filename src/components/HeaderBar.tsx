@@ -45,7 +45,7 @@ export default function HeaderBar() {
   const account = settings.ms_account;
   const username = account?.username ?? settings.offline_username ?? "Player";
   const brandName = (config.name || "Isolate").replace(/ client$/i, "");
-  const brandLogo = config.logo || "/logo.jpeg";
+  const brandLogo = config.logo || "/logo.svg";
 
   return (
     <header className="header" data-tauri-drag-region>

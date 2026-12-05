@@ -27,7 +27,7 @@ export default function Splash() {
   }, []);
 
   const brandName = (config.name || "Isolate").replace(/ client$/i, "");
-  const brandLogo = config.logo || "/logo.jpeg";
+  const brandLogo = config.logo || "/logo.svg";
 
   return (
     <div className="splash">

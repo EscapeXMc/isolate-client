@@ -515,7 +515,7 @@ export default function Accounts() {
           {/* Isolate login — players AND admin use this same form */}
           <section className="panel acc-panel iso-login">
             <h2>
-              <img className="acc-logo round" src="/logo.jpeg" alt="" aria-hidden />
+              <img className="acc-logo round" src="/logo.svg" alt="" aria-hidden />
               Isolate account
             </h2>
             <div className="hint" style={{ marginBottom: 10 }}>
@@ -525,7 +525,7 @@ export default function Accounts() {
             </div>
             {signedIn ? (
               <div className="iso-session">
-                <img className="acc-logo round lg" src="/logo.jpeg" alt="" aria-hidden />
+                <img className="acc-logo round lg" src="/logo.svg" alt="" aria-hidden />
                 <div className="iso-session-id">
                   <div className="acc-name">
                     <span>{isoEmail || "session"}</span>
