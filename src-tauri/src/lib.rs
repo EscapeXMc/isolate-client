@@ -20,10 +20,19 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::Manager;
 mod win_opt;
+mod fb;
+#[allow(unused_imports)]
+use fb::{
+    fb_add_admin, fb_boot, fb_delete_partner, fb_delete_user, fb_email, fb_ensure_token,
+    fb_fetch_admin_emails, fb_fetch_admin_log, fb_fetch_config, fb_fetch_partners, fb_fetch_rank,
+    fb_fetch_user, fb_fetch_users, fb_has_session, fb_is_admin, fb_log_admin_action, fb_mirror_discord,
+    fb_mirror_ely, fb_remove_admin, fb_save_config, fb_save_partner, fb_set_ban, fb_sign_in,
+    fb_sign_out, fb_sign_up, fb_upsert_user, rank_label, rank_slug, sha256_hex, slug_id,
+};
 
 // ---------------- CONSTANTS ----------------
 
-const USER_AGENT: &str = "Isolate/0.1";
+pub(crate) const USER_AGENT: &str = "Isolate/0.1";
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const MOJANG_MANIFEST: &str = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
@@ -63,7 +72,7 @@ fn adoptium_url(major: u32) -> String {
 fn home() -> PathBuf {
     dirs::home_dir().unwrap_or_else(|| PathBuf::from("."))
 }
-fn app_dir() -> PathBuf {
+pub(crate) fn app_dir() -> PathBuf {
     home().join(".isolate")
 }
 fn instances_dir() -> PathBuf {
@@ -198,14 +207,14 @@ fn open_in_os(path: &Path) -> Result<(), String> {
 /// async context panics ("Cannot drop a runtime in a context where blocking
 /// is not allowed"). `block_in_place` moves this worker onto a blocking
 /// thread so the drop is legal; outside a runtime it is a plain call.
-fn blocking<T>(f: impl FnOnce() -> T) -> T {
+pub(crate) fn blocking<T>(f: impl FnOnce() -> T) -> T {
     match tokio::runtime::Handle::try_current() {
         Ok(_) => tokio::task::block_in_place(f),
         Err(_) => f(),
     }
 }
 
-fn http_client(timeout_secs: u64) -> Result<reqwest::blocking::Client, String> {
+pub(crate) fn http_client(timeout_secs: u64) -> Result<reqwest::blocking::Client, String> {
     blocking(|| {
         reqwest::blocking::Client::builder()
             .user_agent(USER_AGENT)
@@ -13429,6 +13438,37 @@ pub fn run() {
             ai_context_set,
             ai_context_get_app,
             ai_context_clear_app,
+            // Firebase session / auth / RTDB (ported from src/lib/firebase.ts)
+            fb_boot,
+            fb_has_session,
+            fb_email,
+            fb_ensure_token,
+            fb_sign_in,
+            fb_sign_up,
+            fb_sign_out,
+            fb_is_admin,
+            fb_fetch_partners,
+            slug_id,
+            fb_save_partner,
+            fb_delete_partner,
+            fb_log_admin_action,
+            fb_fetch_admin_log,
+            rank_slug,
+            rank_label,
+            fb_fetch_rank,
+            fb_fetch_config,
+            fb_save_config,
+            fb_fetch_users,
+            fb_upsert_user,
+            fb_fetch_user,
+            fb_delete_user,
+            fb_set_ban,
+            fb_fetch_admin_emails,
+            fb_add_admin,
+            fb_remove_admin,
+            fb_mirror_ely,
+            fb_mirror_discord,
+            sha256_hex,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Isolate Client");

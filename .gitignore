@@ -9,3 +9,5 @@ site/.vercel/
 .claude/
 .vercel
 release-artifacts/
+# rust-anything bridge artifact (reference only — the shipped port is src-tauri/src/fb.rs)
+rust/lib-rs/

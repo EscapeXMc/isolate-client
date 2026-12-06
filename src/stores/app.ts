@@ -1,7 +1,7 @@
 // Global store — selectors keep re-renders tight.
 import { create } from "zustand";
 import { api } from "../lib/tauri";
-import { fbEmail, fbEnsureToken, fbFetchConfig, fbFetchPartners, fbFetchRank, fbHasSession, type RankInfo } from "../lib/firebase";
+import { fbBoot, fbEmail, fbEnsureToken, fbFetchConfig, fbFetchPartners, fbFetchRank, fbHasSession, type RankInfo } from "../lib/firebase";
 import { fetchBan, sendTelemetry, type BanState } from "../lib/telemetry";
 import { convertFileSrc } from "@tauri-apps/api/tauri";
 import type {
@@ -177,6 +177,10 @@ export const useApp = create<AppStore>((set, get) => ({
       window.setTimeout(() => reject(new Error("boot timed out")), 15_000),
     );
     try {
+      // Hydrate the Firebase session mirror first: fbHasSession()/fbEmail()
+      // are read synchronously by render paths, and `booted` below is what
+      // releases the startup card. Failure just means "signed out".
+      await fbBoot().catch(() => undefined);
       const [info, settings, instances, java, gameState, logs, gameOutput] =
         await Promise.race([
           Promise.all([

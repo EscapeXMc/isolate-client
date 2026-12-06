@@ -7,6 +7,7 @@ import { useApp } from "../stores/app";
 import {
   fbAddAdmin,
   fbDeleteUser,
+  fbEmail,
   fbFetchAdminEmails,
   fbFetchAdminLog,
   fbFetchConfig,
@@ -45,7 +46,7 @@ const EMPTY_CFG: LauncherConfig = {
   name: "Isolate Client",
   logo: "",
   tagline: "",
-  accent: "#71b5f0",
+  accent: "#f57c00",
   splash: "",
   website: "",
   discord: "",
@@ -715,7 +716,7 @@ export default function Admin() {
               <span>Accent color</span>
               <input
                 type="color"
-                value={cfg.accent || "#71b5f0"}
+                value={cfg.accent || "#f57c00"}
                 onChange={(e) => setCfg({ ...cfg, accent: e.target.value })}
                 style={{ height: 38, padding: 4 }}
               />
@@ -1022,20 +1023,11 @@ function displayName(uid: string): string {
   return uid.startsWith("d-") ? uid.slice(0, 14) + "…" : uid;
 }
 
+/**
+ * Signed-in email for display, with the old "admin" fallback.
+ * The JWT now lives in Rust, so the email comes from firebase.ts's sync
+ * mirror rather than re-decoding localStorage (which no longer holds it).
+ */
 function fbEmailSafe(): string {
-  try {
-    const t = localStorage.getItem("isolate.fb.token");
-    if (!t) return "admin";
-    const payload = t.split(".")[1] ?? "";
-    const b64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const json = decodeURIComponent(
-      atob(b64)
-        .split("")
-        .map((c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"))
-        .join(""),
-    );
-    return (JSON.parse(json) as { email?: string }).email ?? "admin";
-  } catch {
-    return "admin";
-  }
+  return fbEmail() ?? "admin";
 }

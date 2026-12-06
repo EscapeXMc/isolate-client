@@ -1,35 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" fill="#71B5F0" role="img" aria-label="Isolate Client squirrel logo">
-  <path d="M 591 759
-           C 635 712, 634 624, 601 552
-           C 574 494, 567 438, 587 401
-           C 613 356, 682 349, 732 387
-           C 740 315, 709 242, 646 201
-           C 565 149, 456 167, 396 241
-           C 343 306, 338 403, 389 473
-           C 424 521, 488 559, 535 604
-           C 583 650, 606 704, 591 759 Z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 220" width="256" height="220" fill="none">
+  
+  <line x1="128" y1="26" x2="128" y2="56" stroke="#F57C00" stroke-width="22" stroke-linecap="round" />
+  <line x1="56" y1="68" x2="77" y2="89" stroke="#F57C00" stroke-width="22" stroke-linecap="round" />
+  <line x1="200" y1="68" x2="179" y2="89" stroke="#F57C00" stroke-width="22" stroke-linecap="round" />
 
-  <path fill-rule="evenodd" d="M 353 518
-           C 363 508, 375 514, 375 529
-           L 375 595
-           C 375 628, 348 649, 314 649
-           L 291 649
-           C 275 649, 267 638, 267 621
-           L 267 596
-           C 267 567, 281 545, 303 545
-           C 324 545, 338 534, 353 518 Z
-           M 304 571
-           A 12 12 0 1 0 304 595
-           A 12 12 0 1 0 304 571 Z" />
+  
+  <path d="M 65 154 A 63 63 0 0 1 191 154 L 169 154 A 41 41 0 0 0 87 154 Z" fill="#F57C00" />
 
-  <circle cx="321" cy="687" r="22" />
-
-  <path d="M 462 605
-           C 402 605, 356 651, 356 713
-           C 356 739, 362 762, 362 778
-           C 362 793, 351 798, 340 801
-           C 331 804, 326 811, 326 822
-           L 462 822
-           C 524 822, 569 776, 569 714
-           C 569 652, 523 605, 462 605 Z" />
+  
+  <line x1="64" y1="188" x2="192" y2="188" stroke="#F57C00" stroke-width="22" stroke-linecap="round" />
 </svg>

@@ -135,8 +135,8 @@ export default function Partnerships() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partnersLive, partners.length]);
 
-  const logout = () => {
-    fbSignOut();
+  const logout = async () => {
+    await fbSignOut();
     setAdmin(false);
     setEditing(null);
     notify("ok", "Signed out");
@@ -163,7 +163,7 @@ export default function Partnerships() {
       notify("err", "Name and IP are required");
       return;
     }
-    const id = slugId(editing.id || name);
+    const id = await slugId(editing.id || name);
     if (isNew && partners.some((p) => p.id === id)) {
       notify("err", "A server with that name already exists");
       return;

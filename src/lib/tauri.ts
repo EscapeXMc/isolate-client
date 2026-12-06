@@ -34,6 +34,17 @@ import type {
 /** Generic JSON result — most backend commands return `{success?, error?}` + payload. */
 export type Json = Record<string, unknown>;
 
+/**
+ * Session snapshot returned by every Firebase auth command. Rust owns the
+ * tokens; this is what firebase.ts copies into its sync in-memory mirror
+ * for the synchronous `fbHasSession()` / `fbEmail()` call sites.
+ */
+export interface FbState {
+  token: string | null;
+  hasSession: boolean;
+  email: string | null;
+}
+
 export const api = {
   // app / settings
   appInfo: () => invoke<AppInfo>("get_app_info"),
@@ -511,6 +522,53 @@ export const api = {
     invoke<Json>("ai_context_set", { kind, name }),
   aiContextGet: () => invoke<{ context: AiContext | null }>("ai_context_get_app"),
   aiContextClear: () => invoke<Json>("ai_context_clear_app"),
+
+  // ---------- Firebase (auth + RTDB) ----------
+  // Owned by Rust: src-tauri/src/fb.rs. Every auth command returns the full
+  // FbState so firebase.ts can refresh its sync mirror in one round-trip.
+  // Arg keys are camelCased by Tauri; return fields come straight from serde.
+  fbBoot: (legacyRefresh?: string | null) =>
+    invoke<FbState>("fb_boot", { legacyRefresh: legacyRefresh ?? null }),
+  fbHasSession: () => invoke<boolean>("fb_has_session"),
+  fbEmail: () => invoke<string | null>("fb_email"),
+  fbEnsureToken: () => invoke<FbState>("fb_ensure_token"),
+  fbSignIn: (email: string, password: string) =>
+    invoke<FbState>("fb_sign_in", { email, password }),
+  fbSignUp: (email: string, password: string) =>
+    invoke<FbState>("fb_sign_up", { email, password }),
+  fbSignOut: () => invoke<FbState>("fb_sign_out"),
+  fbIsAdmin: () => invoke<boolean>("fb_is_admin"),
+  fbFetchPartners: () => invoke<unknown>("fb_fetch_partners"),
+  slugId: (name: string) => invoke<string>("slug_id", { name }),
+  fbSavePartner: (p: unknown) => invoke<void>("fb_save_partner", { p }),
+  fbDeletePartner: (id: string) => invoke<void>("fb_delete_partner", { id }),
+  fbLogAdminAction: (entry: {
+    action: string;
+    target: string;
+    by: string;
+    detail?: string;
+  }) => invoke<void>("fb_log_admin_action", entry),
+  fbFetchAdminLog: () => invoke<unknown>("fb_fetch_admin_log"),
+  rankSlug: (email: string) => invoke<string>("rank_slug", { email }),
+  rankLabel: (plan: string) => invoke<string>("rank_label", { plan }),
+  fbFetchRank: (email: string) => invoke<unknown>("fb_fetch_rank", { email }),
+  fbFetchConfig: () => invoke<unknown>("fb_fetch_config"),
+  fbSaveConfig: (cfg: unknown) => invoke<void>("fb_save_config", { cfg }),
+  fbFetchUsers: () => invoke<unknown>("fb_fetch_users"),
+  fbUpsertUser: (uid: string, patch: unknown) =>
+    invoke<void>("fb_upsert_user", { uid, patch }),
+  fbFetchUser: (uid: string) => invoke<unknown>("fb_fetch_user", { uid }),
+  fbDeleteUser: (uid: string) => invoke<void>("fb_delete_user", { uid }),
+  fbSetBan: (uid: string, patch: unknown) =>
+    invoke<void>("fb_set_ban", { uid, patch }),
+  fbFetchAdminEmails: () => invoke<string[]>("fb_fetch_admin_emails"),
+  fbAddAdmin: (email: string) => invoke<void>("fb_add_admin", { email }),
+  fbRemoveAdmin: (email: string) => invoke<void>("fb_remove_admin", { email }),
+  fbMirrorEly: (uid: string, data: unknown) =>
+    invoke<void>("fb_mirror_ely", { uid, data }),
+  fbMirrorDiscord: (uid: string, data: unknown) =>
+    invoke<void>("fb_mirror_discord", { uid, data }),
+  sha256Hex: (input: string) => invoke<string>("sha256_hex", { input }),
 };
 
 /** Subscribe to a Tauri event. Returns the unlisten function. */

@@ -67,7 +67,7 @@ export default function Sidebar() {
   const items = [...NAV_ITEMS, ...(isAdmin ? [{ id: "admin" as Page, label: "Admin", icon: Shield }] : [])];
 
   return (
-    <aside className="rail-glass relative z-20 flex h-full w-[72px] flex-none flex-col border-r border-[rgba(220, 227, 254,0.18)] transition-all duration-200">
+    <aside className="rail-glass relative z-20 flex h-full w-[72px] flex-none flex-col border-r border-[rgba(255,255,255,0.08)] transition-all duration-200">
       {/* nav — LC narrow icon rail: icon over uppercase label, space-dark tones */}
       <nav
         ref={navRef}
@@ -114,7 +114,7 @@ export default function Sidebar() {
       </nav>
 
       {/* foot — version string (FastClient `v4.0.17` slot) */}
-      <div className="flex flex-col items-center gap-1.5 border-t border-[rgba(204, 214, 255,0.10)] px-2 py-2.5">
+      <div className="flex flex-col items-center gap-1.5 border-t border-[rgba(255,255,255,0.08)] px-2 py-2.5">
         <span className="text-[9px] font-bold uppercase tracking-wider text-[#797b87]">
           {info?.version ? `v${info.version}` : "Ready"}
         </span>

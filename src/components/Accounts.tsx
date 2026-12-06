@@ -95,8 +95,8 @@ export default function Accounts() {
     }
   };
 
-  const isoLogout = () => {
-    fbSignOut();
+  const isoLogout = async () => {
+    await fbSignOut();
     setSignedIn(false);
     setIsAdmin(false);
     setRank(null);

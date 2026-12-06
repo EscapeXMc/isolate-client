@@ -16,10 +16,10 @@ function greet(): string {
 
 // Profile-icon tint per loader — FastClient-style colored squares.
 const LOADER_TINT: Record<Loader, string> = {
-  vanilla: "#d6e4ff",
-  fabric: "#bcd4ff",
-  quilt: "#a3c6ff",
-  forge: "#71b5f0",
+  vanilla: "#ffe0b2",
+  fabric: "#ffcc80",
+  quilt: "#ffb74d",
+  forge: "#f57c00",
 };
 
 export default function Home() {
