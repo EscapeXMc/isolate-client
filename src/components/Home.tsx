@@ -19,7 +19,7 @@ const LOADER_TINT: Record<Loader, string> = {
   vanilla: "#d6e4ff",
   fabric: "#bcd4ff",
   quilt: "#a3c6ff",
-  forge: "#07d35c",
+  forge: "#71b5f0",
 };
 
 export default function Home() {

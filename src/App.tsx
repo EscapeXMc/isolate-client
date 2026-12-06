@@ -35,9 +35,9 @@ export default function App() {
   // Remote launcher config → accent color + window/document title.
   useEffect(() => {
     // Palette lock: only on-palette accents from remote config are applied.
-    // Approved list keeps every accent inside the near-black / white / mint
+    // Approved list keeps every accent inside the near-black / white / blue
     // family so the UI can never leave the scheme.
-    const APPROVED = ["#07d35c", "#00e85f", "#00ff65"];
+    const APPROVED = ["#71b5f0", "#86c5f7", "#9ad6ff"];
     const acc = (config.accent || "").toLowerCase();
     if (/^#[0-9a-f]{6}$/.test(acc) && APPROVED.includes(acc)) {
       document.documentElement.style.setProperty("--accent", acc);

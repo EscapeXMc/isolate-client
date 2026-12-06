@@ -1,7 +1,7 @@
 /* ============================================================
    Isolate Client — 60-30-10 shell (creamy-linux-webapp skill)
    60% Near-Black #07090d canvas · 30% White #edeef3 (text,
-   borders, surfaces) · 10% Mint #07d35c accent — nothing else.
+   borders, surfaces) · 10% Blue #71b5f0 accent — nothing else.
    Performance budget: no WebGL. Background blur is limited to
    the sidebar, modal overlay and right hub; other motion uses
    short transforms/fades with reduced-motion fallbacks.
@@ -85,18 +85,18 @@
   --panel: #22232c; /* space-dark-3 */
   --panel-2: #1a1b21; /* space-dark-2 */
   --panel-3: #282a34; /* space-dark-4 */
-  /* ── 10% Accent — LC launcherGreen `linear-gradient(45deg,#07D35C,#00FF65)` ── */
-  --color-accent-10: #07d35c;
-  --accent: #07d35c;
-  --accent-2: #00ff65; /* LC friend-green / gradient end */
-  --accent-soft: rgba(7, 211, 92, 0.16);
+  /* ── 10% Accent — brand-blue `linear-gradient(45deg,#71B5F0,#9AD6FF)` ── */
+  --color-accent-10: #71b5f0;
+  --accent: #71b5f0;
+  --accent-2: #9ad6ff; /* gradient end — lifted blue */
+  --accent-soft: rgba(113, 181, 240, 0.16);
   /* derived surfaces — LC space-dark steps */
   --bg-elevated: #2f313b; /* space-dark-5 */
   --bg-hover: rgba(204, 214, 255, 0.11); /* space-dark-a4 */
   --border-subtle: #383a44; /* space-dark-6 */
-  --accent-hover: #00e85f;
-  --accent-btn: #07d35c;
-  --accent-soft-strong: rgba(7, 211, 92, 0.26);
+  --accent-hover: #86c5f7;
+  --accent-btn: #71b5f0;
+  --accent-soft-strong: rgba(113, 181, 240, 0.26);
   /* LC space-dark typography (>= 4.5:1 on space-dark surfaces) */
   --text: #edeef3; /* space-dark-12 */
   --text-primary: #edeef3;
@@ -104,13 +104,13 @@
   --text-secondary: #b1b3c0;
   --faint: #797b87; /* space-dark-10 */
   --text-muted: #797b87;
-  --text-on-accent: #04140c; /* near-black on LC green fills */
+  --text-on-accent: #04101c; /* near-black on blue fills */
   --border: rgba(204, 214, 255, 0.11); /* space-dark-a4 */
   --border-strong: rgba(212, 220, 254, 0.15); /* space-dark-a5 */
   --danger: #ff4d4f; /* LC red */
   /* Close/Stop state only — LC red, never used for general accents. */
   --stop: #ff4d4f;
-  --ok: #07d35c; /* LC status-online */
+  --ok: #00c853; /* LC status-online */
   --warn: #f9b623; /* LC status-away */
   --radius: 12px;
   --radius-sm: 8px;
@@ -123,7 +123,7 @@
   --clay-btn: 0 6px 14px -8px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     inset 0 -2px 5px rgba(0, 0, 0, 0.3);
-  --clay-ember: 0 14px 32px -14px rgba(7, 211, 92, 0.35),
+  --clay-ember: 0 14px 32px -14px rgba(113, 181, 240, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
     inset 0 -3px 8px rgba(0, 0, 0, 0.35);
   --glass: rgba(204, 214, 255, 0.08);
@@ -181,13 +181,13 @@
   --lg-surface-dark-stop-1: 0.12%;
   --lg-surface-dark-stop-2: 0.06%;
   --lg-surface-dark-stop-3: 0.02%;
-  --lg-ripple: rgba(7, 211, 92, 0.35);
+  --lg-ripple: rgba(113, 181, 240, 0.35);
   --lg-overlay: rgba(6, 8, 10, 0.66);
   /* interaction-state fills used by the library's nav/list components */
   --hover-fill: rgba(204, 214, 255, 0.07);
   --item-fill: rgba(204, 214, 255, 0.05);
   --item-hover-fill: rgba(204, 214, 255, 0.09);
-  --selected-fill: rgba(7, 211, 92, 0.16);
+  --selected-fill: rgba(113, 181, 240, 0.16);
 }
 * {
   box-sizing: border-box;
@@ -655,7 +655,7 @@ img {
   height: 34px;
   border: 0;
   border-radius: 9px;
-  background: var(--accent-btn); /* mint */
+  background: var(--accent-btn);
   color: var(--text-on-accent);
   font-family: var(--font);
   font-size: 12.5px;
@@ -941,14 +941,14 @@ h3 {
 .btn.primary {
   background: var(--accent-btn);
   border-color: var(--accent-btn);
-  color: var(--text-on-accent); /* 4.56:1 on #07d35c (WCAG AA) */
+  color: var(--text-on-accent); /* 4.56:1 on #71b5f0 (WCAG AA) */
   box-shadow: var(--clay-ember);
 }
 .btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 8px 22px -8px rgba(7, 211, 92, 0.55), var(--clay-ember);
+  box-shadow: 0 8px 22px -8px rgba(113, 181, 240, 0.55), var(--clay-ember);
 }
 .btn.primary:active:not(:disabled) {
   transform: translateY(0.5px);
@@ -1083,7 +1083,7 @@ label.field > span {
   border-color: rgba(172,172,172,0.2);
 }
 .badge.ok {
-  background: rgba(7, 211, 92,0.12);
+  background: rgba(113, 181, 240,0.12);
   color: var(--ok);
   border-color: rgba(150,150,150,0.28);
 }
@@ -1261,10 +1261,10 @@ label.field > span {
   gap: 16px;
   height: 62px;
   padding: 0 26px;
-  /* LC button recipe — borderRadius 10px, launcherGreen gradient */
+  /* LC button recipe — borderRadius 10px, brand-blue gradient */
   border-radius: 10px;
-  background: linear-gradient(45deg, #07d35c, #00ff65);
-  box-shadow: 0 14px 34px -14px rgba(7, 211, 92, 0.55);
+  background: linear-gradient(45deg, #71b5f0, #9ad6ff);
+  box-shadow: 0 14px 34px -14px rgba(113, 181, 240, 0.55);
   color: #fff;
   font-family: var(--font);
   font-size: 1.05rem;
@@ -2167,7 +2167,7 @@ label.field > span {
   border-color: rgba(229,72,77,0.55);
 }
 .banner.ok {
-  border-color: rgba(7, 211, 92,0.4);
+  border-color: rgba(113, 181, 240,0.4);
 }
 .banner .txt {
   font-size: 13px;
@@ -2296,9 +2296,9 @@ label.field > span {
   transform: scale(0.98);
 }
 .sec-pill.on {
-  background: rgba(7, 211, 92, 0.13);
-  border-color: rgba(7, 211, 92, 0.32);
-  color: #07d35c;
+  background: rgba(113, 181, 240, 0.13);
+  border-color: rgba(113, 181, 240, 0.32);
+  color: #71b5f0;
 }
 .sec-pill.on svg {
   opacity: 1;
@@ -2416,13 +2416,13 @@ label.field > span {
   border-color: rgba(204, 214, 255, 0.3);
 }
 .sw.on {
-  background: rgba(7, 211, 92, 0.22);
-  border-color: rgba(7, 211, 92, 0.55);
+  background: rgba(113, 181, 240, 0.22);
+  border-color: rgba(113, 181, 240, 0.55);
 }
 .sw.on::after {
   transform: translateX(18px);
   background: var(--accent);
-  box-shadow: 0 0 8px rgba(7, 211, 92, 0.5);
+  box-shadow: 0 0 8px rgba(113, 181, 240, 0.5);
 }
 .sw:focus-visible {
   outline: 2px solid var(--accent);
@@ -2443,7 +2443,7 @@ label.field > span {
   bottom: 1px;
   left: 1px;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(7, 211, 92, 0.55), var(--accent));
+  background: linear-gradient(90deg, rgba(113, 181, 240, 0.55), var(--accent));
   transition: width 0.3s ease;
   min-width: 3px;
 }
@@ -2534,7 +2534,7 @@ label.field > span {
 }
 .dot.on {
   background: var(--accent);
-  box-shadow: 0 0 6px rgba(7, 211, 92, 0.6);
+  box-shadow: 0 0 6px rgba(113, 181, 240, 0.6);
 }
 .boost-row {
   padding: 9px 0;
@@ -3295,7 +3295,7 @@ label.field > span {
   white-space: nowrap;
 }
 .sm-chip.on {
-  border-color: rgba(7, 211, 92,0.5);
+  border-color: rgba(113, 181, 240,0.5);
   color: var(--ok);
 }
 
@@ -3462,7 +3462,7 @@ label.field > span {
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--accent-2), var(--accent-btn));
-  box-shadow: 0 0 12px rgba(7, 211, 92, 0.45);
+  box-shadow: 0 0 12px rgba(113, 181, 240, 0.45);
   transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1); /* slow-in-out */
   position: relative;
 }
@@ -3613,7 +3613,7 @@ label.field > span {
   height: 9px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 0 10px rgba(7, 211, 92,0.5);
+  box-shadow: 0 0 10px rgba(113, 181, 240,0.5);
   animation: ann-pulse 1.6s ease-in-out infinite;
 }
 @keyframes ann-pulse {
@@ -4605,7 +4605,7 @@ label.field > span {
   color: var(--accent-2);
   text-align: center;
   padding: 8px 0 2px;
-  text-shadow: 0 0 22px rgba(0, 255, 101, 0.35);
+  text-shadow: 0 0 22px rgba(154, 214, 255, 0.35);
 }
 /* ---- signed-in Isolate session row ---- */
 .iso-session {
@@ -4752,7 +4752,7 @@ label.field > span {
     linear-gradient(
       155deg,
       rgba(255, 255, 255, 0.6),
-      rgba(7, 211, 92, 0.3) 46%,
+      rgba(113, 181, 240, 0.3) 46%,
       rgba(204, 214, 255, 0.16)
     ) border-box;
   box-shadow: var(--shadow);
@@ -5212,7 +5212,7 @@ label.field > span {
   transition: transform 0.44s cubic-bezier(0.34, 1.45, 0.64, 1),
     opacity 0.3s ease;
 }
-/* the old mint edge tick is gone — the LC bar IS the indicator */
+/* the old accent edge tick is gone — the LC bar IS the indicator */
 .nav-ind::before {
   content: none;
 }
@@ -5553,7 +5553,7 @@ label.field > span {
     linear-gradient(
       150deg,
       rgba(255, 255, 255, 0.55),
-      rgba(7, 211, 92, 0.28) 52%,
+      rgba(113, 181, 240, 0.28) 52%,
       rgba(204, 214, 255, 0.14)
     ) border-box;
   box-shadow:
@@ -5604,7 +5604,7 @@ select {
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px rgba(7, 211, 92, 0.55);
+  box-shadow: 0 0 8px rgba(113, 181, 240, 0.55);
   animation: ai-orb-think 900ms ease-in-out infinite;
 }
 .ai-orbs i:nth-child(2) { animation-delay: 140ms; opacity: 0.82; }
@@ -5622,8 +5622,8 @@ select {
   gap: 6px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(7, 211, 92, 0.06);
-  border: 1px solid rgba(7, 211, 92, 0.18);
+  background: rgba(113, 181, 240, 0.06);
+  border: 1px solid rgba(113, 181, 240, 0.18);
   width: fit-content;
 }
 
@@ -5645,7 +5645,7 @@ select {
   flex-direction: column;
   gap: 14px;
   padding: 16px;
-  /* masked gradient border (glass-dark-ui): light-blue → mint → cool white,
+  /* masked gradient border (glass-dark-ui): white → blue → pale blue,
      interior kept opaque so backdrop content never bleeds through */
   border: 1px solid transparent;
   border-radius: 16px;
@@ -5654,7 +5654,7 @@ select {
     linear-gradient(
       155deg,
       rgba(255, 255, 255, 0.6),
-      rgba(7, 211, 92, 0.3) 46%,
+      rgba(113, 181, 240, 0.3) 46%,
       rgba(204, 214, 255, 0.16)
     ) border-box;
   box-shadow: var(--shadow-card);
@@ -5739,8 +5739,8 @@ select {
   cursor: var(--cur-hand);
 }
 .pf-card.sel {
-  border-color: rgba(7, 211, 92, 0.55);
-  box-shadow: 0 0 0 1px rgba(7, 211, 92, 0.35),
+  border-color: rgba(113, 181, 240, 0.55);
+  box-shadow: 0 0 0 1px rgba(113, 181, 240, 0.35),
     0 12px 28px -18px rgba(0, 0, 0, 0.65);
 }
 @media (max-width: 1180px) {

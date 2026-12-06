@@ -30,12 +30,12 @@ const LOADERS: { id: Loader; label: string }[] = [
   { id: "forge", label: "Forge" },
 ];
 
-// Profile-icon tint per loader — light blue / mint ramp (60-30-10 palette).
+// Profile-icon tint per loader — light-blue ramp (60-30-10 palette).
 const LOADER_TINT: Record<Loader, string> = {
   vanilla: "#d6e4ff",
   fabric: "#bcd4ff",
   quilt: "#a3c6ff",
-  forge: "#07d35c",
+  forge: "#71b5f0",
 };
 
 /**

@@ -45,7 +45,7 @@ const EMPTY_CFG: LauncherConfig = {
   name: "Isolate Client",
   logo: "",
   tagline: "",
-  accent: "#07d35c",
+  accent: "#71b5f0",
   splash: "",
   website: "",
   discord: "",
@@ -715,7 +715,7 @@ export default function Admin() {
               <span>Accent color</span>
               <input
                 type="color"
-                value={cfg.accent || "#07d35c"}
+                value={cfg.accent || "#71b5f0"}
                 onChange={(e) => setCfg({ ...cfg, accent: e.target.value })}
                 style={{ height: 38, padding: 4 }}
               />
