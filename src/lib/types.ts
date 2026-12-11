@@ -133,7 +133,14 @@ export type Page =
   | "logs"
   | "settings"
   | "admin"
-  | "discord";
+  | "discord"
+  // UI-spec nav (6+2 rail): CHAT is the native friends/messaging screen;
+  // LOOKS is the placeholder rail entry (themes were removed from the app).
+  | "chat"
+  | "looks"
+  // Accounts flow (titlebar dropdown only — never a rail entry, so no
+  // sidebar item is ever active on its screens).
+  | "accountmgr";
 
 // ---------- Modrinth ----------
 export interface ModrinthHit {

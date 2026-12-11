@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import { useApp } from "../stores/app";
 import pkg from "../../package.json";
 
@@ -50,7 +51,9 @@ export default function Splash() {
         </div>
 
         <div className="splash-foot">
-          <span className="tick" aria-hidden>✓</span>
+          <span className="tick" aria-hidden>
+            <Check size={14} strokeWidth={3} style={{ verticalAlign: -2 }} />
+          </span>
           Your profiles and settings stay unchanged.
         </div>
       </div>

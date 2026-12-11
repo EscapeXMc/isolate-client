@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Info,
   Search,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useApp } from "../stores/app";
@@ -268,7 +269,7 @@ export default function Settings() {
               aria-label="Clear search"
               onClick={() => setQ("")}
             >
-              ✕
+              <X size={12} aria-hidden />
             </button>
           )}
         </div>

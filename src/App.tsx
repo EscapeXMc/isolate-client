@@ -1,21 +1,25 @@
 import { useEffect } from "react";
+import { Ban, Check, X } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import HeaderBar from "./components/HeaderBar";
-import RightHub from "./components/RightHub";
 import ResizeHandles from "./components/ResizeHandles";
 import Home from "./components/Home";
 import Instances from "./components/Instances";
 import Mods from "./components/Mods";
 import ServerManager from "./components/ServerManager";
 import Accounts from "./components/Accounts";
+import AccountsFlow from "./components/AccountsFlow";
 import AiChat from "./components/AiChat";
 import Logs from "./components/Logs";
 import Settings from "./components/Settings";
 import Partnerships from "./components/Partnerships";
 import Admin from "./components/Admin";
 import DiscordChat from "./components/DiscordChat";
+import Chat from "./components/Chat";
+import { SoonPage } from "./components/PageShell";
 import UpdateModal from "./components/UpdateModal";
 import AnnouncementBanner from "./components/AnnouncementBanner";
+import ToastHost from "./components/Toast";
 import LaunchRocket from "./components/LaunchRocket";
 import Splash from "./components/Splash";
 import { useApp } from "./stores/app";
@@ -31,6 +35,23 @@ export default function App() {
   const boot = useApp((s) => s.boot);
   const config = useApp((s) => s.config);
   const ban = useApp((s) => s.ban);
+
+  // Esc closes the topmost dismissible dialog. Delegates to the backdrop's
+  // own click path, so each dialog keeps its guards (the update modal
+  // ignores Esc while busy or force-required).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const overlays = document.querySelectorAll<HTMLElement>(".overlay");
+      const top = overlays[overlays.length - 1];
+      if (top) {
+        e.preventDefault();
+        top.click();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Remote launcher config → accent color + window/document title.
   useEffect(() => {
@@ -213,7 +234,9 @@ export default function App() {
     return (
       <div className="ban-screen">
         <div className="ban-card">
-          <div className="ban-icon">⛔</div>
+          <div className="ban-icon">
+            <Ban size={44} strokeWidth={2} style={{ color: "var(--danger)" }} aria-hidden />
+          </div>
           <h1>{until ? "Access suspended" : "You are banned"}</h1>
           <p className="ban-reason">{ban.reason || "No reason provided."}</p>
           {until && (
@@ -272,13 +295,14 @@ export default function App() {
             {page === "admin" && <Admin />}
             {page === "discord" && <DiscordChat />}
             {page === "accounts" && <Accounts />}
+            {page === "accountmgr" && <AccountsFlow />}
             {page === "ai" && <AiChat />}
             {page === "logs" && <Logs />}
             {page === "settings" && <Settings />}
+            {page === "chat" && <Chat />}
+            {page === "looks" && <SoonPage title="Looks" />}
           </div>
         </div>
-        {/* right hub — home only, Xryloth ServerWidget analog */}
-        {page === "home" && <RightHub />}
       </div>
       <ResizeHandles />
 
@@ -311,7 +335,9 @@ export default function App() {
 
       {banner && (
         <div className={`banner ${banner.kind}`} onClick={clearBanner}>
-          <span style={{ marginTop: 1 }}>{banner.kind === "ok" ? "✓" : "✕"}</span>
+          <span style={{ display: "inline-flex" }}>
+            {banner.kind === "ok" ? <Check size={14} aria-hidden /> : <X size={14} aria-hidden />}
+          </span>
           <div className="txt">{banner.text}</div>
         </div>
       )}
@@ -322,6 +348,8 @@ export default function App() {
       )}
       {/* Play → rocket launch sequence while Minecraft spins up */}
       <LaunchRocket />
+      {/* spec TOAST — top-center, overlapping the titlebar, above everything */}
+      <ToastHost />
     </div>
   );
 }

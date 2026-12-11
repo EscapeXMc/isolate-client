@@ -1,5 +1,6 @@
 // Isolate AI — chat with tool-call feedback, streaming over Tauri events.
 import { useEffect, useRef, useState } from "react";
+import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
 import { api, onEvent } from "../lib/tauri";
 import { useApp } from "../stores/app";
 import type { AiContext, AiMessage, Instance, ManagedServer } from "../lib/types";
@@ -8,7 +9,9 @@ interface ChatLine {
   role: "user" | "assistant";
   content: string;
   /** Tool activity shown while the agent works. */
-  tools?: string[];
+  tools?: { state: "run" | "done"; text: string }[];
+  /** Assistant bubble carries an error, not a reply. */
+  error?: boolean;
   status?: string;
 }
 
@@ -65,7 +68,13 @@ export default function AiChat() {
           if (last && last.role === "assistant") {
             next[next.length - 1] = {
               ...last,
-              tools: [...(last.tools ?? []), p.status === "start" ? `⚙ ${p.tool}` : `✓ ${p.tool}${p.summary ? ` — ${p.summary}` : ""}`],
+              tools: [
+                ...(last.tools ?? []),
+                {
+                  state: p.status === "start" ? ("run" as const) : ("done" as const),
+                  text: `${p.tool}${p.summary ? ` — ${p.summary}` : ""}`,
+                },
+              ],
             };
           }
           return next;
@@ -102,12 +111,13 @@ export default function AiChat() {
     setStatus("Contacting Isolate AI…");
     try {
       const r = await api.aiChat(history, context);
-      if (r.error && r.error !== "no_api_key") {
+      const err = r.error;
+      if (err && err !== "no_api_key") {
         setMessages((m) => {
           const next = [...m];
           const last = next[next.length - 1];
           if (last?.role === "assistant" && !last.content) {
-            next[next.length - 1] = { ...last, content: `⚠️ ${r.error}` };
+            next[next.length - 1] = { ...last, content: err, error: true };
           }
           return next;
         });
@@ -209,6 +219,13 @@ export default function AiChat() {
                   border: `1px solid ${m.role === "user" ? "var(--border-strong)" : "var(--border)"}`,
                 }}
               >
+                {m.error && (
+                  <TriangleAlert
+                    size={13}
+                    aria-hidden
+                    style={{ verticalAlign: -2, marginRight: 5, color: "var(--danger)" }}
+                  />
+                )}
                 {m.content || (m.role === "assistant" && (m.tools?.length || m.status) ? "" : "…")}
                 {m.role === "assistant" && m.tools && m.tools.length > 0 && (
                   <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 3 }}>
@@ -216,9 +233,20 @@ export default function AiChat() {
                       <div
                         key={ti}
                         className="mono"
-                        style={{ fontSize: 11, color: t.startsWith("✓") ? "var(--ok)" : "var(--muted)" }}
+                        style={{
+                          fontSize: 11,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          color: t.state === "done" ? "var(--ok)" : "var(--muted)",
+                        }}
                       >
-                        {t}
+                        {t.state === "done" ? (
+                          <Check size={12} strokeWidth={3} aria-hidden />
+                        ) : (
+                          <LoaderCircle size={12} aria-hidden />
+                        )}
+                        <span>{t.text}</span>
                       </div>
                     ))}
                   </div>

@@ -10,6 +10,7 @@
 // is pushed.
 // ============================================================
 import { api } from "../lib/tauri";
+import { X } from "lucide-react";
 import { useApp } from "../stores/app";
 import type { UpdateInfo } from "../lib/types";
 
@@ -60,7 +61,7 @@ export default function AnnouncementBanner() {
         View update
       </button>
       <button className="ann-x" onClick={dismiss} aria-label="Dismiss announcement">
-        ✕
+        <X size={14} aria-hidden />
       </button>
     </div>
   );

@@ -536,6 +536,8 @@ export const api = {
     invoke<FbState>("fb_sign_in", { email, password }),
   fbSignUp: (email: string, password: string) =>
     invoke<FbState>("fb_sign_up", { email, password }),
+  fbResetPassword: (email: string) =>
+    invoke<void>("fb_reset_password", { email }),
   fbSignOut: () => invoke<FbState>("fb_sign_out"),
   fbIsAdmin: () => invoke<boolean>("fb_is_admin"),
   fbFetchPartners: () => invoke<unknown>("fb_fetch_partners"),

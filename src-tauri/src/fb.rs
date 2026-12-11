@@ -522,6 +522,31 @@ pub fn fb_sign_up(email: String, password: String) -> Result<FbState, String> {
     auth_endpoint("accounts:signUp", &email, &password, "Sign-up")
 }
 
+/// Send Firebase's password-reset email (`accounts:sendOobCode`).
+/// An unknown EMAIL_NOT_FOUND answers like success — we don't leak which
+/// addresses are registered.
+#[tauri::command]
+pub fn fb_reset_password(email: String) -> Result<(), String> {
+    let url = format!("{}/accounts:sendOobCode?key={}", IDP, API_KEY);
+    let body = json!({ "requestType": "PASSWORD_RESET", "email": email });
+    let (status, j) = rest_post(&url, &body)?;
+    if is_ok(status) {
+        return Ok(());
+    }
+    let msg = j
+        .get("error")
+        .and_then(|e| e.get("message"))
+        .and_then(|m| m.as_str())
+        .unwrap_or("");
+    if msg.contains("EMAIL_NOT_FOUND") {
+        return Ok(());
+    }
+    if msg.contains("INVALID_EMAIL") {
+        return Err("Enter a valid email address.".into());
+    }
+    Err("Couldn't send the reset email — try again.".into())
+}
+
 #[tauri::command]
 pub fn fb_sign_out() -> FbState {
     let _ = fs::remove_file(session_path());

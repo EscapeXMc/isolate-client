@@ -29,9 +29,29 @@ let mirror: { hasSession: boolean; email: string | null } = {
   email: null,
 };
 
+// The mirror is synchronous (render paths read it directly), so it isn't
+// reactive on its own. Anything that must flip the moment the user signs
+// in or out — e.g. the titlebar pill — subscribes here instead of polling.
+const authListeners = new Set<() => void>();
+
+/** Subscribe to sign-in/sign-out changes. Returns the unsubscribe fn. */
+export function onAuthChange(cb: () => void): () => void {
+  authListeners.add(cb);
+  return () => {
+    authListeners.delete(cb);
+  };
+}
+
+function emitAuthChange(): void {
+  for (const cb of authListeners) cb();
+}
+
 /** Copy a Rust FbState into the sync mirror and hand it back for chaining. */
 function apply(s: FbState): FbState {
+  const changed =
+    mirror.hasSession !== s.hasSession || mirror.email !== s.email;
   mirror = { hasSession: s.hasSession, email: s.email };
+  if (changed) emitAuthChange();
   return s;
 }
 
@@ -91,13 +111,24 @@ export async function fbSignIn(email: string, password: string): Promise<void> {
   apply(await api.fbSignIn(email, password));
 }
 
+/**
+ * Send Firebase's password-reset email. Resolves for unknown addresses too
+ * (Rust answers those like success so we never leak which emails exist).
+ */
+export async function fbResetPassword(email: string): Promise<void> {
+  await api.fbResetPassword(email.trim());
+}
+
 export async function fbSignOut(): Promise<void> {
   try {
     apply(await api.fbSignOut());
   } catch {
     // Backend unreachable — still drop the session locally so the UI is
     // consistent; a later boot re-reads whatever Rust has on disk.
-    mirror = { hasSession: false, email: null };
+    if (mirror.hasSession || mirror.email) {
+      mirror = { hasSession: false, email: null };
+      emitAuthChange();
+    }
   }
 }
 

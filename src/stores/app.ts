@@ -60,6 +60,10 @@ interface AppStore {
   msError: string | null;
 
   setPage: (p: Page) => void;
+  // UI-spec global selection — the profile picked on the Profiles page
+  // drives the Play page's version chip / Launch button (spec §5).
+  selectedInstance: string | null;
+  setSelectedInstance: (n: string | null) => void;
   boot: () => Promise<void>;
   refreshInstances: () => Promise<void>;
   refreshSettings: () => Promise<void>;
@@ -104,6 +108,7 @@ function stopMsTimer() {
 
 export const useApp = create<AppStore>((set, get) => ({
   page: "home",
+  selectedInstance: null,
   booted: false,
   info: null,
   settings: emptySettings,
@@ -169,6 +174,7 @@ export const useApp = create<AppStore>((set, get) => ({
   msError: null,
 
   setPage: (page) => set({ page }),
+  setSelectedInstance: (selectedInstance) => set({ selectedInstance }),
 
   boot: async () => {
     // Splash must never hang: if any invoke stalls (dead backend, locked
@@ -388,3 +394,10 @@ export const useApp = create<AppStore>((set, get) => ({
     }, 2000);
   },
 }));
+
+// Dev-only escape hatch: lets the browser console drive store state
+// (e.g. window.__app.setState({ launching: "1.21.11" }) to preview the
+// launch overlay). Tree-shaken out of production builds. (v2)
+if (import.meta.env.DEV) {
+  (window as unknown as { __app: typeof useApp }).__app = useApp;
+}

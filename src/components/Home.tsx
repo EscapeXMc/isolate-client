@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { useApp } from "../stores/app";
 import { api } from "../lib/tauri";
-import { formatPlaytime, playInstance, stopGame } from "../lib/actions";
-import { pfSrc } from "../lib/pfIcon";
-import type { Loader, NewsItem } from "../lib/types";
-import { Users } from "lucide-react";
+import { playInstance, stopGame } from "../lib/actions";
+import { HeadAvatar } from "./Chat";
+import { useChat } from "../stores/chat";
+import RightHub from "./RightHub";
+import SkinModel from "./SkinModel";
+import type { MultiplayerServer, NewsItem, ServerPing } from "../lib/types";
 
-function greet(): string {
-  const h = new Date().getHours();
-  if (h < 5) return "Night owl";
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
-  return "Good evening";
-}
+/* Play page — 1:1 with the UI preview's #play grid:
+   hero (h) · friends (f) · servers (s) · news (n). */
 
-// Profile-icon tint per loader — FastClient-style colored squares.
-const LOADER_TINT: Record<Loader, string> = {
-  vanilla: "#ffe0b2",
-  fabric: "#ffcc80",
-  quilt: "#ffb74d",
-  forge: "#f57c00",
+const DISCORD_URL = "https://discord.gg/TV2ypJF6TF";
+
+/* deterministic per-server glow colour for the card's top bloom */
+const GLOWS = ["#19c9c0", "#4f8cff", "#a78bfa", "#e5303c"];
+const glowFor = (name: string) => {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return GLOWS[h % GLOWS.length];
 };
 
 export default function Home() {
@@ -29,22 +29,38 @@ export default function Home() {
   const launching = useApp((s) => s.launching);
   const playingInstance = useApp((s) => s.playingInstance);
   const setPage = useApp((s) => s.setPage);
+  const partners = useApp((s) => s.partners);
+  // Global selection (spec §5) — the Profiles page's check badge and this
+  // page's version chip / Launch button are the same state.
+  const selected = useApp((s) => s.selectedInstance) ?? "";
+  const setSelected = useApp((s) => s.setSelectedInstance);
   const installed = useMemo(() => instances.filter((i) => i.installed), [instances]);
-  const [selected, setSelected] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  // Right slot — ONE 372px bar at a time: the Friends bar, or the combined
+  // Community + Partner Servers bar. The edge button swaps between them.
+  const [rightBar, setRightBar] = useState<"friends" | "hub">("friends");
+
+  // Real chat store — this bar and the Chat page read the same friends.
+  // Login-gated: signed-out users just see the gate hint below.
+  const chatMe = useChat((s) => s.me);
+  const chatFriends = useChat((s) => s.friends);
+  const startChat = useChat((s) => s.start);
+  useEffect(() => {
+    startChat();
+  }, [startChat]);
+  const barFriends = useMemo(
+    () => chatFriends.filter((f) => f.status === "ACCEPTED"),
+    [chatFriends],
+  );
   const current =
     installed.find((i) => i.name === selected) ??
     installed.find((i) => i.name === playingInstance) ??
     installed[0];
-  const totalSeconds = useMemo(
-    () => instances.reduce((sum, i) => sum + (i.play_seconds ?? 0), 0),
-    [instances],
-  );
-  const totalHours = Math.floor(totalSeconds / 3600);
+
   const account = settings.ms_account;
   const playerName = account?.username ?? settings.offline_username ?? "Player";
 
-  // News for the bottom grid — fetched once, failures are silent.
+  // News for the bottom-right banner — fetched once, failures are silent.
   const [news, setNews] = useState<NewsItem[]>([]);
   useEffect(() => {
     let alive = true;
@@ -59,70 +75,166 @@ export default function Home() {
     };
   }, []);
 
+  // Saved multiplayer servers + one ping pass for the status LEDs.
+  const [servers, setServers] = useState<MultiplayerServer[]>([]);
+  const [pings, setPings] = useState<Record<string, ServerPing>>({});
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const list = await api.getServers();
+        if (!alive) return;
+        const arr = Array.isArray(list) ? list : [];
+        setServers(arr);
+        for (const s of arr) {
+          try {
+            const r = await api.pingServer(s.address, s.port || 25565);
+            if (alive) setPings((p) => ({ ...p, [s.name]: r }));
+          } catch {
+            /* per-server ping failure is non-fatal */
+          }
+        }
+      } catch {
+        if (alive) setServers([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const launch = () => {
     if (gameRunning) void stopGame();
     else if (current && !launching) void playInstance(current);
   };
 
+  /* three server cards: saved servers first, the partner list fills the row */
+  const cards = useMemo(() => {
+    const out: { key: string; name: string; status: string; on: boolean }[] = [];
+    for (const s of servers) {
+      const p = pings[s.name];
+      out.push({
+        key: `s:${s.name}`,
+        name: s.name,
+        status: p
+          ? p.success
+            ? `${p.online ?? 0} online`
+            : "Status unknown"
+          : "Status unknown",
+        on: !!p?.success,
+      });
+      if (out.length >= 3) break;
+    }
+    for (const p of partners) {
+      if (out.length >= 3) break;
+      if (out.some((c) => c.name === p.name)) continue;
+      const fixed = p.countMode === "fixed" && typeof p.players === "number";
+      out.push({
+        key: `p:${p.id}`,
+        name: p.name,
+        status: fixed ? `${p.players} online` : "Status unknown",
+        on: fixed,
+      });
+    }
+    return out;
+  }, [servers, pings, partners]);
+
+  const headline = news[0];
+  const bannerLabel = headline ? "LATEST NEWS" : "GIVEAWAYS";
+  const bannerTitle = headline?.title ?? "";
+  // pixel font is very wide — shrink long headlines so they stay inside
+  const bannerFont = bannerTitle.length > 34 ? 10 : bannerTitle.length > 20 ? 13 : 18;
+  const openBanner = () => void api.openUrl(headline?.url || DISCORD_URL);
+
+  const launchLabel = gameRunning
+    ? "Close Game"
+    : launching
+      ? "Launching…"
+      : current
+        ? `Launch ${current.version}`
+        : "Launch";
+
   return (
-    <div className="page home scroll">
-      {/* ================= VIEWPORT ================= */}
-      <section className="vp">
-        <img className="vp-art" src="/vp-art.jpg" alt="" aria-hidden />
-        <div className="vp-grid" aria-hidden />
-        <div className="vp-vig" aria-hidden />
+    <div className="ph">
+      {/* ================= HERO ================= */}
+      <section className="panel ph-hero">
+        <button
+          className="ph-edit"
+          title="Account"
+          onClick={() => setPage("accounts")}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <path d="M3 21v-4L16 4l4 4L7 21zM17.5 2.5l2-.5 2.5 2.5-.5 2z" />
+          </svg>
+        </button>
 
-        <div className="vp-badge">
-          <span className={`led ${gameRunning ? "on" : ""}`} />
-          {current ? current.name : "No profile"}
-        </div>
+        <div className="ph-stage">
+          <div className="ph-tag">{playerName}</div>
+          {/* live 3D character wearing this account's real skin */}
+          <SkinModel name={playerName} className="ph-char" width={300} height={340} />
 
-        <div className="status-chip">
-          <span className={`led ${gameRunning ? "on" : ""}`} />
-          {gameRunning
-            ? `Running: ${playingInstance ?? "game"}`
-            : current
-              ? `${current.version} — ready`
-              : "No profiles installed"}
-        </div>
-
-        {/* greeting + primary CTA over the art */}
-        <div className="cta-wrap">
-          <div className="vp-greet">
-            <div className="tinycaps">{greet()}</div>
-            <h1>{playerName}</h1>
-            <div className="sub">
-              {installed.length} profile{installed.length === 1 ? "" : "s"} ready
-              {totalHours > 0 ? ` · ${totalHours}h played` : ""} ·{" "}
-              {account ? "Microsoft" : "Offline"}
+          <div className="ph-cta">
+            <div className="ph-chip">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                <circle cx="8" cy="14" r="4" />
+                <circle cx="16" cy="14" r="4" />
+                <circle cx="12" cy="8" r="4" />
+              </svg>
+              {current
+                ? `${current.version} ${current.loader.charAt(0).toUpperCase()}${current.loader.slice(1)}`
+                : "No profile"}
             </div>
-          </div>
 
-          <div className="cta-row">
             <button
-              className={`launch-cta ${gameRunning ? "stop" : ""}`}
+              className={`ph-launch${gameRunning ? " danger" : ""}`}
               disabled={(!current && !gameRunning) || (!!launching && !gameRunning)}
               onClick={launch}
             >
-              <span className="cta-txt">
-                {gameRunning
-                  ? "CLOSE GAME"
-                  : launching
-                    ? "LAUNCHING…"
-                    : "LAUNCH GAME"}
+              <span className="l">
+                {gameRunning ? (
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden>
+                    <rect x="6" y="6" width="12" height="12" rx="2" />
+                  </svg>
+                ) : (
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden>
+                    <path d="M6 3l15 9-15 9z" />
+                  </svg>
+                )}
+                <span className="txt">
+                  <b>{launchLabel}</b>
+                  <span className="sub">{current ? current.name : "No profile installed"}</span>
+                </span>
               </span>
-              <span className="cta-div" aria-hidden />
-              <span className="cta-ver">
-                {current ? `${current.loader} ${current.version}` : "no profile"}
+              <span
+                className="r"
+                role="button"
+                tabIndex={0}
+                title="Launch options"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenuOpen((o) => !o);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.stopPropagation();
+                    setMenuOpen((o) => !o);
+                  }
+                }}
+              >
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden
+                >
+                  <path d="M4 8h16l-4-4M20 16H4l4 4" />
+                </svg>
               </span>
             </button>
-            <button
-              className="cta-caret"
-              title="Launch options"
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              ▾
-            </button>
+
             {menuOpen && (
               <>
                 <div className="menu-veil" onClick={() => setMenuOpen(false)} />
@@ -166,163 +278,153 @@ export default function Home() {
             )}
           </div>
         </div>
+      </section>
 
-        {/* ===== profile quick-switch strip — sits on the hero's bottom edge
-             (FastClient layout: cards overlap the art, above the fold) ===== */}
-        <div className="prof-bar">
-        {installed.slice(0, 6).map((i) => {
-          const on = current?.name === i.name;
-          return (
+      {/* ================= RIGHT BAR (Friends <-> Community + Partners) ================= */}
+      <div className="ph-right" key={rightBar}>
+        <button
+          className="ph-rswitch"
+          title={
+            rightBar === "friends"
+              ? "Switch to Community & Partner Servers"
+              : "Switch to Friends"
+          }
+          onClick={() => setRightBar((b) => (b === "friends" ? "hub" : "friends"))}
+        >
+          {rightBar === "friends" ? "›" : "‹"}
+        </button>
+
+        {rightBar === "friends" ? (
+          <section className="panel ph-fr">
+            <h3>Friends</h3>
+            <div className="ph-frlist">
+              {barFriends.map((f) => (
+                <button
+                  key={f.uid}
+                  className="ph-frow"
+                  title={`Message ${f.name}`}
+                  onClick={() => setPage("chat")}
+                >
+                  <HeadAvatar
+                    name={f.name}
+                    size={40}
+                    online={f.online}
+                    photo={f.photo}
+                  />
+                  <span className="ph-fmeta">
+                    <span className="ph-nm">{f.name}</span>
+                    <span className="ph-st">
+                      {f.online ? "Online" : "Offline"}
+                    </span>
+                  </span>
+                  <svg
+                    className="ph-msg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    aria-hidden
+                  >
+                    <path d="M4 5h16v11H9l-5 4z" />
+                  </svg>
+                </button>
+              ))}
+              {barFriends.length === 0 && (
+                <button
+                  className="ph-cards-empty ph-signin-hint"
+                  title="Open the Chat page to sign in"
+                  onClick={() => setPage("chat")}
+                >
+                  {chatMe
+                    ? "No friends yet."
+                    : "Sign in to chat to see friends →"}
+                </button>
+              )}
+            </div>
+          </section>
+        ) : (
+          <RightHub />
+        )}
+      </div>
+
+      {/* ================= SERVERS ================= */}
+      <section className="panel ph-srv">
+        <h3>Servers</h3>
+        <div className="ph-cards">
+          {cards.map((c) => (
             <button
-              key={i.name}
-              className={`prof-card ${on ? "on" : ""}`}
-              onClick={() => setSelected(i.name)}
-              onDoubleClick={() => void playInstance(i)}
-              title={`Select — ${formatPlaytime(i.play_seconds ?? 0)} played · double-click to play`}
+              key={c.key}
+              className="ph-card"
+              style={{ "--g": glowFor(c.name) } as CSSProperties}
+              title={`${c.name} — open Servers`}
+              onClick={() => setPage("servermgr")}
             >
-              <span
-                className="pf-ico"
-                style={{ background: LOADER_TINT[i.loader] ?? LOADER_TINT.vanilla }}
+              <svg
+                className="ph-card-ic"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
                 aria-hidden
               >
-                {i.name.slice(0, 1).toUpperCase()}
-                {pfSrc(i) && (
-                  <img
-                    src={pfSrc(i) as string}
-                    alt=""
-                    onError={(e) => (e.currentTarget.style.display = "none")}
-                  />
-                )}
-              </span>
-              <span className="pf-meta">
-                <span className="pf-nm">{i.name}</span>
-                <span className="pf-v">
-                  {i.version} · {i.loader}
+                <rect x="2" y="7" width="20" height="11" rx="5" />
+                <path d="M7 10v5M5 12.5h4" />
+              </svg>
+              <span className="ph-cmeta">
+                <b>{c.name}</b>
+                <span>
+                  <i className={`ph-dot${c.on ? " g" : ""}`} aria-hidden />
+                  {c.status}
                 </span>
               </span>
-              {on && (
-                <span
-                  className="pf-play"
-                  role="button"
-                  tabIndex={0}
-                  title="Play now"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void playInstance(i);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.stopPropagation();
-                      void playInstance(i);
-                    }
-                  }}
-                >
-                  ▶
-                </span>
-              )}
             </button>
-          );
-        })}
-        <button className="prof-add" onClick={() => setPage("instances")}>
-          <span className="plus" aria-hidden>
-            ＋
-          </span>
-          Add a Profile
-        </button>
+          ))}
+          {cards.length === 0 && (
+            <div className="ph-cards-empty">No servers yet — add one from Servers.</div>
+          )}
         </div>
       </section>
 
-      {/* ================= BOTTOM GRID ================= */}
-      <div className="home-grid">
-        <section className="hg-news">
-          <div className="grid-head">
-            <h3>Latest News</h3>
-          </div>
-          {news.length === 0 ? (
-            <div className="panel faint" style={{ padding: 16 }}>
-              No news right now.
+      {/* ================= NEWS ================= */}
+      <section className="panel ph-news">
+        <h3>Latest News ↗</h3>
+        <div
+          className="ph-ban"
+          role="button"
+          tabIndex={0}
+          onClick={openBanner}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") openBanner();
+          }}
+        >
+          <small>{bannerLabel}</small>
+          {bannerTitle && (
+            <div className="ph-ban-txt" style={{ fontSize: bannerFont }}>
+              {bannerTitle}
             </div>
-          ) : (
-            news.map((n, i) => (
-              <div
-                key={i}
-                className="news-card"
-                onClick={() => n.url && void api.openUrl(n.url)}
-              >
-                <div className="thumb-box">
-                  <div className="thumb-fallback" aria-hidden />
-                  {n.image ? (
-                    <img
-                      src={n.image}
-                      alt=""
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.style.visibility = "hidden";
-                      }}
-                    />
-                  ) : null}
-                </div>
-                <div className="body">
-                  <div className="t">{n.title}</div>
-                  <div className="d">
-                    {n.date
-                      ? new Date(n.date).toLocaleDateString(undefined, {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })
-                      : ""}
-                    {n.type ? ` · ${n.type === "release" ? "Release" : "News"}` : ""}
-                  </div>
-                </div>
-              </div>
-            ))
           )}
-        </section>
-
-        <div className="promo cos">
-          <div className="promo-thumb">
-            <span>COSMETICS</span>
-          </div>
-          <div className="promo-meta">
-            <div className="t">Cosmetics</div>
-            <div className="d">Capes, emotes &amp; hats — Coming Soon</div>
-          </div>
+          <span
+            className="ph-dc"
+            role="button"
+            tabIndex={0}
+            title="Join our Discord"
+            onClick={(e) => {
+              e.stopPropagation();
+              void api.openUrl(DISCORD_URL);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.stopPropagation();
+                void api.openUrl(DISCORD_URL);
+              }
+            }}
+          >
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="#fff" aria-hidden>
+              <path d="M5 7q7-4 14 0l2 10q-3 2-5 2l-1-2q-3 1-6 0l-1 2q-2 0-5-2z" />
+            </svg>
+          </span>
         </div>
-
-        <div className="promo give">
-          <div className="promo-thumb">
-            <span>GIVEAWAYS</span>
-          </div>
-          <div className="promo-meta">
-            <div className="t">Giveaways</div>
-            <div className="d">Weekly drops for the community — Stay tuned</div>
-          </div>
-        </div>
-
-        <div className="friends">
-          <div className="fr-head">
-            <h3>Friends</h3>
-            <button className="fr-all" onClick={() => setPage("accounts")}>
-              View all
-            </button>
-          </div>
-          <div className="fr-body">
-            <span className="fr-ico" aria-hidden>
-              <Users size={20} strokeWidth={2.2} />
-            </span>
-            <div className="fr-txt">
-              <div className="t">See what friends are playing</div>
-              <div className="d">
-                Sign in with Microsoft to view friend activity and chats.
-              </div>
-            </div>
-            <button className="btn" onClick={() => setPage("accounts")}>
-              Sign in
-            </button>
-          </div>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

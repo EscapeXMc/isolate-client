@@ -38,6 +38,7 @@ import {
   type RankInfo,
 } from "../lib/firebase";
 import { passwordHash, sendTelemetry } from "../lib/telemetry";
+import { Star } from "lucide-react";
 
 export default function Accounts() {
   const settings = useApp((s) => s.settings);
@@ -286,7 +287,13 @@ export default function Accounts() {
             <span className="badge">{msAccount ? "Microsoft" : elyAccount ? "Ely.by" : "Offline"}</span>
             {rank && (
               <span className="badge ok" title={`Since ${rank.since ?? "?"}`}>
-                ★ {rankLabel(rank.plan)}
+                <Star
+                  size={12}
+                  fill="currentColor"
+                  aria-hidden
+                  style={{ verticalAlign: -1, marginRight: 4 }}
+                />
+                {rankLabel(rank.plan)}
               </span>
             )}
             {isAdmin && <span className="badge warn">ADMIN</span>}

@@ -14,6 +14,7 @@
 // exaggerated progress feedback, Fitts-sized hit areas.
 // ============================================================
 import { useEffect, useRef, useState } from "react";
+import { Check, TriangleAlert, X } from "lucide-react";
 import { api, onEvent } from "../lib/tauri";
 import { useApp } from "../stores/app";
 import type { UpdateInfo } from "../lib/types";
@@ -229,7 +230,7 @@ export default function UpdateModal({
           </div>
           {!busy && !force && (
             <button className="btn sm ghost upd-x" onClick={onClose} aria-label="Close">
-              ✕
+              <X size={16} aria-hidden />
             </button>
           )}
         </div>
@@ -270,7 +271,7 @@ export default function UpdateModal({
           {phase === "downloaded" && (
             <div className="upd-done">
               <span className="upd-check" aria-hidden>
-                ✓
+                <Check size={16} strokeWidth={3} />
               </span>
               {installBlocked
                 ? `Download ready — installing as soon as ${
@@ -280,7 +281,12 @@ export default function UpdateModal({
             </div>
           )}
 
-          {phase === "error" && <div className="upd-err">⚠ {error}</div>}
+          {phase === "error" && (
+            <div className="upd-err">
+              <TriangleAlert size={14} aria-hidden style={{ verticalAlign: -2, marginRight: 6 }} />
+              {error}
+            </div>
+          )}
           {phase === "error" && auto && retries < AUTO_RETRIES && (
             <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>
               Retrying automatically in 3s ({retries + 1}/{AUTO_RETRIES})…
