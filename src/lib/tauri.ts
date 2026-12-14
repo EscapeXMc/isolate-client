@@ -438,6 +438,9 @@ export const api = {
   installUpdate: (path: string) => invoke<Json>("install_update", { path }),
   // Auto-check on boot (anti-loop filtered) + guard bookkeeping.
   startupUpdateCheck: () => invoke<UpdateInfo | Json>("startup_update_check"),
+  // One-shot: reports the version we just successfully installed (empty
+  // string otherwise) so the What's New overlay plays exactly once.
+  consumeWhatsNew: () => invoke<{ version?: string }>("consume_just_updated"),
   // Live release state (GitHub ⊕ Firebase RTDB) + real-time listener.
   checkReleaseLive: () => invoke<UpdateInfo | Json>("check_release_live"),
   startReleaseListener: () => invoke<Json>("start_release_listener"),

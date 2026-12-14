@@ -10187,3 +10187,264 @@ select {
     height: 270px;
   }
 }
+
+/* ============================================================
+   Post-update "What's new" celebration overlay (WhatsNew.tsx).
+   2-D motion graphics only: scrim fade, spring-in card, squash badge,
+   light sweep over the version, word-by-word headline rise, staggered
+   list items, CTA pop. Nothing here is 3-D or GPU-heavy.
+   ============================================================ */
+.wn {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.wn-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 10, 0.74);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: wn-fade 0.4s ease both;
+}
+.wn-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: 88vh;
+  overflow: auto;
+  padding: 30px 34px 28px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #161b26 0%, #101319 100%);
+  border: 1px solid rgba(120, 160, 255, 0.28);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  text-align: center;
+  animation: wn-pop 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes wn-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes wn-pop {
+  0% { opacity: 0; transform: translateY(26px) scale(0.86); }
+  62% { opacity: 1; transform: translateY(-6px) scale(1.03); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* --- floating motes (flat decorative squares) --- */
+.wn-mote {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #5b8cff;
+  opacity: 0;
+  animation: wn-mote 3.6s ease-in-out infinite;
+}
+.wn-mote.m1 { left: 8%;  top: 14%; animation-delay: 0.5s; }
+.wn-mote.m2 { right: 10%; top: 22%; background: #35d0a5; animation-delay: 1.3s; width: 6px; height: 6px; }
+.wn-mote.m3 { left: 14%; bottom: 16%; background: #ffd166; animation-delay: 2.1s; width: 7px; height: 7px; }
+.wn-mote.m4 { right: 12%; bottom: 24%; animation-delay: 2.9s; width: 5px; height: 5px; }
+@keyframes wn-mote {
+  0%, 100% { opacity: 0; transform: translateY(8px) rotate(0deg); }
+  30%, 60% { opacity: 0.85; transform: translateY(-10px) rotate(90deg); }
+}
+
+/* --- success badge: squash & stretch with a drawn tick --- */
+.wn-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px 7px 12px;
+  border-radius: 999px;
+  background: rgba(53, 208, 165, 0.12);
+  border: 1px solid rgba(53, 208, 165, 0.45);
+  color: #7ef2cd;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  animation: wn-badge 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+}
+@keyframes wn-badge {
+  0% { opacity: 0; transform: scale(0.4); }
+  55% { opacity: 1; transform: scale(1.12); }
+  75% { transform: scale(0.96); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.wn-tick {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #7ef2cd;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wn-tick path {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  animation: wn-draw 0.45s ease 0.75s forwards;
+}
+@keyframes wn-draw { to { stroke-dashoffset: 0; } }
+
+/* --- version number under a light sweep --- */
+.wn-ver {
+  position: relative;
+  display: inline-block;
+  margin-top: 16px;
+  overflow: hidden;
+  padding: 2px 8px;
+}
+.wn-ver-num {
+  display: inline-block;
+  font-size: 54px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 0%, #a9c3ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: wn-wipe 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+}
+@keyframes wn-wipe {
+  from { opacity: 0; transform: translateY(105%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.wn-shine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-18deg);
+  animation: wn-shine 0.9s ease 0.9s both;
+}
+@keyframes wn-shine {
+  from { left: -60%; }
+  to { left: 130%; }
+}
+
+/* --- headline: words rise one after another --- */
+.wn-head {
+  margin: 10px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #eef2f8;
+}
+.wn-w {
+  display: inline-block;
+  margin: 0 0.17em; /* JSX collapses the spaces between the word spans */
+  opacity: 0;
+  transform: translateY(14px);
+  animation: wn-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(0.55s + var(--i) * 0.06s);
+}
+@keyframes wn-rise {
+  to { opacity: 1; transform: translateY(0); }
+}
+.wn-rule {
+  height: 1px;
+  margin: 18px 0 16px;
+  background: linear-gradient(90deg, transparent, rgba(150, 175, 225, 0.35), transparent);
+  transform: scaleX(0);
+  animation: wn-rule 0.6s ease 0.9s forwards;
+}
+@keyframes wn-rule { to { transform: scaleX(1); } }
+
+/* --- the two lists, items staggering in --- */
+.wn-sec { text-align: left; }
+.wn-sec + .wn-sec { margin-top: 14px; }
+.wn-sec h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #93a4c4;
+  opacity: 0;
+  animation: wn-rise 0.45s ease forwards;
+}
+.wn-sec:nth-of-type(1) h3 { animation-delay: 1.05s; }
+.wn-sec:nth-of-type(2) h3 { animation-delay: 1.35s; }
+.wn-bullet {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: none;
+}
+.wn-bullet.new { background: #35d0a5; box-shadow: 0 0 10px rgba(53, 208, 165, 0.7); }
+.wn-bullet.fix { background: #5b8cff; box-shadow: 0 0 10px rgba(91, 140, 255, 0.7); }
+.wn-sec ul { margin: 0; padding: 0; list-style: none; }
+.wn-sec li {
+  position: relative;
+  padding: 5px 0 5px 22px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: #cbd5e6;
+  opacity: 0;
+  transform: translateX(-10px);
+  animation: wn-slide 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.wn-sec:nth-of-type(1) li { animation-delay: calc(1.15s + var(--i) * 0.09s); }
+.wn-sec:nth-of-type(2) li { animation-delay: calc(1.45s + var(--i) * 0.09s); }
+.wn-sec li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: #6f7fa6;
+}
+.wn-sec:nth-of-type(1) li::before { background: #35d0a5; }
+.wn-sec:nth-of-type(2) li::before { background: #5b8cff; }
+@keyframes wn-slide {
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* --- CTA pops last --- */
+.wn-go {
+  margin-top: 24px;
+  padding: 13px 46px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #6f9bff, #4a74e8);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(74, 116, 232, 0.42);
+  opacity: 0;
+  animation: wn-cta 0.55s cubic-bezier(0.16, 1, 0.3, 1) 1.75s forwards;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.wn-go:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(74, 116, 232, 0.55); }
+.wn-go:active { transform: translateY(1px) scale(0.98); }
+.wn-go:focus-visible { outline: 2px solid #a9c3ff; outline-offset: 3px; }
+@keyframes wn-cta {
+  0% { opacity: 0; transform: translateY(16px) scale(0.9); }
+  65% { opacity: 1; transform: translateY(-3px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Reduced motion: same content, no movement. */
+@media (prefers-reduced-motion: reduce) {
+  .wn-scrim, .wn-card, .wn-badge, .wn-tick path, .wn-ver-num,
+  .wn-w, .wn-rule, .wn-sec h3, .wn-sec li, .wn-go, .wn-mote {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .wn-shine { display: none; }
+}

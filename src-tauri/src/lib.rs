@@ -9924,6 +9924,41 @@ fn dismiss_update(version: String) -> Value {
     json!({ "success": true })
 }
 
+/// One-shot report for the "what's new" overlay.
+///
+/// `attempted_version` is written by mark_update_attempt right before an
+/// install starts. On the first boot after a *successful* install we are
+/// running that build (or newer) — report it exactly once and forget it, so
+/// the celebration screen plays once per update instead of every launch.
+/// Still running the old build (install failed / user cancelled) returns an
+/// empty version and leaves the guard untouched, because nothing happened.
+#[tauri::command]
+fn consume_just_updated() -> Value {
+    let st = update_state();
+    let attempted = st
+        .get("attempted_version")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    if attempted.is_empty() {
+        return json!({ "version": "" });
+    }
+    if APP_VERSION == attempted {
+        // Landed exactly on the build we installed — celebrate once.
+        save_update_state_patch(&json!({
+            "attempted_version": "",
+            "just_updated_version": "",
+        }));
+        return json!({ "version": attempted });
+    }
+    if version_gt(APP_VERSION, &attempted) {
+        // We are PAST the attempted build (stale record from an older
+        // release, or a second hop) — forget it without celebrating.
+        save_update_state_patch(&json!({ "attempted_version": "" }));
+    }
+    json!({ "version": "" })
+}
+
 // ---------------- Firebase live releases (RTDB) ----------------
 // Public-read RTDB nodes pushed by `scripts/push-release.mjs` (or the
 // release-notify workflow). The client only ever READS these:
@@ -10391,7 +10426,61 @@ fn install_update_windows(handle: &tauri::AppHandle, path: &Path) -> Value {
     let mut cmd = std::process::Command::new(path);
     cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW (not DETACHED_PROCESS: no visible console)
     match cmd.spawn() {
-        Ok(_) => {
+        Ok(child) => {
+            // The NSIS installer has to replace our own exe, so we must exit
+            // before it can write — which means WE can't relaunch afterwards.
+            // Unlike Linux (AppImage: copy → spawn → exit) nothing in the
+            // installer template starts the new build, so Windows users were
+            // left with a finished update and a dead shortcut. Hand the
+            // relaunch to a hidden helper that outlives us: it waits for the
+            // installer process to finish, then starts the freshly installed
+            // exe. Best-effort — if powershell is unavailable the behaviour
+            // is exactly what it was before (manual start).
+            let installer_pid = child.id();
+            if let Ok(exe) = std::env::current_exe() {
+                // Single quotes are PowerShell's escape character.
+                let exe_ps = exe.to_string_lossy().replace('\'', "''");
+                // One-line script (safe for -Command): wait for the
+                // installer PID to exit, give NSIS a beat to finish its
+                // own teardown, then start the installed exe — retrying
+                // while Windows still has the file locked for writing.
+                // The 90s deadline keeps a hung installer from pinning a
+                // helper process forever.
+                let script = format!(
+                    "$exe = '{exe}'; \
+                     $deadline = (Get-Date).AddSeconds(90); \
+                     while ((Get-Date) -lt $deadline -and (Get-Process -Id {pid} -ErrorAction SilentlyContinue)) {{ Start-Sleep -Milliseconds 400 }}; \
+                     Start-Sleep -Milliseconds 1500; \
+                     $deadline = (Get-Date).AddSeconds(60); \
+                     while ((Get-Date) -lt $deadline) {{ \
+                       try {{ if (Test-Path -LiteralPath $exe) {{ Start-Process -FilePath $exe -ErrorAction Stop; break }} }} catch {{}}; \
+                       Start-Sleep -Milliseconds 900 \
+                     }}",
+                    pid = installer_pid,
+                    exe = exe_ps,
+                );
+                let mut helper = std::process::Command::new("powershell");
+                helper
+                    .args([
+                        "-NoProfile",
+                        "-NonInteractive",
+                        "-WindowStyle",
+                        "Hidden",
+                        "-Command",
+                        &script,
+                    ])
+                    .creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+                match helper.spawn() {
+                    Ok(_) => emit_update_log(
+                        handle,
+                        "Installer started — Isolate Client will reopen by itself when it finishes.",
+                    ),
+                    Err(e) => emit_update_log(
+                        handle,
+                        &format!("Installer started (auto-relaunch unavailable: {e})."),
+                    ),
+                }
+            }
             emit_update_log(handle, "Installer started. Closing Isolate Client...");
             emit(handle, "update-stage", json!({ "stage": "restarting" }));
             std::thread::sleep(Duration::from_millis(900));
@@ -13574,6 +13663,7 @@ pub fn run() {
             install_update,
             startup_update_check,
             check_release_live,
+            consume_just_updated,
             start_release_listener,
             mark_update_attempt,
             dismiss_update,

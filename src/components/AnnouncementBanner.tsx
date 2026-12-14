@@ -40,12 +40,16 @@ export default function AnnouncementBanner() {
   };
 
   // CTA: pull fresh release state and open the update modal if one exists.
+  // If nothing is left to update, this announcement is stale news (the
+  // user already has that version) — dismiss it instead of leaving a
+  // button that silently does nothing.
   const viewUpdate = () => {
     void api
       .checkReleaseLive()
       .then((r) => {
         const u = r as UpdateInfo;
         if (u && u.update_available && u.download_url) setUpdateInfo(u);
+        else dismiss();
       })
       .catch(() => undefined);
   };

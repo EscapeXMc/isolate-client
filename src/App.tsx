@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Ban, Check, X } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import HeaderBar from "./components/HeaderBar";
@@ -19,6 +19,8 @@ import DiscordChat from "./components/DiscordChat";
 import Chat from "./components/Chat";
 import UpdateModal from "./components/UpdateModal";
 import AnnouncementBanner from "./components/AnnouncementBanner";
+import WhatsNew from "./components/WhatsNew";
+import { announcementIsCurrent, markAnnouncementSeen } from "./lib/announce";
 import ToastHost from "./components/Toast";
 import LaunchRocket from "./components/LaunchRocket";
 import Splash from "./components/Splash";
@@ -137,7 +139,13 @@ export default function App() {
       onEvent<UpdateInfo>("release-update", (u) => {
         const st = useApp.getState();
         if (u && u.announcement && (u.announcement.announcementId || u.announcement.announcementTitle)) {
-          st.setAnnouncement(u.announcement);
+          // An announcement naming the version this build already IS means
+          // the user took that update — record it seen, don't re-show it.
+          if (announcementIsCurrent(u.announcement, u.current_version)) {
+            markAnnouncementSeen(u.announcement);
+          } else {
+            st.setAnnouncement(u.announcement);
+          }
         }
         if (u && u.update_available && u.download_url) {
           const cur = st.updateInfo;
@@ -194,7 +202,15 @@ export default function App() {
         .then((r) => {
           if (dead) return;
           const u = r as UpdateInfo;
-          if (u && u.announcement) useApp.getState().setAnnouncement(u.announcement);
+          if (u && u.announcement) {
+            // Same stale-news rule as the live push: after updating, the
+            // banner for the version now running must not pop up again.
+            if (announcementIsCurrent(u.announcement, u.current_version)) {
+              markAnnouncementSeen(u.announcement);
+            } else {
+              useApp.getState().setAnnouncement(u.announcement);
+            }
+          }
           if (u && u.update_available && u.download_url) setUpdateInfo(u);
         })
         .catch(() => undefined);
@@ -204,6 +220,21 @@ export default function App() {
       clearTimeout(t);
     };
   }, [booted, setUpdateInfo]);
+
+  // One-shot post-update celebration. consume_just_updated reports the
+  // version we just successfully installed and clears its own record, so
+  // the overlay plays exactly once — never on ordinary launches.
+  const [justUpdated, setJustUpdated] = useState<string | null>(null);
+  useEffect(() => {
+    if (!booted || justUpdated) return;
+    void api
+      .consumeWhatsNew()
+      .then((r) => {
+        const v = (r && r.version) || "";
+        if (v) setJustUpdated(v);
+      })
+      .catch(() => undefined);
+  }, [booted, justUpdated]);
 
   // Tauri v1's injected drag-region script maximizes the window on
   // double-click (core.js: `e.detail === 2 → __toggleMaximize`), which made
@@ -345,6 +376,10 @@ export default function App() {
       <AnnouncementBanner />
       {updateInfo && (
         <UpdateModal info={updateInfo} onClose={() => setUpdateInfo(null)} />
+      )}
+      {/* Post-update "what's new" celebration (plays once, see consume_just_updated) */}
+      {justUpdated && (
+        <WhatsNew version={justUpdated} onClose={() => setJustUpdated(null)} />
       )}
       {/* Play → rocket launch sequence while Minecraft spins up */}
       <LaunchRocket />
