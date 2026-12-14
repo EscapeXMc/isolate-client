@@ -796,6 +796,32 @@ pub fn fb_fetch_user(uid: String) -> Option<Value> {
     }
 }
 
+/// Read one chat conversation (`messages/<pairKey>`) — admin moderation only.
+/// `null` = unreachable or empty; `{}` = no messages yet.
+#[tauri::command]
+pub fn fb_fetch_chat(pair: String) -> Option<Value> {
+    // pairKey is `uidA_uidB` — reject anything that could traverse the tree.
+    if pair.is_empty() || pair.len() > 160 || pair.contains('/') || pair.contains('.') {
+        return None;
+    }
+    match db_get(&format!("messages/{}", pair)) {
+        Ok(v) if v.is_object() => Some(v),
+        Ok(_) => Some(json!({})),
+        Err(_) => None,
+    }
+}
+
+/// Every friendship row (`friendships/<pairKey>`) so the admin panel can find
+/// which conversations a user is actually in, without probing each pair.
+#[tauri::command]
+pub fn fb_fetch_friendships() -> Option<Value> {
+    match db_get("friendships") {
+        Ok(v) if v.is_object() => Some(v),
+        Ok(_) => Some(json!({})),
+        Err(_) => None,
+    }
+}
+
 /// Permanently delete a user row (telemetry + mirrors + ban record).
 #[tauri::command]
 pub fn fb_delete_user(uid: String) -> Result<(), String> {

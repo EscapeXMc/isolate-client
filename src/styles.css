@@ -2589,6 +2589,250 @@ label.field > span {
   word-break: break-all;
   margin: 6px 0 10px;
 }
+/* ---------- admin: user cards ---------- */
+.adm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+.adm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  min-width: 0;
+}
+.adm-card.banned {
+  border-color: rgba(229, 72, 77, 0.5);
+}
+.adm-card-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.adm-av {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-1, #1b2130) center / cover no-repeat;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--text-secondary, #93a0b8);
+}
+.adm-card-id {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.adm-card-id strong {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.adm-card-id em {
+  font-style: normal;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.adm-pres {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #5b6474;
+  box-shadow: 0 0 0 3px rgba(91, 100, 116, 0.18);
+}
+.adm-pres.on {
+  background: #35c98a;
+  box-shadow: 0 0 0 3px rgba(53, 201, 138, 0.18);
+}
+.adm-pres.ban {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.2);
+}
+.adm-banbadge {
+  align-self: flex-start;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.adm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-secondary, #93a0b8);
+}
+.adm-chip.coin {
+  color: #ffd23f;
+  border-color: rgba(255, 210, 63, 0.35);
+  background: rgba(255, 210, 63, 0.08);
+  font-weight: 700;
+}
+.adm-chip.ok {
+  color: #35c98a;
+  border-color: rgba(53, 201, 138, 0.35);
+}
+.adm-card-meta {
+  font-size: 11.5px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.adm-card-f {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+/* inline editors that open inside a card */
+.adm-coinbox,
+.adm-chatbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.18);
+}
+.adm-box-t {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+.adm-box-t em {
+  font-style: normal;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: auto;
+  font-size: 11px;
+}
+.adm-coinbox input,
+.adm-chatbox input {
+  min-width: 0;
+}
+/* ---------- admin: treasury (give / receive) ---------- */
+.adm-treasury {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+}
+.adm-treasury-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-width: 0;
+}
+.adm-treasury-id strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffd23f;
+}
+.adm-treasury-id em {
+  font-style: normal;
+  font-size: 11.5px;
+}
+/* ---------- admin: chats viewer ---------- */
+.adm-chatlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 340px;
+  overflow: auto;
+}
+.adm-chatitem {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-1, rgba(0, 0, 0, 0.2));
+  overflow: hidden;
+}
+.adm-chathead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+}
+.adm-chathead:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.adm-chathead strong {
+  font-size: 12.5px;
+}
+.adm-chathead .faint {
+  font-size: 11px;
+}
+.adm-chatmsgs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+  max-height: 250px;
+  overflow: auto;
+}
+.adm-chatmsg {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+}
+.adm-chatmsg .faint {
+  flex: none;
+  min-width: 58px;
+  font-size: 10px;
+  opacity: 0.6;
+}
+.adm-chatmsg p {
+  margin: 0;
+  word-break: break-word;
+}
+.adm-chatmsg.them p {
+  color: var(--accent-2, #7cc4ff);
+}
 /* ---------- discord chat ---------- */
 .dc-wrap {
   display: flex;
@@ -6352,6 +6596,12 @@ select {
   font-weight: 500;
   white-space: nowrap;
 }
+/* the pre-added Owner — the one badge that reads pure red */
+.sx-role.owner {
+  border-color: rgba(255, 74, 64, 0.65);
+  background: rgba(255, 60, 50, 0.14);
+  color: #ff6b5e;
+}
 
 /* requests tab */
 .sx-reqs {
@@ -6508,6 +6758,44 @@ select {
 }
 .sx-msg.av-bottom {
   align-items: flex-end;
+}
+/* ── entrance motion ────────────────────────────────────────────────────
+   Only applied to messages that arrive while the conversation is open
+   (Chat.tsx adds .anim), so opening a chat never replays its history.
+   Sent bubbles rise from below, received ones drop in from above. */
+.sx-msg.anim {
+  animation: sx-msg-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sx-msg.anim.own {
+  animation-name: sx-msg-in-own;
+}
+.sx-msg.anim.cont {
+  animation-duration: 0.26s;
+}
+@keyframes sx-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sx-msg-in-own {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-msg.anim {
+    animation: none;
+  }
 }
 .sx-bub {
   position: relative;
@@ -6676,6 +6964,13 @@ select {
   filter: saturate(0.55);
   cursor: default;
   box-shadow: none;
+}
+/* in-flight: distinct from the plain "can't send yet" disabled look */
+.sx-send.busy,
+.sx-send.busy:disabled {
+  opacity: 0.8;
+  filter: none;
+  cursor: progress;
 }
 
 /* chat tabs (spec §2.1 right box) */
@@ -6921,19 +7216,28 @@ select {
   grid-area: h;
   padding: 0;
   overflow: visible; /* the launch menu must escape the panel */
-  /* artwork (preview's layered bg replaced by the supplied wallpaper) */
-  background:
-    url("/hero-bg.jpg") center / cover no-repeat,
-    #111;
+  position: relative; /* anchors .ph-scene + the legibility gradient to the hero */
+  /* the voxel runner scene paints the art; this is the fallback tone behind it */
+  background: #111;
   display: grid;
   place-items: center;
 }
+/* full-bleed Scarf Run canvas — clipped to the panel, behind everything */
+.ph-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
 /* legibility only — dark at the top for the nameplate and at the bottom for
-   the launch button, transparent through the middle so the art stays visible */
+   the launch button, transparent through the middle so the scene stays visible */
 .ph-hero::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1;
   border-radius: inherit;
   pointer-events: none;
   background:
@@ -6948,30 +7252,21 @@ select {
 }
 .ph-stage {
   position: relative;
+  z-index: 2;
+  /* stretch over the hero: nameplate top, launch CTA bottom, runner between */
+  align-self: stretch;
+  justify-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: center;
-  z-index: 1;
-  margin-top: 60px;
+  justify-content: space-between;
+  padding: 26px 0 30px;
 }
 .ph-tag {
   font-family: "Press Start 2P", monospace;
   font-weight: 400;
   font-size: 20px;
   text-shadow: 3px 3px #3b3b3b;
-  margin-bottom: 22px;
-}
-.ph-char {
-  flex: none;
-  width: 300px;
-  height: 340px;
-  /* feet sit behind the launch button, as in the preview */
-  margin-bottom: -60px;
-}
-.ph-char canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 .ph-cta {
   position: relative; /* anchors .launch-menu */

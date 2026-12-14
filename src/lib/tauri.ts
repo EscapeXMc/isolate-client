@@ -573,6 +573,8 @@ export const api = {
   fbUpsertUser: (uid: string, patch: unknown) =>
     invoke<void>("fb_upsert_user", { uid, patch }),
   fbFetchUser: (uid: string) => invoke<unknown>("fb_fetch_user", { uid }),
+  fbFetchChat: (pair: string) => invoke<unknown>("fb_fetch_chat", { pair }),
+  fbFetchFriendships: () => invoke<unknown>("fb_fetch_friendships"),
   fbDeleteUser: (uid: string) => invoke<void>("fb_delete_user", { uid }),
   fbSetBan: (uid: string, patch: unknown) =>
     invoke<void>("fb_set_ban", { uid, patch }),

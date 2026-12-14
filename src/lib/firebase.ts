@@ -24,9 +24,10 @@ export const FALLBACK_PARTNERS: PartnerServer[] = [
 
 // ---------------------------------------------------------------- mirror
 
-let mirror: { hasSession: boolean; email: string | null } = {
+let mirror: { hasSession: boolean; email: string | null; token: string | null } = {
   hasSession: false,
   email: null,
+  token: null,
 };
 
 // The mirror is synchronous (render paths read it directly), so it isn't
@@ -50,7 +51,7 @@ function emitAuthChange(): void {
 function apply(s: FbState): FbState {
   const changed =
     mirror.hasSession !== s.hasSession || mirror.email !== s.email;
-  mirror = { hasSession: s.hasSession, email: s.email };
+  mirror = { hasSession: s.hasSession, email: s.email, token: s.token };
   if (changed) emitAuthChange();
   return s;
 }
@@ -90,6 +91,30 @@ export function fbEmail(): string | null {
   return mirror.email;
 }
 
+/**
+ * Firebase Auth uid (JWT `sub`) — the key the wallet and the Fabric mod use
+ * for `users/<uid>/coins`. This is NOT the telemetry device id (`d-…`), which
+ * is why the admin panel needs it separately when granting coins.
+ */
+export function fbUid(): string | null {
+  return uidFromToken(mirror.token);
+}
+
+/** Decode the Auth uid out of a Firebase id token. */
+export function uidFromToken(t: string | null | undefined): string | null {
+  if (!t) return null;
+  try {
+    const p = t.split(".")[1] ?? "";
+    const b64 = p.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(
+      atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)),
+    ) as { sub?: string };
+    return typeof payload.sub === "string" ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------- auth
 
 /** Current id token, refreshing it first when expired. */
@@ -126,7 +151,7 @@ export async function fbSignOut(): Promise<void> {
     // Backend unreachable — still drop the session locally so the UI is
     // consistent; a later boot re-reads whatever Rust has on disk.
     if (mirror.hasSession || mirror.email) {
-      mirror = { hasSession: false, email: null };
+      mirror = { hasSession: false, email: null, token: null };
       emitAuthChange();
     }
   }
@@ -319,6 +344,24 @@ export async function fbUpsertUser(uid: string, patch: Record<string, unknown>):
 export async function fbFetchUser(uid: string): Promise<Record<string, unknown> | null> {
   try {
     return (await api.fbFetchUser(uid)) as Record<string, unknown> | null;
+  } catch {
+    return null;
+  }
+}
+
+/** Read one conversation for the admin panel: `messages/<pairKey>` → { msgId: row }. */
+export async function fbFetchChat(pair: string): Promise<Record<string, Record<string, unknown>> | null> {
+  try {
+    return (await api.fbFetchChat(pair)) as Record<string, Record<string, unknown>> | null;
+  } catch {
+    return null;
+  }
+}
+
+/** Every friendship row — admin panel uses it to locate a user's conversations. */
+export async function fbFetchFriendships(): Promise<Record<string, Record<string, unknown>> | null> {
+  try {
+    return (await api.fbFetchFriendships()) as Record<string, Record<string, unknown>> | null;
   } catch {
     return null;
   }

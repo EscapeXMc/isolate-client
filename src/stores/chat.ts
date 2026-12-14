@@ -19,6 +19,7 @@ import {
   fbSignUp,
   fbSignOut,
 } from "../lib/firebase";
+import { OWNER_EMAIL, OWNER_NAME, OWNER_PHOTO, OWNER_UID } from "../lib/owner";
 
 const RTDB = "https://isolateclient-default-rtdb.firebaseio.com";
 const POLL_MS = 5_000;
@@ -284,6 +285,21 @@ export const useChat = create<ChatState>((set, get) => {
         online: isOnline(other),
       });
     }
+    // Pre-added Owner friend (EscapeXOG) — pushed fresh on every refresh so
+    // it can never duplicate or drift. Login-gated by construction: the
+    // signed-out path returned above, so this only runs once a session
+    // exists ("wait for login, then add").
+    if (!friends.some((f) => f.uid === OWNER_UID)) {
+      friends.push({
+        uid: OWNER_UID,
+        pairKey: pairKeyOf(uid, OWNER_UID),
+        name: OWNER_NAME,
+        email: OWNER_EMAIL,
+        photo: OWNER_PHOTO,
+        status: "ACCEPTED",
+        online: false,
+      });
+    }
     friends.sort((x, y) =>
       x.status === y.status
         ? x.name.localeCompare(y.name)
@@ -528,7 +544,17 @@ export const useChat = create<ChatState>((set, get) => {
       const t = text.trim();
       if (!me || !activePair || !t || !tokenCache) return false;
       const id = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-      const ok = await wsend("PUT", `messages/${activePair}/${id}`, tokenCache, {
+      const pair = activePair;
+
+      // Land the bubble NOW. Waiting on the PUT before showing the message is
+      // what made sending feel laggy — the composer already cleared, so the
+      // list looked frozen until the round-trip came back.
+      const land = (list: ChatMsg[]) =>
+        set({ messages: { ...get().messages, [pair]: list } });
+      const before = get().messages[pair] ?? [];
+      land([...before, { id, senderId: me.uid, text: t, at: Date.now() }]);
+
+      const ok = await wsend("PUT", `messages/${pair}/${id}`, tokenCache, {
         at: Date.now(),
         clientId:
           typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -538,18 +564,13 @@ export const useChat = create<ChatState>((set, get) => {
         senderId: me.uid,
         text: t,
       });
+
       if (ok) {
-        const list = get().messages[activePair] ?? [];
-        set({
-          messages: {
-            ...get().messages,
-            [activePair]: [
-              ...list,
-              { id, senderId: me.uid, text: t, at: Date.now() },
-            ],
-          },
-        });
-        void refresh();
+        void refresh(); // reconcile with the server once it has the message
+      } else {
+        // roll the optimistic bubble back so a failed send leaves no ghost
+        const cur = get().messages[pair] ?? [];
+        land(cur.filter((m) => m.id !== id));
       }
       return ok;
     },

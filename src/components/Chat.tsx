@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../stores/app";
 import { useChat } from "../stores/chat";
+import { OWNER_UID } from "../lib/owner";
 import IsolateLogo from "./IsolateLogo";
 import { HeaderRow, PageShell, SearchField } from "./PageShell";
 import { fetchCategories, fetchHeads, headImage, type Head } from "../lib/heads";
@@ -33,7 +34,7 @@ import {
  * signs in with their Gmail to talk. Layout is still per spec §2–3.
  * ------------------------------------------------------------------ */
 
-type Role = "admin" | "mod" | "dev";
+type Role = "admin" | "mod" | "dev" | "owner";
 
 type ChatAction = { label: string; icon?: "discord"; url: string };
 
@@ -61,6 +62,8 @@ type Friend = {
   /** Isolate username + profile picture (real store rows only). */
   username?: string;
   photo?: string;
+  /** Replaces the Online/Offline line (the pre-added Owner shows its email). */
+  subtitle?: string;
 };
 
 /* ---------------- helpers ---------------- */
@@ -162,7 +165,14 @@ export function HeadAvatar({
 /* ---------------- role badge ---------------- */
 
 export function RoleBadge({ role }: { role: Role }) {
-  const label = role === "admin" ? "Admin" : role === "mod" ? "Mod" : "Dev";
+  const label =
+    role === "admin"
+      ? "Admin"
+      : role === "mod"
+        ? "Mod"
+        : role === "owner"
+          ? "Owner"
+          : "Dev";
   return (
     <span className={`sx-role ${role}`}>
       <IsolateLogo size={11} color="currentColor" />
@@ -237,11 +247,13 @@ function FriendRow({
   onSelect: () => void;
   onKebab: (e: React.MouseEvent) => void;
 }) {
-  const status = friend.online
-    ? friend.playing
-      ? `Playing ${friend.playing}`
-      : "Online"
-    : "Offline";
+  const status =
+    friend.subtitle ??
+    (friend.online
+      ? friend.playing
+        ? `Playing ${friend.playing}`
+        : "Online"
+      : "Offline");
 
   return (
     <div
@@ -285,6 +297,7 @@ function MessageBubble({
   onAction,
   senderPhoto,
   ownPhoto,
+  live,
 }: {
   msg: ChatMessage;
   first: boolean;
@@ -294,8 +307,11 @@ function MessageBubble({
   senderPhoto?: string;
   /** my profile picture (own bubbles) */
   ownPhoto?: string;
+  /** true when this message arrived while the convo was open → entrance motion */
+  live?: boolean;
 }) {
   const paras = msg.text.split("\n\n");
+  const anim = live ? " anim" : "";
 
   const body = (
     <div className={`sx-bub${own ? " own" : ""}`}>
@@ -334,12 +350,12 @@ function MessageBubble({
 
   if (!first) {
     // grouped continuation: no name/avatar, same outer edge
-    return <div className={`sx-msg${own ? " own" : ""} cont`}>{body}</div>;
+    return <div className={`sx-msg${own ? " own" : ""} cont${anim}`}>{body}</div>;
   }
 
   return (
     <div
-      className={`sx-msg${own ? " own" : ""}${msg.avatarBottom ? " av-bottom" : ""}`}
+      className={`sx-msg${own ? " own" : ""}${msg.avatarBottom ? " av-bottom" : ""}${anim}`}
     >
       {!own && (
         <HeadAvatar name={msg.senderName} size={28} photo={senderPhoto} />
@@ -376,9 +392,10 @@ function Composer({
   friendName: string;
   meName: string;
   mePhoto?: string;
-  onSend: (text: string) => void;
+  onSend: (text: string) => Promise<unknown> | void;
 }) {
   const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
 
   // auto-grow with content, cap at ~120px then scroll
@@ -389,12 +406,19 @@ function Composer({
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [text]);
 
-  function send() {
+  async function send() {
     const t = text.trim();
-    if (!t) return;
-    onSend(t);
+    if (!t || sending) return;
+    // Clear first — the field must never wait on the network. The store lands
+    // the bubble optimistically, so the list stays in step with the composer.
     setText("");
     ta.current?.focus();
+    setSending(true);
+    try {
+      await onSend(t);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -424,12 +448,12 @@ function Composer({
           <Smile size={17} aria-hidden />
         </button>
         <button
-          className="sx-send"
-          disabled={!text.trim()}
-          onClick={send}
+          className={`sx-send${sending ? " busy" : ""}`}
+          disabled={!text.trim() || sending}
+          onClick={() => void send()}
         >
           <Send size={15} aria-hidden />
-          Send
+          {sending ? "Sending…" : "Send"}
         </button>
       </div>
     </div>
@@ -449,11 +473,22 @@ function Conversation({
   meName: string;
   meId: string;
   mePhoto?: string;
-  onSend: (text: string) => void;
+  onSend: (text: string) => Promise<unknown> | void;
 }) {
   const [fav, setFav] = useState(false);
   const [pinned, setPinned] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+
+  // Messages composed while this conversation is open animate in; everything
+  // older is history hydrated from the server and must land silently.
+  const openedFor = useRef("");
+  const openedAt = useRef(0);
+  if (openedFor.current !== friend.id) {
+    openedFor.current = friend.id;
+    openedAt.current = Date.now();
+  }
+  const isLive = (m: ChatMessage) =>
+    new Date(m.createdAt).getTime() >= openedAt.current - 1500;
 
   // pin the scroll to the newest message on open / new message
   useEffect(() => {
@@ -461,11 +496,13 @@ function Conversation({
     if (el) el.scrollTop = el.scrollHeight;
   }, [friend.id, friend.messages.length]);
 
-  const status = friend.online
-    ? friend.playing
-      ? `Playing ${friend.playing}`
-      : "Online"
-    : "Offline";
+  const status =
+    friend.subtitle ??
+    (friend.online
+      ? friend.playing
+        ? `Playing ${friend.playing}`
+        : "Online"
+      : "Offline");
 
   // build day-separated render list
   const days: { key: string; msgs: ChatMessage[] }[] = [];
@@ -524,6 +561,7 @@ function Conversation({
                 own={m.senderId === meId}
                 senderPhoto={friend.photo}
                 ownPhoto={mePhoto}
+                live={isLive(m)}
                 onAction={(a) => window.open(a.url, "_blank", "noopener")}
               />
             ))}
@@ -1106,6 +1144,9 @@ export default function Chat() {
         username: f.username,
         photo: f.photo,
         online: f.online,
+        // the pre-added Owner row carries its role badge + email subtitle
+        role: f.uid === OWNER_UID ? ("owner" as const) : undefined,
+        subtitle: f.uid === OWNER_UID ? f.email : undefined,
         messages: (allMessages[f.pairKey] ?? []).map((m) => ({
           id: m.id,
           senderId: m.senderId,

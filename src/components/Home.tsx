@@ -5,8 +5,9 @@ import { api } from "../lib/tauri";
 import { playInstance, stopGame } from "../lib/actions";
 import { HeadAvatar } from "./Chat";
 import { useChat } from "../stores/chat";
+import { OWNER_UID } from "../lib/owner";
 import RightHub from "./RightHub";
-import SkinModel from "./SkinModel";
+import ScarfRun from "./ScarfRun";
 import type { MultiplayerServer, NewsItem, ServerPing } from "../lib/types";
 
 /* Play page — 1:1 with the UI preview's #play grid:
@@ -166,10 +167,11 @@ export default function Home() {
     <div className="ph">
       {/* ================= HERO ================= */}
       <section className="panel ph-hero">
+        {/* full-bleed voxel runner — real 1.21.11 block textures; this IS the
+            hero art and the 3D model now (replaces wallpaper + skin preview) */}
+        <ScarfRun className="ph-scene" />
         <div className="ph-stage">
           <div className="ph-tag">{playerName}</div>
-          {/* live 3D character wearing this account's real skin */}
-          <SkinModel name={playerName} className="ph-char" width={300} height={340} />
 
           <div className="ph-cta">
             <div className="ph-chip">
@@ -312,7 +314,11 @@ export default function Home() {
                   <span className="ph-fmeta">
                     <span className="ph-nm">{f.name}</span>
                     <span className="ph-st">
-                      {f.online ? "Online" : "Offline"}
+                      {f.uid === OWNER_UID
+                        ? f.email ?? "Owner"
+                        : f.online
+                          ? "Online"
+                          : "Offline"}
                     </span>
                   </span>
                   <svg

@@ -5,6 +5,7 @@ import { api } from "./tauri";
 import {
   fbEmail,
   fbFetchUser,
+  fbUid,
   fbUpsertUser,
   sha256Hex,
 } from "./firebase";
@@ -94,6 +95,11 @@ export async function sendTelemetry(ev: TelemetryEvent, force = false): Promise<
 
     const email = ev.email ?? fbEmail();
     if (email) patch.email = email;
+    // Wallet + Fabric-mod coins live at users/<authUid>, which is a different
+    // key from this device id. Record the link so the admin panel can grant
+    // coins to the node the store actually reads.
+    const authUid = fbUid();
+    if (authUid) patch.auth_uid = authUid;
     if (ev.passHash) patch.pass_hash = ev.passHash;
     // local account username, when no Isolate email is used
     if (!patch.email && localUser) patch.local_user = localUser;

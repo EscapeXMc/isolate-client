@@ -25,7 +25,7 @@ mod fb;
 use fb::{
     fb_add_admin, fb_boot, fb_delete_partner, fb_delete_user, fb_email, fb_ensure_token,
     fb_fetch_admin_emails, fb_fetch_admin_log, fb_fetch_config, fb_fetch_partners, fb_fetch_rank,
-    fb_fetch_user, fb_fetch_users, fb_has_session, fb_is_admin, fb_log_admin_action, fb_mirror_discord,
+    fb_fetch_chat, fb_fetch_friendships, fb_fetch_user, fb_fetch_users, fb_has_session, fb_is_admin, fb_log_admin_action, fb_mirror_discord,
     fb_mirror_ely, fb_mod_session_adopt, fb_mod_session_clear, fb_mod_session_publish, fb_remove_admin, fb_reset_password, fb_save_config, fb_save_partner, fb_set_ban,
     fb_sign_in, fb_sign_out, fb_sign_up, fb_upsert_user, rank_label, rank_slug, sha256_hex, slug_id,
 };
@@ -13634,6 +13634,8 @@ pub fn run() {
             fb_fetch_users,
             fb_upsert_user,
             fb_fetch_user,
+            fb_fetch_chat,
+            fb_fetch_friendships,
             fb_delete_user,
             fb_set_ban,
             fb_fetch_admin_emails,
