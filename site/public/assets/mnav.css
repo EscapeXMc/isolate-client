@@ -44,8 +44,8 @@
 }
 #public-mobile-navigation a[aria-current] {
   color: #f4f4f5;
-  background: rgba(52,211,153,0.12);
-  border: 1px solid rgba(52,211,153,0.4);
+  background: rgba(245, 124, 0,0.12);
+  border: 1px solid rgba(245, 124, 0,0.4);
 }
 /* Desktop keeps the React-intended experience: burger is lg:hidden anyway. */
 @media (min-width: 1024px) {

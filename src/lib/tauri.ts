@@ -539,6 +539,19 @@ export const api = {
   fbResetPassword: (email: string) =>
     invoke<void>("fb_reset_password", { email }),
   fbSignOut: () => invoke<FbState>("fb_sign_out"),
+  // Mod session handoff (config/isolateclientcore/firebase-session.json):
+  // adopt = sign in once across launcher + game, publish = the mod inherits
+  // our sign-in, clear = sign-out leaves nothing behind to resurrect.
+  fbModSessionAdopt: () => invoke<FbState>("fb_mod_session_adopt"),
+  fbModSessionPublish: () => invoke<{ written: number }>("fb_mod_session_publish"),
+  fbModSessionClear: () => invoke<{ removed: number }>("fb_mod_session_clear"),
+  // Cosmetics — the mod's own catalog JSONs + preview art, read from the
+  // newest installed jar (prices must match the mod exactly).
+  modCosmeticsCatalog: () => invoke<Record<string, unknown>>("mod_cosmetics_catalog"),
+  modCosmeticArt: (paths: string[]) =>
+    invoke<Record<string, string>>("mod_cosmetic_art", { paths }),
+  /** Remote texture → data URL (ely.by has no CORS header for WebGL). */
+  modCosmeticFetch: (url: string) => invoke<string>("mod_cosmetic_fetch", { url }),
   fbIsAdmin: () => invoke<boolean>("fb_is_admin"),
   fbFetchPartners: () => invoke<unknown>("fb_fetch_partners"),
   slugId: (name: string) => invoke<string>("slug_id", { name }),

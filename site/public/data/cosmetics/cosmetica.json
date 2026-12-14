@@ -1,0 +1,220 @@
+{
+ "cosmetics": [
+  {
+   "id": "cosmetica_BmhX1",
+   "displayName": "Angel Wings (No Cape)",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_BmhX1.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_SxEBi",
+   "displayName": "Black Tethered Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_SxEBi.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_Kayqq",
+   "displayName": "Dark wings {model: Lythogeor}",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_Kayqq.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_PCWqF",
+   "displayName": "Sculk Kings Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_PCWqF.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_ph2gt",
+   "displayName": "Wemmbu",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_ph2gt.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_Fw4pW",
+   "displayName": "wings",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_Fw4pW.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_42KNo",
+   "displayName": "Dark gold",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_42KNo.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_I8ZJc",
+   "displayName": "Red Demon Wings",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_I8ZJc.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_3cQlg",
+   "displayName": "Red Torn Cape and Wings",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_3cQlg.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_tu2X8",
+   "displayName": "Ripped Black Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_tu2X8.png",
+   "price": 500
+  },
+  {
+   "id": "cosmetica_uiVKy",
+   "displayName": "Purple star demon wings",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_uiVKy.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_qOsBk",
+   "displayName": "GIGACHAD",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_qOsBk.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_YYuLi",
+   "displayName": "magpie elytra wings",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_YYuLi.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_ZyO2u",
+   "displayName": "Demon Wings",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_ZyO2u.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_FTZKT",
+   "displayName": "Blonde Girl",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_FTZKT.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_cqhbQ",
+   "displayName": "Gray Burned Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_cqhbQ.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_5TYWJ",
+   "displayName": "Ender Cloak + Wings",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_5TYWJ.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_mdjy9",
+   "displayName": "Spring Celeste Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_mdjy9.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_GUQa7",
+   "displayName": "Red Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_GUQa7.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_zSHXf",
+   "displayName": "Blue Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_zSHXf.png",
+   "price": 350
+  },
+  {
+   "id": "cosmetica_s7mra",
+   "displayName": "Top Hat Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_s7mra.png",
+   "price": 250
+  },
+  {
+   "id": "cosmetica_ScLom",
+   "displayName": "Halo Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_ScLom.png",
+   "price": 250
+  },
+  {
+   "id": "cosmetica_hjT1K",
+   "displayName": "Blackstone Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_hjT1K.png",
+   "price": 250
+  },
+  {
+   "id": "cosmetica_YJhcE",
+   "displayName": "Obsidian Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_YJhcE.png",
+   "price": 250
+  },
+  {
+   "id": "cosmetica_YjOhr",
+   "displayName": "Purple Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_YjOhr.png",
+   "price": 250
+  },
+  {
+   "id": "cosmetica_Lhopb",
+   "displayName": "Crown Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_Lhopb.png",
+   "price": 250
+  },
+  {
+   "id": "cosmetica_aY90r",
+   "displayName": "Diamond Starter Cape",
+   "category": "cape",
+   "defaultOwned": false,
+   "texture": "local:cosmetica_capes/cosmetica_aY90r.png",
+   "price": 250
+  }
+ ]
+}

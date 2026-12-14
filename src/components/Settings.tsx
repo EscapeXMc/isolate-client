@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import {
   User,
   Gauge,
@@ -13,9 +13,24 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { convertFileSrc } from "@tauri-apps/api/tauri";
 import { useApp } from "../stores/app";
-import { api } from "../lib/tauri";
+import { api, onEvent, pickFile } from "../lib/tauri";
+import { fbMirrorEly } from "../lib/firebase";
+import { deviceId, sendTelemetry } from "../lib/telemetry";
 import type { BoostResult } from "../lib/types";
+import { HeaderRow, PageShell } from "./PageShell";
+
+/** Full-body render with a Steve fallback (two-strike: retry once, then hide). */
+function bodyErr(e: SyntheticEvent<HTMLImageElement>) {
+  const el = e.currentTarget;
+  if (!el.dataset.fb) {
+    el.dataset.fb = "1";
+    el.src = "https://mc-heads.net/body/Steve";
+  } else {
+    el.style.display = "none";
+  }
+}
 
 const PRESETS = [2048, 4096, 6144, 8192];
 
@@ -248,7 +263,10 @@ export default function Settings() {
   const account = settings.ms_account;
 
   return (
-    <div className="page scroll settings-page" ref={pageRef}>
+    <div className="sx-wrap">
+      <PageShell>
+      <HeaderRow title="Settings" />
+      <div className="sx-body sx-settings-body" ref={pageRef}>
       <div className="set-layout">
       {/* left pane — sticky section list with search (Lunar-style) */}
       <aside className="set-bar">
@@ -300,7 +318,6 @@ export default function Settings() {
 
       {/* right pane — section cards */}
       <div className="set-main">
-      <h1>Settings</h1>
       <div className="faint" style={{ marginBottom: 18 }}>
         Everything here is stored locally in <span className="mono">{info?.data_dir}</span>
       </div>
@@ -393,7 +410,9 @@ export default function Settings() {
                   {ms ? (
                     <div className="panel" style={{ background: "var(--bg-2)", padding: 14 }}>
                       <div className="faint" style={{ marginBottom: 6 }}>
-                        Open <span className="mono">{ms.verification_uri}</span> and enter:
+                        We opened{" "}
+                        <span className="mono">{ms.verification_uri}</span> in your
+                        browser — enter this code:
                       </div>
                       <div
                         style={{
@@ -406,8 +425,21 @@ export default function Settings() {
                       >
                         {ms.user_code}
                       </div>
-                      <div className="faint" style={{ marginTop: 8 }}>
-                        Waiting for you to finish…
+                      <div className="row" style={{ gap: 8, marginTop: 12 }}>
+                        <button
+                          type="button"
+                          className="btn sm"
+                          onClick={() =>
+                            void api
+                              .openUrl(ms.verification_uri_complete || ms.verification_uri)
+                              .catch(() => undefined)
+                          }
+                        >
+                          Open the page again
+                        </button>
+                        <span className="faint" style={{ fontSize: 12 }}>
+                          Waiting for you to finish…
+                        </span>
                       </div>
                     </div>
                   ) : (
@@ -429,6 +461,9 @@ export default function Settings() {
                   </div>
                 </>
               )}
+
+              {/* survived the Account studio page's removal */}
+              <AccountExtras />
             </section>
           )}
 
@@ -760,11 +795,301 @@ export default function Settings() {
       )}
       </div>
       </div>
+      </div>
+      </PageShell>
     </div>
   );
 }
 
 // Icon chip + uppercase title + optional right-side action for a section.
+/**
+ * Ely.by sign-in + Skin studio. Both lived on the retired Account studio page;
+ * this user's settings.json carries a live Ely.by session (authlib-injector
+ * drives its skins in-game) and a custom skin, so both had to survive that
+ * page's removal — they now live under Settings → Account.
+ */
+function AccountExtras() {
+  const settings = useApp((s) => s.settings);
+  const refreshSettings = useApp((s) => s.refreshSettings);
+  const notify = useApp((s) => s.notify);
+
+  const ely = settings.ely_account;
+  const [elyBusy, setElyBusy] = useState(false);
+  const [elyError, setElyError] = useState<string | null>(null);
+  const [elyWaiting, setElyWaiting] = useState(false);
+  const [elyManual, setElyManual] = useState("");
+  const elyTimer = useRef<number | null>(null);
+
+  const [skin, setSkin] = useState<{
+    username?: string;
+    skin_url?: string;
+    custom_skin?: string;
+    slim?: boolean;
+  }>({});
+
+  useEffect(() => {
+    void api
+      .getSkinInfo()
+      .then(setSkin)
+      .catch(() => setSkin({}));
+  }, [settings.ms_account, settings.ely_account, settings.offline_username]);
+
+  const stopElyPoll = () => {
+    if (elyTimer.current !== null) {
+      window.clearInterval(elyTimer.current);
+      elyTimer.current = null;
+    }
+  };
+
+  // Ely.by's localhost callback errors surface through this event.
+  useEffect(() => {
+    let un: (() => void) | null = null;
+    void onEvent<{ error: string }>("elyby-callback-error", (p) => {
+      setElyError(p.error);
+      setElyWaiting(false);
+      stopElyPoll();
+    }).then((f) => {
+      un = f;
+    });
+    return () => {
+      un?.();
+      stopElyPoll();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Best-effort mirror of the Ely.by identity to Firebase (admin-visible). */
+  const mirrorEly = (username: unknown, uuid: unknown) => {
+    void (async () => {
+      try {
+        await fbMirrorEly(deviceId(), {
+          username: String(username ?? ""),
+          uuid: String(uuid ?? ""),
+          signed_in_at: Date.now(),
+          client_id: "isolate-client1",
+        });
+        void sendTelemetry({ kind: "ely" }, true);
+      } catch {
+        /* mirror is best-effort */
+      }
+    })();
+  };
+
+  const startEly = async () => {
+    setElyBusy(true);
+    setElyError(null);
+    try {
+      const r = await api.elyStart();
+      if (r.error) {
+        setElyError(String(r.error));
+        setElyBusy(false);
+        return;
+      }
+      setElyWaiting(true);
+      setElyBusy(false);
+      stopElyPoll();
+      elyTimer.current = window.setInterval(async () => {
+        let s: Awaited<ReturnType<typeof api.elyPoll>>;
+        try {
+          s = await api.elyPoll();
+        } catch {
+          stopElyPoll();
+          setElyWaiting(false);
+          setElyError("Lost contact with the backend.");
+          return;
+        }
+        if ((s as { status?: string }).status === "pending") return;
+        stopElyPoll();
+        setElyWaiting(false);
+        const err = (s as { error?: string }).error;
+        if (err) setElyError(err);
+        else {
+          await refreshSettings();
+          const un = (s as { username?: string }).username ?? "";
+          notify("ok", `Signed in to Ely.by as ${un}`);
+          mirrorEly(un, (s as { uuid?: string }).uuid ?? "");
+        }
+      }, 2000);
+    } catch (e) {
+      setElyBusy(false);
+      setElyError(String(e));
+    }
+  };
+
+  const completeElyManual = async () => {
+    if (!elyManual.trim()) return;
+    setElyBusy(true);
+    try {
+      const r = await api.elyComplete(elyManual.trim());
+      if (r.error) setElyError(String(r.error));
+      else {
+        await refreshSettings();
+        notify("ok", `Signed in to Ely.by as ${r.username ?? ""}`);
+        setElyManual("");
+        mirrorEly(r.username ?? "", r.uuid ?? "");
+      }
+    } finally {
+      setElyBusy(false);
+    }
+  };
+
+  const pickSkin = async () => {
+    const path = await pickFile("Choose a skin", [{ name: "PNG skin", extensions: ["png"] }]);
+    if (!path) return;
+    const r = await api.setCustomSkin(path);
+    if (r.error) notify("err", String(r.error));
+    else {
+      notify("ok", "Skin updated.");
+      setSkin((await api.getSkinInfo()) as typeof skin);
+    }
+  };
+
+  // The identity you actually play as — drives the live full-body render.
+  const msAccount = settings.ms_account;
+  const activeName = msAccount?.username ?? ely?.username ?? (settings.offline_username || "Player");
+  const activeKey = msAccount?.uuid ?? ely?.uuid ?? (settings.offline_username || "Steve");
+  const rawSkin = skin.skin_url || "";
+  const skinTex = rawSkin
+    ? rawSkin.startsWith("http") || rawSkin.startsWith("data:")
+      ? rawSkin
+      : convertFileSrc(rawSkin)
+    : "https://mc-heads.net/skin/Steve";
+
+  return (
+    <>
+      <div className="divider" />
+
+      <h3>Ely.by account</h3>
+      {ely ? (
+        <>
+          <div className="acct-card">
+            <div className="acct-ava">{ely.username.slice(0, 1).toUpperCase()}</div>
+            <div className="acct-id">
+              <div className="acct-name">{ely.username}</div>
+              <div className="faint mono">{ely.uuid}</div>
+            </div>
+            <div className="acct-side">
+              <span className="badge ok">Ely.by</span>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={async () => {
+                  await api.elySignOut();
+                  await refreshSettings();
+                  notify("ok", "Signed out of Ely.by");
+                }}
+              >
+                Sign out
+              </button>
+            </div>
+          </div>
+          <div className="hint">
+            <span className="dot on" />
+            authlib-injector — your Ely.by skins show in-game.
+          </div>
+        </>
+      ) : (
+        <>
+          {elyWaiting ? (
+            <div className="ms-code-box">
+              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                Waiting for the browser…
+              </div>
+              <div className="faint" style={{ fontSize: 12 }}>
+                Finish signing in at <span className="mono">account.ely.by</span> — this window
+                listens on 127.0.0.1:8080.
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="btn primary block"
+              disabled={elyBusy}
+              onClick={() => void startEly()}
+            >
+              {elyBusy ? "Opening browser…" : "Sign in with Ely.by"}
+            </button>
+          )}
+          {elyError && (
+            <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 10 }}>{elyError}</div>
+          )}
+
+          <div className="faint" style={{ fontSize: 12, margin: "12px 0 8px" }}>
+            Callback problem? Paste the <span className="mono">code</span> query parameter manually:
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <input
+              type="text"
+              placeholder="authorization code"
+              value={elyManual}
+              onChange={(e) => setElyManual(e.target.value)}
+              style={{ flex: 1 }}
+            />
+            <button
+              type="button"
+              className="btn"
+              disabled={elyBusy || !elyManual.trim()}
+              onClick={() => void completeElyManual()}
+            >
+              Submit
+            </button>
+          </div>
+        </>
+      )}
+
+      <div className="divider" />
+
+      <h3>Skin studio</h3>
+      <div className="skin-stage">
+        <img
+          className="skin-body"
+          src={`https://mc-heads.net/body/${encodeURIComponent(activeKey)}`}
+          alt="Current player render"
+          onError={bodyErr}
+        />
+        <div className="skin-meta">
+          <div className="skin-name">{skin.username || activeName}</div>
+          <div className="faint" style={{ fontSize: 12 }}>
+            {skin.custom_skin ? "Custom skin active" : "Default / account skin"}
+            <br />
+            {skin.slim ? "slim (Alex)" : "classic (Steve)"}
+          </div>
+          <img
+            className="skin-tex"
+            src={skinTex}
+            alt="Skin texture"
+            onError={(e) => {
+              const el = e.currentTarget;
+              if (!el.src.endsWith("/Steve")) el.src = "https://mc-heads.net/skin/Steve";
+            }}
+          />
+        </div>
+      </div>
+      <div className="row" style={{ gap: 8, marginTop: 14 }}>
+        <button type="button" className="btn primary" onClick={() => void pickSkin()}>
+          Upload PNG skin
+        </button>
+        {skin.custom_skin && (
+          <button
+            type="button"
+            className="btn danger"
+            onClick={async () => {
+              const r = await api.clearCustomSkin();
+              if (r.error) notify("err", String(r.error));
+              else {
+                notify("ok", "Custom skin cleared.");
+                setSkin((await api.getSkinInfo()) as typeof skin);
+              }
+            }}
+          >
+            Reset
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 function Head({ icon: Icon, title, action }: { icon: LucideIcon; title: string; action?: ReactNode }) {
   return (
     <div className="sec-head">

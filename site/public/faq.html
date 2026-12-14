@@ -1,52 +1,68 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" class="dark">
 <head>
-<script>
-/* TEMPORARY TAKEOVER — frame escapex-clean.vercel.app on every page until
-   2026-12-01 23:59:59 IST. After the deadline this does nothing and the
-   normal site loads untouched (remove this block after Dec 1 if desired). */
-(function () {
-  var END = Date.parse("2026-12-01T23:59:59+05:30");
-  if (!(Date.now() < END)) return;
-  var root = document.documentElement;
-  root.classList.add("iso-takeover");
-  var style = document.createElement("style");
-  style.textContent =
-    "html.iso-takeover,html.iso-takeover body{margin:0;padding:0;overflow:hidden;height:100%;background:#000;}" +
-    "html.iso-takeover body>*:not(#iso-takeover){display:none!important;}" +
-    "#iso-takeover{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;z-index:2147483647;}";
-  (document.head || root).appendChild(style);
-  function mount() {
-    if (document.getElementById("iso-takeover")) return;
-    var frame = document.createElement("iframe");
-    frame.id = "iso-takeover";
-    frame.src = "https://escapex-clean.vercel.app/";
-    frame.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
-    frame.setAttribute("allowfullscreen", "");
-    (document.body || root).appendChild(frame);
-  }
-  if (document.body) mount();
-  else document.addEventListener("DOMContentLoaded", mount);
-})();
-</script>
-
 <script src="/gate.js"></script><script src="/page-fx.js"></script>
 <link rel="stylesheet" href="/fontawesome/v7.2.0/css/all.css"/>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Isolate Client FAQ — 3500+ answers about the launcher, mods and performance</title>
 <meta name="description" content="Searchable FAQ covering every Isolate Client question — installation, mods, modpacks, performance, crashes, servers, accounts and Minecraft gameplay. 3500+ answers."/>
-<meta name="keywords" content="Isolate Client, FAQ, Minecraft launcher, help, troubleshooting, mods, crashes, performance, servers, install"/>
+<meta name="keywords" content="="Isolate Client,FAQ,Minecraft launcher,help,troubleshooting,crashes,performance,servers,install"/>
 <meta name="theme-color" content="#0a0a0a"/>
-    <meta property="og:url" content="https://isolateclient.in/faq"/>
-    <meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
-    <meta name="twitter:title" content="Isolate Client FAQ — 3500+ answers about the launcher, mods and performance"/>
-    <meta name="twitter:description" content="Searchable FAQ covering every Isolate Client question — installation, mods, modpacks, performance, crashes, servers, accounts and Minecraft gameplay. 3500+ answers."/>
     <meta property="og:type" content="website"/>
-<meta property="og:title" content="Isolate Client FAQ"/>
-<meta property="og:description" content="3500+ answers — search anything about the launcher, mods, crashes and performance."/>
+<meta property="og:site_name" content="Isolate Client"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:url" content="https://isolateclient.in/faq"/>
+<meta property="og:title" content="Isolate Client FAQ — 3500+ answers about the launcher, mods and performance"/>
+<meta property="og:description" content="Searchable FAQ covering every Isolate Client question — installation, mods, modpacks, performance, crashes, servers, accounts and Minecraft gameplay. 3500+ answers."/>
 <meta property="og:image" content="https://isolateclient.in/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/>
 <meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:site" content="@isolateclient"/>
+<meta name="twitter:creator" content="@isolateclient"/>
+<meta name="twitter:title" content="Isolate Client FAQ — 3500+ answers about the launcher, mods and performance"/>
+<meta name="twitter:description" content="Searchable FAQ covering every Isolate Client question — installation, mods, modpacks, performance, crashes, servers, accounts and Minecraft gameplay. 3500+ answers."/>
+<meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    
+    
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <link rel="shortcut icon" href="favicon.ico"/>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 96x96 192x192" type="image/x-icon"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"/>
@@ -57,7 +73,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"/>
 <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" type="image/png"/>
-<link rel="mask-icon" href="favicon.svg" color="#34d399"/>
+<link rel="mask-icon" href="favicon.svg" color="#f57c00"/>
 <link rel="manifest" href="/manifest.json"/>
 <link rel="canonical" href="https://isolateclient.in/faq"/>
 
@@ -65,8 +81,8 @@
 :root{
   --bg:#0a0a0a; --bg-soft:#111113; --card:#131316; --line:#1f1f24;
   --line-soft:#26262c; --text:#f4f4f5; --muted:#acacac; --dim:#6b6b6b;
-  --brand:#34d399; --brand-soft:#34d399; --brand-dim:#2b2b2b;
-  --green:#34d399;
+  --brand:#f57c00; --brand-soft:#f57c00; --brand-dim:#2b2b2b;
+  --green:#f57c00;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -76,7 +92,7 @@ body{
   -webkit-font-smoothing:antialiased; line-height:1.6;
 }
 a{color:var(--brand-soft); text-decoration:none}
-a:hover{color:#34d399}
+a:hover{color:#f57c00}
 .wrap{max-width:1080px; margin:0 auto; padding:0 24px}
 header.top{
   border-bottom:1px solid var(--line); position:sticky; top:0; z-index:50;
@@ -91,7 +107,7 @@ nav.bar a.nav:hover{color:var(--text)}
 .hero{padding:64px 0 28px; text-align:center; position:relative; overflow:hidden}
 .hero::before{
   content:""; position:absolute; inset:-40% -20% auto -20%; height:380px;
-  background:radial-gradient(600px 220px at 50% 0, rgba(52,211,153,.16), transparent 70%);
+  background:radial-gradient(600px 220px at 50% 0, rgba(245, 124, 0,.16), transparent 70%);
   pointer-events:none;
 }
 h1{font-size:clamp(32px,6vw,54px); line-height:1.05; margin:16px 0 10px; font-weight:900; letter-spacing:.04em; text-transform:uppercase}
@@ -110,7 +126,7 @@ h1 .accent{color:var(--brand)}
   font-family:inherit;
 }
 #q::placeholder{color:var(--dim)}
-#q:focus{border-color:rgba(52,211,153,.5); box-shadow:0 0 0 3px rgba(52,211,153,.12)}
+#q:focus{border-color:rgba(245, 124, 0,.5); box-shadow:0 0 0 3px rgba(245, 124, 0,.12)}
 .clear{
   position:absolute; right:12px; top:50%; transform:translateY(-50%);
   border:1px solid var(--line-soft); background:var(--bg-soft); color:var(--muted);
@@ -132,19 +148,19 @@ kbd.hint.hide{display:none}
   letter-spacing:.08em; text-transform:uppercase; cursor:pointer; user-select:none;
 }
 .cat-chip:hover{color:var(--text); border-color:var(--dim)}
-.cat-chip.on{background:rgba(52,211,153,.14); border-color:rgba(52,211,153,.45); color:var(--brand-soft)}
+.cat-chip.on{background:rgba(245, 124, 0,.14); border-color:rgba(245, 124, 0,.45); color:var(--brand-soft)}
 .cat-chip .n{opacity:.55; margin-left:5px}
 .result-meta{
   display:flex; align-items:baseline; gap:10px; padding:18px 2px 10px;
   color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase; font-weight:700;
 }
-mark{background:rgba(52,211,153,.30); color:#fff; border-radius:3px; padding:0 2px}
+mark{background:rgba(245, 124, 0,.30); color:#fff; border-radius:3px; padding:0 2px}
 .faq-list{display:grid; gap:10px}
 details.qa{
   border:1px solid var(--line); background:var(--card); border-radius:14px;
   overflow:hidden; scroll-margin-top:90px;
 }
-details.qa[open]{border-color:rgba(52,211,153,.35)}
+details.qa[open]{border-color:rgba(245, 124, 0,.35)}
 details.qa summary{
   list-style:none; cursor:pointer; padding:14px 46px 14px 16px; position:relative;
   font-weight:700; font-size:14px; color:var(--text); display:block;
@@ -177,7 +193,7 @@ details.qa .a .was button:hover{color:var(--text)}
 details.qa .a .was .thanks{color:var(--green); opacity:.9}
 .load-shell{text-align:center; padding:26px 0 10px}
 .load-more{
-  border:1px solid var(--brand-dim); color:#0a0a0a; background:linear-gradient(180deg,#34d399,#34d399);
+  border:1px solid var(--brand-dim); color:#0a0a0a; background:linear-gradient(180deg,#f57c00,#f57c00);
   padding:11px 26px; border-radius:12px; font-weight:800; font-size:12px; letter-spacing:.12em;
   text-transform:uppercase; cursor:pointer;
 }
@@ -205,7 +221,7 @@ footer.foot{border-top:1px solid var(--line); margin-top:70px; padding:30px 0 44
 nav.bar{position:relative}
 nav.bar .links{display:flex;align-items:center;gap:18px;min-width:0}
 nav.bar .menu-btn{display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;border:1px solid var(--line-2,#26262b);background:#131316;color:var(--text);font-size:18px;line-height:1;cursor:pointer;flex:0 0 auto}
-nav.bar .menu-btn:hover{border-color:var(--brand,#34d399)}
+nav.bar .menu-btn:hover{border-color:var(--brand,#f57c00)}
 @media(max-width:760px){
   nav.bar{height:60px;gap:10px;flex-wrap:nowrap}
   nav.bar .brand{font-size:13px;letter-spacing:.08em}
@@ -215,13 +231,13 @@ nav.bar .menu-btn:hover{border-color:var(--brand,#34d399)}
   nav.bar.open .links{display:flex}
   nav.bar .links a{display:flex;align-items:center;min-height:44px;padding:13px 14px;border-radius:8px;font-size:13px;letter-spacing:.1em}
   nav.bar .links a:hover{background:var(--bg-soft,#16161a)}
-  nav.bar .links a.active{color:var(--text);background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4)}
+  nav.bar .links a.active{color:var(--text);background:rgba(245, 124, 0,.12);border:1px solid rgba(245, 124, 0,.4)}
   nav.bar .links a.active::after{display:none}
 }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet"/>
 
 </head>
 <body>
@@ -232,11 +248,11 @@ nav.bar .menu-btn:hover{border-color:var(--brand,#34d399)}
       <span style="flex:1"></span>
       <div class="links" id="nav-links">
         <a class="nav" href="/">Home</a>
-        <a class="nav" href="/store.html">Store</a>
+        
         <a class="nav" href="/index.html#features">Features</a>
         <a class="nav active" href="/faq.html" aria-current="page">FAQ</a>
         <a class="nav" href="/team.html">Team</a>
-        <a class="nav" href="/plans">Plans</a>
+        <a class="nav" href="/plans">Plans</a><a class="nav" href="/store.html">Store</a>
         <a class="nav" href="/download.html">Download</a>
       </div>
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">&#9776;</button>
@@ -276,8 +292,8 @@ nav.bar .menu-btn:hover{border-color:var(--brand,#34d399)}
 
 <footer class="foot">
   <div class="wrap">
-    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by Shayan &amp; <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
-    <span class="foot-links"><a href="/">Home</a> &middot; <a href="/store.html">Store</a> &middot; <a href="/index.html#features">Features</a> &middot; <a href="/index.html#performance">Performance</a> &middot; <a href="/index.html#screenshots">Screenshots</a> &middot; <a href="/faq.html">FAQ</a> &middot; <a href="/team.html">Team</a> &middot; <a href="/plans">Plans</a> &middot; <a href="/download.html">Download</a> &middot; <a href="/contact.html">Contact</a> &middot; <a href="/track.html">Track</a> &middot; <a href="/uninstall.html">Uninstall</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="https://isolateclient.in/account">My account</a> &middot; <a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a> &middot; <a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a> &middot; <a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a> &middot; <a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
+    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
+    <span class="foot-links"><a href="/">Home</a><a href="/index.html#features">Features</a><a href="/index.html#performance">Performance</a><a href="/index.html#screenshots">Screenshots</a><a href="/faq.html">FAQ</a><a href="/team.html">Team</a><a href="/plans">Plans</a><a href="/store.html">Store</a><a href="/download.html">Download</a><a href="/contact.html">Contact</a><a href="/track.html">Track</a><a href="/uninstall.html">Uninstall</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://isolateclient.in/account">My account</a><a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a><a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
   </div>
 </footer>
 

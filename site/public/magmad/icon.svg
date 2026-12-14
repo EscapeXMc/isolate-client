@@ -1,18 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 440" width="390" height="440" fill="none">
-  <path fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd" d="M 195 4
-    C 265 4, 336 22, 366 56
-    C 386 78, 388 112, 388 158
-    L 388 214
-    C 388 318, 305 398, 218 432
-    C 202 438, 188 438, 172 432
-    C 85 398, 2 318, 2 214
-    L 2 158
-    C 2 112, 4 78, 24 56
-    C 54 22, 125 4, 195 4
-    Z
-    M 166 72
-    L 224 91
-    L 224 384
-    L 166 336
-    Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 220" width="256" height="220" fill="none">
+  <line x1="128" y1="26" x2="128" y2="56" stroke="#F57C00" stroke-width="22" stroke-linecap="round" />
+  <line x1="56" y1="68" x2="77" y2="89" stroke="#F57C00" stroke-width="22" stroke-linecap="round" />
+  <line x1="200" y1="68" x2="179" y2="89" stroke="#F57C00" stroke-width="22" stroke-linecap="round" />
+
+  <path d="M 65 154 A 63 63 0 0 1 191 154 L 169 154 A 41 41 0 0 0 87 154 Z" fill="#F57C00" />
+
+  <line x1="64" y1="188" x2="192" y2="188" stroke="#F57C00" stroke-width="22" stroke-linecap="round" />
 </svg>

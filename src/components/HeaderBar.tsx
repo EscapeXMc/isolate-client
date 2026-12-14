@@ -248,9 +248,8 @@ export default function HeaderBar() {
                   <span>{kind}</span>
                 </div>
               </div>
-              {/* Single action — the flow's account list. The legacy
-                  Account studio stays reachable from the Home hero edit
-                  button; it is not part of this menu. */}
+              {/* Single action — the flow's account list (Screen A also
+                  carries the IsolateClient email + password identity). */}
               <button
                 className="tb-menu-item"
                 role="menuitem"
@@ -266,7 +265,16 @@ export default function HeaderBar() {
         )}
       </div>
 
-      <div className="tb-box tb-coins" title="Coins">
+      <div
+        className="tb-box tb-coins"
+        title="Cosmetics & Coins"
+        role="button"
+        tabIndex={0}
+        onClick={() => setPage("cosmetics")}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") setPage("cosmetics");
+        }}
+      >
         <CoinGlyph />
         <span>0</span>
       </div>

@@ -195,7 +195,7 @@ export default function Admin() {
           <button
             className="btn"
             style={{ marginTop: 12 }}
-            onClick={() => useApp.getState().setPage("accounts")}
+            onClick={() => useApp.getState().setPage("accountmgr")}
           >
             Go to Accounts
           </button>

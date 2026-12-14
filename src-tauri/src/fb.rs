@@ -17,7 +17,7 @@ use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::{app_dir, blocking, http_client};
@@ -863,4 +863,147 @@ pub fn sha256_hex(input: String) -> String {
     use sha2::{Digest, Sha256};
     let digest = Sha256::digest(input.as_bytes());
     digest.iter().map(|b| format!("{:02x}", b)).collect()
+}
+
+// ---- mod session handoff -----------------------------------------------
+// The Fabric mod keeps its session at
+//   <instance>/config/isolateclientcore/firebase-session.json
+// with keys { idToken, refreshToken, uid, email, expiresAt (unix ms) } —
+// confirmed against a file the mod itself wrote on this machine. The launcher
+// ADOPTS it (sign in once → launcher + game) and PUBLISHES its own session
+// back after a launcher sign-in (the mod inherits). Both directions are
+// best-effort: a missing or mismatched file just falls back to our own
+// sign-in, never an error the user sees.
+
+#[derive(Deserialize)]
+struct ModSessionFile {
+    #[serde(rename = "idToken", default)]
+    id_token: String,
+    #[serde(rename = "refreshToken", default)]
+    refresh_token: String,
+    #[serde(default)]
+    #[allow(dead_code)]
+    uid: String,
+    #[serde(default)]
+    #[allow(dead_code)]
+    email: String,
+    #[serde(rename = "expiresAt", default)]
+    expires_at: i64,
+}
+
+/// `sub` claim (the Firebase uid) from an id token.
+fn token_sub(tok: &str) -> Option<String> {
+    let payload = tok.split('.').nth(1)?;
+    let raw = b64url_decode(payload)?;
+    let v: Value = serde_json::from_slice(&raw).ok()?;
+    v.get("sub").and_then(|s| s.as_str()).map(|s| s.to_string())
+}
+
+/// Installed instances that actually run the IsolateClient mod (its jar present).
+fn mod_instances() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Ok(rd) = fs::read_dir(crate::instances_dir()) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if !p.is_dir() {
+                continue;
+            }
+            if let Ok(md) = fs::read_dir(p.join("mods")) {
+                let has = md.flatten().any(|j| {
+                    let n = j.file_name().to_string_lossy().to_lowercase();
+                    n.starts_with("isolateclient") && n.ends_with(".jar")
+                });
+                if has {
+                    out.push(p);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn mod_session_path(inst: &Path) -> PathBuf {
+    inst.join("config")
+        .join("isolateclientcore")
+        .join("firebase-session.json")
+}
+
+/// Adopt the mod's session file when we don't have our own. The file's keys
+/// are matched exactly (rename); anything else is skipped like the mod's
+/// FirebaseAuthSession would ignore it.
+#[tauri::command]
+pub fn fb_mod_session_adopt() -> Result<FbState, String> {
+    let own = load_session();
+    if !own.id_token.is_empty() || !own.refresh_token.is_empty() {
+        // Already signed in — our session wins, nothing to adopt.
+        return Ok(ensure_token());
+    }
+    for inst in mod_instances() {
+        let text = match fs::read_to_string(mod_session_path(&inst)) {
+            Ok(t) => t,
+            Err(_) => continue,
+        };
+        let m: ModSessionFile = match serde_json::from_str(&text) {
+            Ok(m) => m,
+            Err(_) => continue, // keys mismatch → do our own sign-in
+        };
+        if m.refresh_token.is_empty()
+            && (m.id_token.is_empty() || now_ms() >= m.expires_at)
+        {
+            continue; // nothing usable in this file
+        }
+        let s = Session {
+            id_token: m.id_token,
+            refresh_token: m.refresh_token,
+            exp: m.expires_at,
+        };
+        save_session(&s);
+        let st = ensure_token(); // refreshes when expired; a rejected refresh clears it
+        if st.has_session {
+            return Ok(st);
+        }
+    }
+    Err("No usable mod session".into())
+}
+
+/// Write our session into every installed instance's mod config so the game
+/// inherits the launcher sign-in. Best-effort per instance.
+#[tauri::command]
+pub fn fb_mod_session_publish() -> Result<Value, String> {
+    let st = ensure_token();
+    let tok = st.token.ok_or("Not signed in.")?;
+    let s = load_session();
+    let uid = token_sub(&tok).ok_or("Session has no uid.")?;
+    let body = json!({
+        "idToken": tok,
+        "refreshToken": s.refresh_token,
+        "uid": uid,
+        "email": st.email.unwrap_or_default(),
+        "expiresAt": s.exp,
+    });
+    let text = serde_json::to_string_pretty(&body).unwrap_or_else(|_| "{}".into());
+    let mut written = 0;
+    for inst in mod_instances() {
+        let dir = inst.join("config").join("isolateclientcore");
+        if fs::create_dir_all(&dir).is_err() {
+            continue;
+        }
+        if fs::write(dir.join("firebase-session.json"), &text).is_ok() {
+            written += 1;
+        }
+    }
+    Ok(json!({ "written": written }))
+}
+
+/// Sign-out completeness: drop the mod's copy of our session too, so a
+/// launcher sign-out can never be resurrected by `fb_mod_session_adopt`.
+#[tauri::command]
+pub fn fb_mod_session_clear() -> Result<Value, String> {
+    let mut removed = 0;
+    for inst in mod_instances() {
+        if fs::remove_file(mod_session_path(&inst)).is_ok() {
+            removed += 1;
+        }
+    }
+    Ok(json!({ "removed": removed }))
 }

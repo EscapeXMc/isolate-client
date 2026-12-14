@@ -1,53 +1,56 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>
-/* TEMPORARY TAKEOVER — frame escapex-clean.vercel.app on every page until
-   2026-12-01 23:59:59 IST. After the deadline this does nothing and the
-   normal site loads untouched (remove this block after Dec 1 if desired). */
-(function () {
-  var END = Date.parse("2026-12-01T23:59:59+05:30");
-  if (!(Date.now() < END)) return;
-  var root = document.documentElement;
-  root.classList.add("iso-takeover");
-  var style = document.createElement("style");
-  style.textContent =
-    "html.iso-takeover,html.iso-takeover body{margin:0;padding:0;overflow:hidden;height:100%;background:#000;}" +
-    "html.iso-takeover body>*:not(#iso-takeover){display:none!important;}" +
-    "#iso-takeover{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;z-index:2147483647;}";
-  (document.head || root).appendChild(style);
-  function mount() {
-    if (document.getElementById("iso-takeover")) return;
-    var frame = document.createElement("iframe");
-    frame.id = "iso-takeover";
-    frame.src = "https://escapex-clean.vercel.app/";
-    frame.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
-    frame.setAttribute("allowfullscreen", "");
-    (document.body || root).appendChild(frame);
-  }
-  if (document.body) mount();
-  else document.addEventListener("DOMContentLoaded", mount);
-})();
-</script>
-
 <script src="/gate.js"></script>
 <script src="/theme-boot.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solute plans — Isolate Client</title>
   <meta property="og:type" content="website"/>
-    <meta property="og:title" content="Solute plans — Isolate Client"/>
-    <meta property="og:description" content="Solute ranks for Isolate Client: voice chat and perks, paid with Razorpay (UPI, cards, netbanking). ₹191 to ₹999 per month."/>
-    <meta property="og:url" content="https://isolateclient.in/plans/"/>
-    <meta property="og:site_name" content="Isolate Client"/>
-    <meta property="og:image" content="https://isolateclient.in/og-image.png"/>
-    <meta property="og:image:width" content="1200"/>
-    <meta property="og:image:height" content="630"/>
-    <meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/>
-    <meta name="twitter:card" content="summary_large_image"/>
-    <meta name="twitter:title" content="Solute plans — Isolate Client"/>
-    <meta name="twitter:description" content="Solute ranks for Isolate Client: voice chat and perks, paid with Razorpay (UPI, cards, netbanking). ₹191 to ₹999 per month."/>
-    <meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
+<meta property="og:site_name" content="Isolate Client"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:url" content="https://isolateclient.in/plans/"/>
+<meta property="og:title" content="Solute plans — Isolate Client"/>
+<meta property="og:description" content="Solute ranks for Isolate Client: voice chat and perks, paid with Razorpay (UPI, cards, netbanking). ₹191 to ₹999 per month."/>
+<meta property="og:image" content="https://isolateclient.in/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:site" content="@isolateclient"/>
+<meta name="twitter:creator" content="@isolateclient"/>
+<meta name="twitter:title" content="Solute plans — Isolate Client"/>
+<meta name="twitter:description" content="Solute ranks for Isolate Client: voice chat and perks, paid with Razorpay (UPI, cards, netbanking). ₹191 to ₹999 per month."/>
+<meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 <meta name="description" content="Solute ranks for Isolate Client: voice chat and perks, paid with Razorpay (UPI, cards, netbanking). ₹191 to ₹999 per month.">
 <meta name="theme-color" content="#090b0e">
 <link rel="shortcut icon" href="/favicon.ico"/>
@@ -60,7 +63,7 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
 <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" type="image/png"/>
-<link rel="mask-icon" href="/favicon.svg" color="#34d399"/>
+<link rel="mask-icon" href="/favicon.svg" color="#f57c00"/>
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 /* plans page specifics — redesign: neon lime marks the buy moment, blue stays structure */
@@ -78,13 +81,14 @@
   .p-eyebrow {
     display: inline-flex; align-items: center; gap: 8px;
     font: 600 12px/1 var(--font-body); letter-spacing: .18em; text-transform: uppercase;
-    color: #eeeeee; background: rgba(52,211,153,.14);
-    border: 1px solid rgba(52,211,153,.45);
+    color: #c2410c; background: rgba(245, 124, 0,.14);
+    border: 1px solid rgba(245, 124, 0,.45);
     padding: 8px 13px; border-radius: 999px;
   }
+  html[data-theme="dark"] .p-eyebrow { color: #f57c00; }
   .p-eyebrow::before {
     content: ""; width: 6px; height: 6px; border-radius: 50%;
-    background: #34d399; box-shadow: 0 0 8px rgba(52,211,153,.9);
+    background: #f57c00; box-shadow: 0 0 8px rgba(245, 124, 0,.9);
   }
   .pay-trust { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 22px 0 0; padding: 0; }
   .pay-trust li {
@@ -93,7 +97,7 @@
     color: var(--ink-3); background: #0f1216; border: 1px solid var(--line-2);
     padding: 9px 13px; border-radius: 999px;
   }
-  .pay-trust li::before { content: "✓"; color: #34d399; font-weight: 700; }
+  .pay-trust li::before { content: "✓"; color: #f57c00; font-weight: 700; }
 
   /* hero */
   .hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: calc(var(--margin) * 1.5); align-items: center; margin-top: 3vh; }
@@ -118,13 +122,13 @@
   .rank .price small { display: block; font-size: 15px; font-weight: 400; color: var(--ink-3); letter-spacing: 0; margin-top: 5px; }
   .rank ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; flex: 1; }
   .rank li { font-size: 15px; color: var(--ink-2); padding-left: 20px; position: relative; }
-  .rank li::before { content: "•"; position: absolute; left: 0; color: #34d399; font-weight: 700; }
+  .rank li::before { content: "•"; position: absolute; left: 0; color: #f57c00; font-weight: 700; }
   .rank li.no::before { content: "×"; color: var(--ink-3); }
   .rank .btn { width: 100%; }
   .rank .tag {
     align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .08em;
-    background: #34d399; color: #0d0d0d; padding: 5px 10px; text-transform: uppercase;
-    border: 0; box-shadow: 0 0 16px rgba(52,211,153,0.4);
+    background: #f57c00; color: #fff; padding: 5px 10px; text-transform: uppercase;
+    border: 0; box-shadow: 0 0 16px rgba(245, 124, 0,0.4);
   }
 
   /* comparison table — the answer to "what actually differs" */
@@ -135,7 +139,7 @@
     position: relative; /* contains the abspos .vh spans so they can't widen the document */
     border: 1px solid var(--line-2); border-radius: 8px; background: #131316;
   }
-  .tbl-scroll:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+  .tbl-scroll:focus-visible { outline: 2px solid #f57c00; outline-offset: 2px; }
   .tbl { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14.5px; }
   .tbl th, .tbl td { padding: 13px 14px; border-bottom: 1px solid var(--line-2); text-align: center; }
   .tbl thead th {
@@ -147,14 +151,14 @@
     text-align: left; color: var(--ink-3);
     position: sticky; left: 0; z-index: 2; background: #0f1216;
   }
-  .tbl thead th.col-hot { color: #34d399; box-shadow: inset 0 -2px 0 #34d399; }
+  .tbl thead th.col-hot { color: #f57c00; box-shadow: inset 0 -2px 0 #f57c00; }
   .tbl th[scope="row"] {
     text-align: left; font-weight: 500; font-size: 14.5px; color: var(--ink-2);
     background: #131316; position: sticky; left: 0; z-index: 1; min-width: 200px;
   }
   .tbl tbody tr:last-child th, .tbl tbody tr:last-child td { border-bottom: 0; }
-  .tbl td.col-hot { background: rgba(52,211,153,.05); }
-  .tbl .yes { color: #34d399; font-weight: 700; font-size: 16px; }
+  .tbl td.col-hot { background: rgba(245, 124, 0,.05); }
+  .tbl .yes { color: #f57c00; font-weight: 700; font-size: 16px; }
   .tbl .no { color: #6b6b6b; }
   .tbl-hint { display: none; font-size: 12.5px; color: var(--ink-3); margin-top: 10px; letter-spacing: .06em; text-transform: uppercase; }
   .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -169,7 +173,7 @@
   .outside {
     margin-top: 56px; background: #131316; padding: clamp(24px, 4vw, 40px);
     display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap;
-    border: 1px solid var(--line-2); border-left: 3px solid #34d399; border-radius: 8px;
+    border: 1px solid var(--line-2); border-left: 3px solid #f57c00; border-radius: 8px;
   }
   .outside h2 { font-size: var(--fs-head); letter-spacing: -.02em; }
   .outside p { color: var(--ink-2); margin-top: 8px; max-width: 56ch; }
@@ -185,7 +189,7 @@
   .checkout .panel {
     background: #131316; max-width: 440px; width: 100%;
     padding: clamp(22px, 4vw, 32px); border: 1px solid var(--line-2);
-    border-top: 3px solid #34d399; border-radius: 10px;
+    border-top: 3px solid #f57c00; border-radius: 10px;
     box-shadow: 0 30px 80px rgba(0, 0, 0, .65);
   }
   .checkout h3 { font-size: 20px; letter-spacing: .06em; }
@@ -206,15 +210,15 @@
   }
   .checkout input::placeholder { color: #6b6b6b; }
   .checkout input:focus {
-    border-color: rgba(52,211,153,.55);
-    box-shadow: 0 0 0 4px rgba(52,211,153,.16);
+    border-color: rgba(245, 124, 0,.55);
+    box-shadow: 0 0 0 4px rgba(245, 124, 0,.16);
     outline: none;
   }
   .checkout .acts { display: flex; gap: 10px; margin-top: 22px; }
   .checkout .acts .btn { flex: 1; }
   .checkout .msg { font-size: 14px; margin-top: 14px; min-height: 20px; color: var(--ink-2); }
   .checkout .msg.err { color: #969696; font-weight: 600; }
-  .checkout .msg.ok { color: #34d399; font-weight: 600; }
+  .checkout .msg.ok { color: #f57c00; font-weight: 600; }
 
   @media (max-width: 980px) {
     .hero-grid { grid-template-columns: 1fr; }
@@ -236,11 +240,8 @@
 <style>.top nav a{display:inline-flex;align-items:center;min-height:44px}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="/assets/iso-override.css"/>
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="/assets/fast-override.css"/>
-<link rel="stylesheet" href="/assets/clay-override.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/assets/specsflow-override.css"/>
 <link rel="canonical" href="https://isolateclient.in/plans/"/>
   
 </head>
@@ -252,7 +253,7 @@
     <nav class="bar" aria-label="Primary">
       <div class="links" id="nav-links">
         <a class="nav" href="../">Home</a>
-        <a class="nav" href="../store.html">Store</a>
+        
         <a class="nav" href="../#features">Features</a>
         <a class="nav" href="../faq.html">FAQ</a>
         <a class="nav" href="../team.html">Team</a>
@@ -402,9 +403,9 @@
   <div class="outside rise">
     <div>
       <h2>Outside India?</h2>
-      <p>Razorpay only supports Indian payment methods. Open a ticket in our Discord and we'll get you a rank manually.</p>
+      <p>Razorpay only supports Indian payment methods. Open a support request in our Discord and we'll get you a rank manually.</p>
     </div>
-    <a class="btn accent" href="https://discord.gg/TV2ypJF6TF" rel="noopener">Open a Discord ticket</a>
+    <a class="btn accent" href="https://discord.gg/TV2ypJF6TF" rel="noopener">Contact us on Discord</a>
   </div>
 
   <p class="fine rise">
@@ -432,8 +433,8 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by Shayan &amp; <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
-    <span class="foot-links"><a href="/">Home</a> &middot; <a href="/store.html">Store</a> &middot; <a href="/index.html#features">Features</a> &middot; <a href="/index.html#performance">Performance</a> &middot; <a href="/index.html#screenshots">Screenshots</a> &middot; <a href="/faq.html">FAQ</a> &middot; <a href="/team.html">Team</a> &middot; <a href="/plans">Plans</a> &middot; <a href="/download.html">Download</a> &middot; <a href="/contact.html">Contact</a> &middot; <a href="/track.html">Track</a> &middot; <a href="/uninstall.html">Uninstall</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="https://isolateclient.in/account">My account</a> &middot; <a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a> &middot; <a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a> &middot; <a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a> &middot; <a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
+    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
+    <span class="foot-links"><a href="/">Home</a><a href="/index.html#features">Features</a><a href="/index.html#performance">Performance</a><a href="/index.html#screenshots">Screenshots</a><a href="/faq.html">FAQ</a><a href="/team.html">Team</a><a href="/plans">Plans</a><a href="/store.html">Store</a><a href="/download.html">Download</a><a href="/contact.html">Contact</a><a href="/track.html">Track</a><a href="/uninstall.html">Uninstall</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://isolateclient.in/account">My account</a><a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a><a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
   </div>
 </footer>
 

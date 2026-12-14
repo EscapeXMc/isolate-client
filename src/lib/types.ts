@@ -119,6 +119,8 @@ export interface SystemInfo {
 export interface MsDeviceCode {
   user_code: string;
   verification_uri: string;
+  /** Same page with the code pre-filled (`?otc=`) — what we open for you. */
+  verification_uri_complete?: string;
   interval: number;
 }
 
@@ -128,7 +130,6 @@ export type Page =
   | "mods"
   | "servermgr"
   | "partnerships"
-  | "accounts"
   | "ai"
   | "logs"
   | "settings"
@@ -140,7 +141,9 @@ export type Page =
   | "looks"
   // Accounts flow (titlebar dropdown only — never a rail entry, so no
   // sidebar item is ever active on its screens).
-  | "accountmgr";
+  | "accountmgr"
+  // Cosmetics & Coins — the Store rail entry + the titlebar coin pill.
+  | "cosmetics";
 
 // ---------- Modrinth ----------
 export interface ModrinthHit {

@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "users": {
+      ".read": true,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "coins": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "owned": { "$cosmeticId": { ".validate": "newData.isNumber()" } }
+      }
+    },
+    "admin_log": { ".read": true, ".write": true },
+    "config": { ".read": true, ".write": true },
+    "friends": { ".read": true, ".write": true },
+    "friendships": { ".read": true, ".write": true },
+    "lastMsg": { ".read": true, ".write": true },
+    "messages": { ".read": true, ".write": true },
+    "partnerships": { ".read": true, ".write": true },
+    "presence": { ".read": true, ".write": true },
+    "ranks": { ".read": true, ".write": true },
+    "read": { ".read": true, ".write": true },
+    "releases": { ".read": true, ".write": true },
+    "revision": { ".read": true, ".write": true },
+    "stats": { ".read": true, ".write": true },
+    "subdomains": { ".read": true, ".write": true },
+    "usernames": { ".read": true, ".write": true }
+  }
+}

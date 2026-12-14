@@ -141,9 +141,17 @@ export default function Home() {
 
   const headline = news[0];
   const bannerLabel = headline ? "LATEST NEWS" : "GIVEAWAYS";
-  const bannerTitle = headline?.title ?? "";
-  // pixel font is very wide — shrink long headlines so they stay inside
-  const bannerFont = bannerTitle.length > 34 ? 10 : bannerTitle.length > 20 ? 13 : 18;
+  // Real article art (minecraft.net og:image) when the feed has one — the
+  // old blue placeholder only shows underneath as the fallback.
+  const bannerImg = headline?.image || null;
+  const bannerTitle =
+    headline?.title ?? "Join the Discord for giveaways, events & news";
+  const bannerDate = headline?.date
+    ? new Date(headline.date).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      })
+    : "";
   const openBanner = () => void api.openUrl(headline?.url || DISCORD_URL);
 
   const launchLabel = gameRunning
@@ -158,16 +166,6 @@ export default function Home() {
     <div className="ph">
       {/* ================= HERO ================= */}
       <section className="panel ph-hero">
-        <button
-          className="ph-edit"
-          title="Account"
-          onClick={() => setPage("accounts")}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-            <path d="M3 21v-4L16 4l4 4L7 21zM17.5 2.5l2-.5 2.5 2.5-.5 2z" />
-          </svg>
-        </button>
-
         <div className="ph-stage">
           <div className="ph-tag">{playerName}</div>
           {/* live 3D character wearing this account's real skin */}
@@ -397,12 +395,19 @@ export default function Home() {
             if (e.key === "Enter") openBanner();
           }}
         >
-          <small>{bannerLabel}</small>
-          {bannerTitle && (
-            <div className="ph-ban-txt" style={{ fontSize: bannerFont }}>
-              {bannerTitle}
-            </div>
+          {bannerImg && (
+            <span
+              className="ph-ban-img"
+              style={{ backgroundImage: `url(${bannerImg})` }}
+              aria-hidden
+            />
           )}
+          <span className="ph-ban-shade" aria-hidden />
+          <small>
+            {bannerLabel}
+            {bannerDate && <i className="ph-ban-date">{bannerDate}</i>}
+          </small>
+          <div className="ph-ban-txt">{bannerTitle}</div>
           <span
             className="ph-dc"
             role="button"
@@ -419,7 +424,7 @@ export default function Home() {
               }
             }}
           >
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="#fff" aria-hidden>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="#fff" aria-hidden>
               <path d="M5 7q7-4 14 0l2 10q-3 2-5 2l-1-2q-3 1-6 0l-1 2q-2 0-5-2z" />
             </svg>
           </span>

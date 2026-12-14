@@ -1,35 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-/* TEMPORARY TAKEOVER — frame escapex-clean.vercel.app on every page until
-   2026-12-01 23:59:59 IST. After the deadline this does nothing and the
-   normal site loads untouched (remove this block after Dec 1 if desired). */
-(function () {
-  var END = Date.parse("2026-12-01T23:59:59+05:30");
-  if (!(Date.now() < END)) return;
-  var root = document.documentElement;
-  root.classList.add("iso-takeover");
-  var style = document.createElement("style");
-  style.textContent =
-    "html.iso-takeover,html.iso-takeover body{margin:0;padding:0;overflow:hidden;height:100%;background:#000;}" +
-    "html.iso-takeover body>*:not(#iso-takeover){display:none!important;}" +
-    "#iso-takeover{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;z-index:2147483647;}";
-  (document.head || root).appendChild(style);
-  function mount() {
-    if (document.getElementById("iso-takeover")) return;
-    var frame = document.createElement("iframe");
-    frame.id = "iso-takeover";
-    frame.src = "https://escapex-clean.vercel.app/";
-    frame.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
-    frame.setAttribute("allowfullscreen", "");
-    (document.body || root).appendChild(frame);
-  }
-  if (document.body) mount();
-  else document.addEventListener("DOMContentLoaded", mount);
-})();
-</script>
-
 <script src="/gate.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -38,18 +9,50 @@
 <meta name="color-scheme" content="dark">
 <title>Isolate Client — Launcher Preview</title>
   <meta property="og:type" content="website"/>
-    <meta property="og:title" content="Isolate Client — Launcher Preview"/>
-    <meta property="og:description" content="Download Isolate Client, the free lightweight Minecraft launcher with built-in performance mods, FPS boost and easy mod installation."/>
-    <meta property="og:url" content="https://isolateclient.in/xryloth-client-preview/"/>
-    <meta property="og:site_name" content="Isolate Client"/>
-    <meta property="og:image" content="https://isolateclient.in/og-image.png"/>
-    <meta property="og:image:width" content="1200"/>
-    <meta property="og:image:height" content="630"/>
-    <meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/>
-    <meta name="twitter:card" content="summary_large_image"/>
-    <meta name="twitter:title" content="Isolate Client — Launcher Preview"/>
-    <meta name="twitter:description" content="Download Isolate Client, the free lightweight Minecraft launcher with built-in performance mods, FPS boost and easy mod installation."/>
-    <meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
+<meta property="og:site_name" content="Isolate Client"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:url" content="https://isolateclient.in/xryloth-client-preview/"/>
+<meta property="og:title" content="Isolate Client — Launcher Preview"/>
+<meta property="og:description" content="Isolate Client"/>
+<meta property="og:image" content="https://isolateclient.in/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:site" content="@isolateclient"/>
+<meta name="twitter:creator" content="@isolateclient"/>
+<meta name="twitter:title" content="Isolate Client — Launcher Preview"/>
+<meta name="twitter:description" content="Isolate Client"/>
+<meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -25,9 +25,9 @@ html:root, html body {
   --brand-bright: #e98a1e;
   --accent: #e98a1e;
   --radius: 10px;
-  --font-display: "Oswald", "Russo One", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fredoka", "Nunito Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-body: "Nunito Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-oswald: "Oswald", "Russo One", ui-sans-serif, system-ui, sans-serif;
+  --font-oswald: "Fredoka", "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
   --background: #fff !important;
   --foreground: #191817 !important;
@@ -104,9 +104,11 @@ html .sec-head {
   color: #191817 !important;
   text-wrap: balance;
 }
-html .sec-head span { color: #e98a1e !important; font-style: normal !important; font-family: var(--font-display) !important; letter-spacing: 0.09em !important; }
+html .sec-head span { color: #9a5210 !important; font-style: normal !important; font-family: var(--font-display) !important; letter-spacing: 0.09em !important; }
+html[data-theme="dark"] .sec-head span { color: #e98a1e !important; }
 html .sec-head.text-center { text-align: center; }
-html .meta { color: #9a978f !important; font-size: 12.5px !important; letter-spacing: 0.02em; }
+html .meta { color: #6b6a66 !important; font-size: 12.5px !important; letter-spacing: 0.02em; }
+html[data-theme="dark"] .meta { color: #94A3B8 !important; }
 html .eyebrow, html .chip-muted { color: #6b6a66 !important; }
 
 /* — utility-class beats (chunk CSS + iso var remap) — */

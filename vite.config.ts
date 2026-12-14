@@ -10,7 +10,9 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     watch: {
-      ignored: ["**/src-tauri/**", "**/blueprint/**", "**/assets/**"],
+      // `site/` is the marketing site, not the launcher — watching it made
+      // every save there full-reload the running app.
+      ignored: ["**/src-tauri/**", "**/blueprint/**", "**/assets/**", "**/site/**"],
     },
   },
   build: {

@@ -16,7 +16,7 @@ import {
 } from "reicon-react";
 
 // UI-spec rail (§0.1): 76px wide, 72px items / 8px gaps (80px pitch) —
-// PLAY · PROFILES · EXPLORE · CHAT · LOOKS · SERVERS, then Store (disabled)
+// PLAY · PROFILES · EXPLORE · CHAT · LOOKS · SERVERS, then Store (Cosmetics & Coins)
 // and Settings pinned to the bottom with the version string under it.
 // EXPLORE maps to the mod/resource browser, SERVERS to the server manager.
 // Icons are Reicon (reicon-react) at weight="Filled" — outline icons read as
@@ -76,7 +76,7 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* pinned foot — Store (disabled) · Settings (+ version) */}
+      {/* pinned foot — Store (Cosmetics & Coins) · Settings (+ version) */}
       <div className="sx-rail-foot">
         {isAdmin && (
           <button
@@ -90,7 +90,12 @@ export default function Sidebar() {
           </button>
         )}
         <span className="sx-rail-rule" aria-hidden />
-        <button type="button" className="sx-nav sx-nav-sm sx-dis" disabled title="Coming soon">
+        <button
+          type="button"
+          title="Store"
+          className={`sx-nav sx-nav-sm${page === "cosmetics" ? " on" : ""}`}
+          onClick={() => setPage("cosmetics")}
+        >
           <ShoppingCart size={24} weight="Filled" aria-hidden />
           <span>Store</span>
         </button>

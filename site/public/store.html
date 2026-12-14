@@ -1,43 +1,14 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" class="dark">
 <head>
-<script>
-/* TEMPORARY TAKEOVER — frame escapex-clean.vercel.app on every page until
-   2026-12-01 23:59:59 IST. After the deadline this does nothing and the
-   normal site loads untouched (remove this block after Dec 1 if desired). */
-(function () {
-  var END = Date.parse("2026-12-01T23:59:59+05:30");
-  if (!(Date.now() < END)) return;
-  var root = document.documentElement;
-  root.classList.add("iso-takeover");
-  var style = document.createElement("style");
-  style.textContent =
-    "html.iso-takeover,html.iso-takeover body{margin:0;padding:0;overflow:hidden;height:100%;background:#000;}" +
-    "html.iso-takeover body>*:not(#iso-takeover){display:none!important;}" +
-    "#iso-takeover{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;z-index:2147483647;}";
-  (document.head || root).appendChild(style);
-  function mount() {
-    if (document.getElementById("iso-takeover")) return;
-    var frame = document.createElement("iframe");
-    frame.id = "iso-takeover";
-    frame.src = "https://escapex-clean.vercel.app/";
-    frame.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
-    frame.setAttribute("allowfullscreen", "");
-    (document.body || root).appendChild(frame);
-  }
-  if (document.body) mount();
-  else document.addEventListener("DOMContentLoaded", mount);
-})();
-</script>
-
 <script src="/gate.js"></script>
 <script src="/page-fx.js"></script>
 <link rel="stylesheet" href="/fontawesome/v7.2.0/css/all.css"/>
 
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Isolate Client Store — Minecraft Java Edition Account | IsolateClient</title>
-<meta name="description" content="Buy a Minecraft Java Edition Account from Isolate Client for ₹1,250. Open a Discord ticket to buy and get your account delivered. One product, one clear price."/>
+<title>Isolate Client Store — Minecraft Account & Cosmetics | IsolateClient</title>
+<meta name="description" content="Buy a Minecraft Java Edition Account for ₹1,250 and spend Isolate Coins on capes, skins and ely cosmetics. Pay securely with Razorpay."/>
 <meta name="keywords" content="Isolate Client store, Minecraft Java Edition account, buy Minecraft account, IsolateClient store"/>
 <meta name="theme-color" content="#0a0a0a"/>
 <link rel="canonical" href="https://isolateclient.in/store"/>
@@ -46,18 +17,51 @@
 <meta property="og:site_name" content="Isolate Client"/>
 <meta property="og:locale" content="en_US"/>
 <meta property="og:url" content="https://isolateclient.in/store"/>
-<meta property="og:title" content="Isolate Client Store — Minecraft Java Edition Account"/>
-<meta property="og:description" content="Minecraft Java Edition Account for ₹1,250. Open a Discord ticket to buy — one product, one clear price."/>
+<meta property="og:title" content="Isolate Client Store — Minecraft Account & Cosmetics"/>
+<meta property="og:description" content="Buy a Minecraft Java Edition Account for ₹1,250 and spend Isolate Coins on capes, skins and ely cosmetics."/>
 <meta property="og:image" content="https://isolateclient.in/og-image.png"/>
-<meta property="og:image:width" content="1600"/>
-<meta property="og:image:height" content="900"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
 <meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:site" content="@isolateclient"/>
 <meta name="twitter:creator" content="@isolateclient"/>
-<meta name="twitter:title" content="Isolate Client Store — Minecraft Java Edition Account"/>
-<meta name="twitter:description" content="Minecraft Java Edition Account for ₹1,250. Open a Discord ticket to buy."/>
+<meta name="twitter:title" content="Isolate Client Store — Minecraft Account & Cosmetics"/>
+<meta name="twitter:description" content="Buy a Minecraft Java Edition Account for ₹1,250 and spend Isolate Coins on capes, skins and ely cosmetics."/>
 <meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <meta name="google-site-verification" content="XLHyHLzxrX9dOIzV3LxwH6eY3oIbUDtD-8IEKRMbF0s"/>
 <meta name="robots" content="index, follow"/>
 <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large"/>
@@ -73,7 +77,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"/>
 <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" type="image/png"/>
-<link rel="mask-icon" href="favicon.svg" color="#34d399"/>
+<link rel="mask-icon" href="favicon.svg" color="#ff7717"/>
 <link rel="manifest" href="/manifest.json"/>
 
 <script src="/theme-boot.js"></script>
@@ -267,6 +271,66 @@ h1 .accent{color:var(--st-accent)}
 .step b{display:block; font-size:13px; letter-spacing:.04em; color:var(--st-text); margin-bottom:5px; font-weight:600}
 .step span{font-size:13.5px; color:var(--st-muted); line-height:1.55}
 
+/* ── Razorpay checkout dialog ──────────────────────────────── */
+.st-checkout{
+  position:fixed; inset:0; background:rgba(15,23,42,.72);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  display:none; align-items:center; justify-content:center; padding:20px; z-index:60;
+}
+.st-checkout.open{display:flex}
+.st-checkout .panel{
+  background:var(--st-card); border:1px solid var(--st-line);
+  border-top:3px solid var(--st-accent); border-radius:16px;
+  max-width:440px; width:100%; padding:clamp(22px,4vw,30px);
+  box-shadow:0 30px 80px rgba(0,0,0,.45); text-align:left;
+}
+.st-checkout h3{
+  font-size:19px; letter-spacing:.05em; margin:0 0 4px;
+  color:var(--st-text) !important;
+}
+.st-checkout .sum{
+  display:grid; gap:8px; margin-top:14px; padding:13px 15px;
+  background:var(--st-card-2); border:1px solid var(--st-line); border-radius:10px;
+}
+.st-checkout .row{display:flex; justify-content:space-between; font-size:14.5px; color:var(--st-muted)}
+.st-checkout .row strong{color:var(--st-text); font-weight:600}
+.st-checkout label{
+  display:block; font-size:12px; color:var(--st-dim); margin:18px 0 6px;
+  letter-spacing:.05em; text-transform:uppercase; font-weight:700;
+}
+.st-checkout input{
+  width:100%; font:400 16px var(--font-body,inherit); color:var(--st-text);
+  background:var(--st-input); border:1px solid var(--st-line);
+  border-radius:9px; padding:12px 13px;
+}
+.st-checkout input::placeholder{color:var(--st-dim)}
+.st-checkout input:focus{
+  border-color:var(--st-accent); outline:none;
+  box-shadow:0 0 0 4px var(--st-accent-soft);
+}
+.st-checkout .msg{font-size:13.5px; margin-top:12px; min-height:18px; color:var(--st-muted); line-height:1.5}
+.st-checkout .msg.err{color:var(--st-accent-text); font-weight:600}
+.st-checkout .msg.ok{color:var(--st-ok); font-weight:600}
+.st-checkout .acts{display:flex; gap:10px; margin-top:20px}
+.st-checkout .acts .btn{flex:1; justify-content:center}
+.st-checkout .btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:46px; padding:0 18px; border-radius:999px; font-size:14px;
+  font-weight:700; cursor:pointer; border:1px solid var(--st-line);
+  background:var(--st-card-2); color:var(--st-text); font-family:inherit;
+}
+.st-checkout .btn:hover{border-color:var(--st-accent)}
+.st-checkout .btn.accent{
+  background:var(--st-accent); color:var(--st-accent-ink); border-color:var(--st-accent);
+}
+.st-checkout .btn.accent:hover{filter:brightness(1.07)}
+.st-checkout .btn:disabled{opacity:.6; cursor:progress}
+.st-checkout .trust{
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  margin-top:14px; font-size:11.5px; color:var(--st-dim); letter-spacing:.03em;
+}
+.st-checkout .trust i{color:var(--st-ok)}
+
 [hidden]{display:none !important}
 
 /* ── footer ─────────────────────────────────────────────────── */
@@ -301,10 +365,256 @@ footer.foot{border-top:1px solid var(--st-line); margin-top:64px; padding:28px 0
   nav.bar .links a.active{color:var(--st-accent)}
   .st-box{padding:22px}
 }
+/* ── section headings ───────────────────────────────────────── */
+.co-sec{max-width:940px; margin:44px auto 0; text-align:left}
+.co-sec h2{
+  font-family:var(--font-display); font-size:clamp(21px,3vw,27px); font-weight:600;
+  letter-spacing:-.01em; margin:0 0 4px; color:var(--st-text) !important;
+}
+.co-sec .co-lede{color:var(--st-muted); font-size:14.5px; margin:0 0 18px}
+
+/* ── generic card ───────────────────────────────────────────── */
+.co-card{
+  background:var(--st-card); border:1px solid var(--st-line); border-radius:18px;
+  padding:24px; box-shadow:var(--st-shadow-sm);
+}
+
+/* ── auth card ──────────────────────────────────────────────── */
+.co-auth{max-width:440px; margin:34px auto 0}
+.co-tabs{display:flex; gap:8px; margin-bottom:16px}
+.co-tab{
+  flex:1; min-height:42px; border-radius:999px; border:1px solid var(--st-line);
+  background:var(--st-card-2); color:var(--st-muted); font-family:inherit;
+  font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  cursor:pointer; transition:border-color .15s, color .15s;
+}
+.co-tab:hover{border-color:var(--st-accent); color:var(--st-text)}
+.co-tab.active{background:var(--st-accent); border-color:var(--st-accent); color:var(--st-accent-ink)}
+.co-field{display:block; font-size:12px; color:var(--st-dim); margin:14px 0 6px; letter-spacing:.05em; text-transform:uppercase; font-weight:700}
+.co-input{
+  width:100%; font:400 16px inherit; color:var(--st-text);
+  background:var(--st-input); border:1px solid var(--st-line);
+  border-radius:9px; padding:12px 13px;
+}
+.co-input::placeholder{color:var(--st-dim)}
+.co-input:focus{border-color:var(--st-accent); outline:none; box-shadow:0 0 0 4px var(--st-accent-soft)}
+.co-msg{font-size:13.5px; margin-top:12px; min-height:18px; color:var(--st-muted); line-height:1.5}
+.co-msg.err{color:var(--st-accent-text); font-weight:600}
+.co-msg.ok{color:var(--st-ok); font-weight:600}
+.co-forgot{
+  display:inline-block; margin-top:10px; font-size:13px; font-weight:600;
+  color:var(--st-accent-text); cursor:pointer; background:none; border:none;
+  padding:0; font-family:inherit;
+}
+.co-forgot:hover{text-decoration:underline}
+.co-submit{
+  width:100%; min-height:50px; margin-top:18px; border-radius:999px; border:none;
+  background:var(--st-accent); color:var(--st-accent-ink);
+  font-family:inherit; font-size:14px; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; cursor:pointer; transition:filter .15s, transform .15s;
+}
+.co-submit:hover{filter:brightness(1.07)}
+.co-submit:active{transform:translateY(1px)}
+.co-submit:disabled{opacity:.65; cursor:progress}
+.co-auth .co-fine{font-size:12.5px; color:var(--st-dim); margin-top:14px; line-height:1.5; text-align:center}
+
+/* ── wallet card ────────────────────────────────────────────── */
+.co-wallet{max-width:940px; margin:34px auto 0}
+.co-wallet .co-row{display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap}
+.co-bal-label{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--st-dim); font-weight:700}
+.co-bal{
+  font-family:var(--font-display); font-size:clamp(38px,6vw,54px); font-weight:600;
+  color:var(--st-accent); line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+}
+.co-bal small{font-size:15px; color:var(--st-dim); font-weight:600; letter-spacing:.08em; margin-left:8px; text-transform:uppercase}
+.co-bal-coin{
+  display:inline-grid; place-items:center; width:44px; height:44px; border-radius:50%;
+  background:var(--st-accent-soft); color:var(--st-accent-text); font-size:20px; flex:none;
+}
+.co-wallet .co-who{font-size:13.5px; color:var(--st-muted); word-break:break-all}
+.co-wallet .co-who b{color:var(--st-text); font-weight:600}
+.co-signout{
+  min-height:42px; padding:0 18px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--st-line); background:var(--st-card-2);
+  color:var(--st-text); font-family:inherit; font-size:13px; font-weight:700;
+  letter-spacing:.05em; text-transform:uppercase;
+}
+.co-signout:hover{border-color:var(--st-accent); color:var(--st-accent-text)}
+.co-starter{
+  display:flex; gap:9px; align-items:flex-start; margin-top:16px; padding:12px 14px;
+  background:var(--st-ok-soft); border:1px solid color-mix(in srgb, var(--st-ok) 30%, transparent);
+  border-radius:12px; font-size:13.5px; color:var(--st-muted); line-height:1.5;
+}
+.co-starter i{color:var(--st-ok); margin-top:3px}
+.co-starter strong{color:var(--st-text); font-weight:600}
+
+/* ── catalog toolbar ────────────────────────────────────────── */
+.co-tools{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px}
+.co-search{
+  flex:1; min-width:200px; font:400 15px inherit; color:var(--st-text);
+  background:var(--st-input); border:1px solid var(--st-line);
+  border-radius:999px; padding:11px 18px;
+}
+.co-search::placeholder{color:var(--st-dim)}
+.co-search:focus{border-color:var(--st-accent); outline:none; box-shadow:0 0 0 4px var(--st-accent-soft)}
+.co-chip{
+  min-height:40px; padding:0 16px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--st-line); background:var(--st-card);
+  color:var(--st-muted); font-family:inherit; font-size:13px; font-weight:700;
+  letter-spacing:.04em; transition:border-color .15s, color .15s;
+}
+.co-chip:hover{border-color:var(--st-accent); color:var(--st-text)}
+.co-chip.active{background:var(--st-accent-soft); border-color:var(--st-accent); color:var(--st-accent-text)}
+.co-count{font-size:13px; color:var(--st-dim); margin:0 0 12px; font-variant-numeric:tabular-nums}
+
+/* ── catalog grid ───────────────────────────────────────────── */
+.co-grid{display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.co-item{
+  background:var(--st-card); border:1px solid var(--st-line); border-radius:16px;
+  padding:12px; box-shadow:var(--st-shadow-sm); display:flex; flex-direction:column;
+  transition:border-color .15s, transform .15s;
+}
+.co-item:hover{border-color:color-mix(in srgb, var(--st-accent) 45%, transparent); transform:translateY(-2px)}
+.co-item.owned{border-color:color-mix(in srgb, var(--st-ok) 45%, transparent)}
+.co-thumb{
+  position:relative; aspect-ratio:1/1; border-radius:10px; overflow:hidden;
+  background:
+    conic-gradient(from 90deg at 1px 1px, transparent 75%, var(--st-line-soft) 0) 0 0/14px 14px,
+    var(--st-card-2);
+  border:1px solid var(--st-line-soft);
+  display:grid; place-items:center;
+}
+.co-thumb img{
+  width:100%; height:100%; object-fit:contain; padding:8px;
+  image-rendering:pixelated; image-rendering:crisp-edges;
+}
+.co-thumb canvas.co-3d{width:100%; height:100%; display:block; padding:4px; box-sizing:border-box; cursor:grab}
+.co-thumb .co-noimg{color:var(--st-dim); font-size:26px}
+.co-src{
+  position:absolute; top:6px; left:6px; font-size:9px; font-weight:800;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--st-muted);
+  background:color-mix(in srgb, var(--st-card) 88%, transparent);
+  border:1px solid var(--st-line); border-radius:999px; padding:3px 8px;
+}
+.co-owned-tag{
+  position:absolute; top:6px; right:6px; font-size:9px; font-weight:800;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--st-ok);
+  background:var(--st-ok-soft); border:1px solid color-mix(in srgb, var(--st-ok) 40%, transparent);
+  border-radius:999px; padding:3px 8px;
+}
+.co-item h3{
+  font-size:14px; font-weight:700; margin:10px 0 2px; color:var(--st-text);
+  line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.co-item .co-kind{font-size:11.5px; color:var(--st-dim); letter-spacing:.06em; text-transform:uppercase; font-weight:700}
+.co-item .co-price-row{display:flex; align-items:center; justify-content:space-between; margin-top:9px; gap:8px; flex-wrap:wrap}
+.co-item .co-price{
+  font-family:var(--font-display); font-size:19px; font-weight:600;
+  color:var(--st-accent); font-variant-numeric:tabular-nums;
+  white-space:nowrap; flex:none;
+}
+.co-item .co-price i{font-size:.7em; margin-right:4px}
+.co-buy{
+  min-height:34px; padding:0 13px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--st-line); background:var(--st-card-2);
+  color:var(--st-text); font-family:inherit; font-size:12px; font-weight:800;
+  letter-spacing:.05em; text-transform:uppercase; transition:border-color .15s, background .15s;
+  flex:none; white-space:nowrap;
+}
+.co-buy:hover{border-color:var(--st-accent); color:var(--st-accent-text)}
+.co-buy.go{background:var(--st-accent); border-color:var(--st-accent); color:var(--st-accent-ink)}
+.co-buy.go:hover{filter:brightness(1.07); color:var(--st-accent-ink)}
+.co-buy:disabled{cursor:default; opacity:.75}
+.co-buy.owned{background:var(--st-ok-soft); border-color:color-mix(in srgb, var(--st-ok) 40%, transparent); color:var(--st-ok)}
+.co-empty{color:var(--st-dim); font-size:14.5px; padding:26px 4px; text-align:center}
+
+/* ── history ────────────────────────────────────────────────── */
+.co-hist-wrap{overflow-x:auto}
+.co-hist{width:100%; border-collapse:collapse; font-size:14px}
+.co-hist th{
+  text-align:left; font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--st-dim); font-weight:800; padding:0 12px 10px; border-bottom:1px solid var(--st-line);
+}
+.co-hist td{padding:12px; border-bottom:1px solid var(--st-line-soft); color:var(--st-muted); vertical-align:top}
+.co-hist tr:last-child td{border-bottom:none}
+.co-hist td.item{color:var(--st-text); font-weight:600}
+.co-hist td.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+.co-hist td.num.pos{color:var(--st-ok); font-weight:700}
+.co-hist td.num.neg{color:var(--st-accent-text); font-weight:700}
+.co-hist .co-when{white-space:nowrap; font-size:13px}
+
+/* ── steps ──────────────────────────────────────────────────── */
+.co-steps{display:grid; gap:16px; grid-template-columns:1fr; max-width:940px; margin:44px auto 0; text-align:left}
+@media(min-width:640px){.co-steps{grid-template-columns:repeat(3,1fr)}}
+.co-step{
+  background:var(--st-card); border:1px solid var(--st-line); border-radius:18px;
+  padding:20px; box-shadow:var(--st-shadow-sm);
+}
+.co-step .n{
+  display:grid; place-items:center; width:30px; height:30px; border-radius:999px;
+  background:var(--st-accent-soft); color:var(--st-accent-text);
+  font-size:13px; font-weight:700; margin-bottom:11px;
+}
+.co-step b{display:block; font-size:13px; letter-spacing:.04em; color:var(--st-text); margin-bottom:5px; font-weight:600}
+.co-step span{font-size:13.5px; color:var(--st-muted); line-height:1.55}
+
+/* ── confirm dialog ─────────────────────────────────────────── */
+.st-checkout{
+  position:fixed; inset:0; background:rgba(15,23,42,.72);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  display:none; align-items:center; justify-content:center; padding:20px; z-index:60;
+}
+.st-checkout.open{display:flex}
+.st-checkout .panel{
+  background:var(--st-card); border:1px solid var(--st-line);
+  border-top:3px solid var(--st-accent); border-radius:16px;
+  max-width:440px; width:100%; padding:clamp(22px,4vw,30px);
+  box-shadow:0 30px 80px rgba(0,0,0,.45); text-align:left;
+}
+.st-checkout h3{font-size:19px; letter-spacing:.05em; margin:0 0 4px; color:var(--st-text) !important}
+.st-checkout .sum{
+  display:grid; gap:8px; margin-top:14px; padding:13px 15px;
+  background:var(--st-card-2); border:1px solid var(--st-line); border-radius:10px;
+}
+.st-checkout .row{display:flex; justify-content:space-between; font-size:14.5px; color:var(--st-muted)}
+.st-checkout .row strong{color:var(--st-text); font-weight:600; font-variant-numeric:tabular-nums}
+.st-checkout .msg{font-size:13.5px; margin-top:12px; min-height:18px; color:var(--st-muted); line-height:1.5}
+.st-checkout .msg.err{color:var(--st-accent-text); font-weight:600}
+.st-checkout .msg.ok{color:var(--st-ok); font-weight:600}
+.st-checkout .acts{display:flex; gap:10px; margin-top:20px}
+.st-checkout .acts .btn{flex:1; justify-content:center}
+.st-checkout .btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:46px; padding:0 18px; border-radius:999px; font-size:14px;
+  font-weight:700; cursor:pointer; border:1px solid var(--st-line);
+  background:var(--st-card-2); color:var(--st-text); font-family:inherit;
+}
+.st-checkout .btn:hover{border-color:var(--st-accent)}
+.st-checkout .btn.accent{background:var(--st-accent); color:var(--st-accent-ink); border-color:var(--st-accent)}
+.st-checkout .btn.accent:hover{filter:brightness(1.07)}
+.st-checkout .btn:disabled{opacity:.6; cursor:progress}
+.st-checkout .trust{
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  margin-top:14px; font-size:11.5px; color:var(--st-dim); letter-spacing:.03em;
+}
+.st-checkout .trust i{color:var(--st-ok)}
+
+/* ── toast ──────────────────────────────────────────────────── */
+.co-toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px);
+  background:var(--st-card); color:var(--st-text); border:1px solid var(--st-line);
+  border-left:4px solid var(--st-accent); border-radius:12px;
+  padding:13px 20px; font-size:14px; font-weight:600; box-shadow:0 18px 44px rgba(0,0,0,.35);
+  opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:80; max-width:90vw;
+}
+.co-toast.show{opacity:1; transform:translate(-50%,0)}
+.co-toast.ok{border-left-color:var(--st-ok)}
+.co-toast.err{border-left-color:var(--st-accent)}
+
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet"/>
 
 <script type="application/ld+json">
 {
@@ -314,7 +624,7 @@ footer.foot{border-top:1px solid var(--st-line); margin-top:64px; padding:28px 0
       "@type": "Product",
       "@id": "https://isolateclient.in/store#product",
       "name": "Minecraft Java Edition Account",
-      "description": "A Minecraft Java Edition account, sold by Isolate Client for a flat price of 1250 INR. Orders are completed through a Discord support ticket.",
+      "description": "A Minecraft Java Edition account, sold by Isolate Client for a flat price of 1250 INR. Pay securely online with Razorpay (UPI, cards, netbanking).",
       "brand": { "@type": "Brand", "name": "Isolate Client" },
       "image": "https://isolateclient.in/og-image.png",
       "url": "https://isolateclient.in/store",
@@ -348,6 +658,7 @@ footer.foot{border-top:1px solid var(--st-line); margin-top:64px; padding:28px 0
       <div class="links" id="nav-links">
         <a class="nav" href="/">Home</a>
         <a class="nav active" href="/store.html" aria-current="page">Store</a>
+        <a class="nav" href="/coins">Coins</a>
         <a class="nav" href="/index.html#features">Features</a>
         <a class="nav" href="/faq.html">FAQ</a>
         <a class="nav" href="/team.html">Team</a>
@@ -367,13 +678,13 @@ footer.foot{border-top:1px solid var(--st-line); margin-top:64px; padding:28px 0
 <main class="wrap st-hero" id="main-content">
 
   <section class="hero">
-    <span class="issuer"><span class="dot" aria-hidden="true"></span>Minecraft Java Edition &middot; one product</span>
-    <h1>Minecraft Java Edition <span class="accent">Account</span></h1>
-    <p class="sub">One item in the store, one clear price. Open a Discord ticket to buy, and the account is handed over to you there.</p>
+    <span class="issuer"><span class="dot" aria-hidden="true"></span>Minecraft &middot; account & cosmetics</span>
+    <h1>Minecraft <span class="accent">Account</span> & Cosmetics</h1>
+    <p class="sub">One account, one clear price &mdash; plus the full cosmetics catalog, bought with Isolate Coins. Pay online with <strong>Razorpay</strong>, and the account is delivered to you in Discord.</p>
   </section>
 
   <section class="st-box bg-card" aria-labelledby="product-name">
-    <span class="st-tag">In stock &middot; sold through a Discord ticket</span>
+    <span class="st-tag">In stock &middot; Razorpay checkout</span>
     <h2 class="st-name" id="product-name">Minecraft Java Edition Account</h2>
 
     <div class="st-price-row">
@@ -381,51 +692,168 @@ footer.foot{border-top:1px solid var(--st-line); margin-top:64px; padding:28px 0
       <span class="st-cur">INR &middot; one-time</span>
     </div>
 
-    <p class="st-desc">A full <strong>Minecraft Java Edition</strong> account for a flat <strong>&#8377;1,250</strong>. No subscriptions, no tiers, no basket &mdash; the store sells this one thing and completes the order with you in Discord.</p>
+    <p class="st-desc">A full <strong>Minecraft Java Edition</strong> account for a flat <strong>&#8377;1,250</strong>. No subscriptions, no tiers, no basket &mdash; the Java account is delivered via Discord; capes, skins and ely cosmetics are bought with Isolate Coins below.</p>
 
     <ul class="st-list">
       <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><strong>Java Edition</strong> &mdash; plays on Windows and Linux through the Isolate Client launcher.</span></li>
       <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><strong>Flat &#8377;1,250</strong> &mdash; the price you see is the price you pay, one time.</span></li>
-      <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><strong>UPI payment</strong> &mdash; pay the &#8377;1,250 with any UPI app once your ticket is open. No card, no account needed.</span></li>
-      <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><strong>Handled in a ticket</strong> &mdash; once payment confirms, a staff member delivers the account with you.</span></li>
+      <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><strong>Razorpay checkout</strong> &mdash; pay the &#8377;1,250 with UPI, card or netbanking. Secure, instant, no account needed.</span></li>
+      <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><strong>Handled in a ticket</strong> &mdash; once Razorpay confirms payment, a staff member delivers the account with you.</span></li>
       <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><strong>Works with Isolate Client</strong> &mdash; sign in with the same email you use in the launcher.</span></li>
     </ul>
 
     <button class="btn primary clay-btn-primary st-cta" type="button" id="st-pay">
-      <i class="fa-brands fa-discord" aria-hidden="true"></i>
-      <span class="st-cta-label">Buy &#8377;1,250 with a Discord ticket</span>
+      <i class="fa-solid fa-credit-card" aria-hidden="true"></i>
+      <span class="st-cta-label">Buy &#8377;1,250 with Razorpay</span>
     </button>
 
-    <p class="st-note" id="st-pay-note">Tap the buy button to open the <strong>Isolate Client Discord</strong> &mdash; a staff member takes your order there and hands over the account once payment confirms.</p>
+    <p class="st-note" id="st-pay-note">Tap the buy button to open secure <strong>Razorpay checkout</strong> &mdash; pay the &#8377;1,250 with UPI, card or netbanking, then we deliver your account in Discord.</p>
   </section>
 
   <section class="steps" aria-label="How buying works">
     <div class="step">
       <span class="n">1</span>
-      <b>Open Discord</b>
-      <span>Hit the buy button and open a ticket in the Isolate Client Discord.</span>
+      <b>Enter your email</b>
+      <span>Tap the buy button and add the email you want your order receipt sent to.</span>
     </div>
     <div class="step">
       <span class="n">2</span>
       <b>Pay ₹1,250</b>
-      <span>Send the payment as instructed in the ticket &mdash; any UPI app works.</span>
+      <span>Complete the payment in Razorpay with UPI, card or netbanking.</span>
     </div>
     <div class="step">
       <span class="n">3</span>
       <b>Account delivered</b>
-      <span>The Minecraft Java Edition account is handed over to you inside the Discord ticket.</span>
+      <span>Once payment confirms, the Minecraft Java Edition account is handed over to you in Discord.</span>
     </div>
   </section>
 
+  <!-- ── sign in / register ─────────────────────────────────── -->
+  <section class="co-card co-auth" id="co-auth" aria-labelledby="co-auth-title" hidden>
+    <div class="co-tabs" role="tablist" aria-label="Account">
+      <button class="co-tab active" id="co-tab-in" type="button" role="tab" aria-selected="true">Sign in</button>
+      <button class="co-tab" id="co-tab-up" type="button" role="tab" aria-selected="false">Register</button>
+    </div>
+    <h2 id="co-auth-title" style="font-family:var(--font-display);font-size:22px;font-weight:600;margin:0;color:var(--st-text)!important">Your coin wallet</h2>
+    <p class="co-lede" style="margin:4px 0 0">Sign in with the same email you use in the launcher.</p>
+
+    <form id="co-auth-form" novalidate>
+      <label class="co-field" for="co-email">Email</label>
+      <input class="co-input" id="co-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
+      <label class="co-field" for="co-pass">Password</label>
+      <input class="co-input" id="co-pass" type="password" autocomplete="current-password" placeholder="••••••••" required minlength="6">
+      <div class="co-msg" id="co-auth-msg" role="status"></div>
+      <button class="co-submit" id="co-auth-submit" type="submit">Sign in</button>
+    </form>
+    <button class="co-forgot" id="co-forgot" type="button">Forgot your password?</button>
+    <p class="co-fine">New here? Register with any email &mdash; you start with <strong>500 free coins</strong>. Your balance and cosmetics are shared with the launcher.</p>
+  </section>
+
+  <!-- ── wallet ─────────────────────────────────────────────── -->
+  <section class="co-card co-wallet" id="co-wallet" aria-labelledby="co-wallet-title" hidden>
+    <div class="co-row">
+      <div style="display:flex; align-items:center; gap:16px">
+        <span class="co-bal-coin" aria-hidden="true"><i class="fa-solid fa-coins"></i></span>
+        <div>
+          <span class="co-bal-label" id="co-wallet-title">Balance</span>
+          <div class="co-bal"><span id="co-balance">—</span><small>coins</small></div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap">
+        <span class="co-who">Signed in as <b id="co-who-email"></b></span>
+        <button class="co-signout" id="co-signout" type="button">Sign out</button>
+      </div>
+    </div>
+    <div class="co-starter">
+      <i class="fa-solid fa-gift" aria-hidden="true"></i>
+      <span>Every new account gets <strong>500 Isolate Coins free</strong>, granted once. Coins never expire and stay with your account across the site and the launcher.</span>
+    </div>
+  </section>
+
+  <!-- ── catalog ────────────────────────────────────────────── -->
+  <section class="co-sec" aria-labelledby="co-catalog-title">
+    <h2 id="co-catalog-title">Spend coins on cosmetics</h2>
+    <p class="co-lede">The exact catalog the launcher ships with &mdash; prices match the mod to the coin. Click a cosmetic to buy it; it unlocks everywhere at once.</p>
+
+    <div class="co-tools" role="search">
+      <input class="co-search" id="co-search" type="search" placeholder="Search 377 cosmetics…" aria-label="Search cosmetics">
+      <button class="co-chip active" type="button" data-cat="all">All</button>
+      <button class="co-chip" type="button" data-cat="cape">Capes</button>
+      <button class="co-chip" type="button" data-cat="skins">Skins</button>
+    </div>
+    <p class="co-count" id="co-count">Loading catalog…</p>
+    <div class="co-grid" id="co-grid"></div>
+  </section>
+
+  <!-- ── purchase history ───────────────────────────────────── -->
+  <section class="co-sec" aria-labelledby="co-hist-title">
+    <h2 id="co-hist-title">Purchase history</h2>
+    <p class="co-lede">Everything you've bought with coins, newest first.</p>
+    <div class="co-card co-hist-wrap">
+      <table class="co-hist" id="co-hist">
+        <thead>
+          <tr><th>Item</th><th style="text-align:right">Coins</th><th>When</th><th style="text-align:right">Balance after</th></tr>
+        </thead>
+        <tbody id="co-hist-body">
+          <tr><td colspan="4" class="co-empty">Sign in to see your purchases.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Razorpay checkout dialog -->
+  <div class="st-checkout" id="st-checkout" role="dialog" aria-modal="true" aria-labelledby="st-co-title">
+    <div class="panel">
+      <h3 id="st-co-title">Checkout</h3>
+      <div class="sum">
+        <div class="row"><span>Item</span><strong id="st-co-item">Minecraft Java Edition Account</strong></div>
+        <div class="row"><span>Amount</span><strong id="st-co-amount">&#8377;1,250</strong></div>
+      </div>
+      <label for="st-co-email">Email (for your order receipt)</label>
+      <input id="st-co-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+      <div class="msg" id="st-co-msg"></div>
+      <div class="acts">
+        <button class="btn" id="st-co-cancel" type="button">Cancel</button>
+        <button class="btn accent" id="st-co-pay" type="button">Pay with Razorpay</button>
+      </div>
+      <div class="trust"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Secured by Razorpay &mdash; UPI, cards &amp; netbanking</div>
+    </div>
+  </div>
+
+  <!-- ── confirm dialog ─────────────────────────────────────── -->
+  <div class="st-checkout" id="co-confirm" role="dialog" aria-modal="true" aria-labelledby="co-confirm-title">
+    <div class="panel">
+      <h3 id="co-confirm-title">Confirm purchase</h3>
+      <div class="sum">
+        <div class="row"><span>Item</span><strong id="co-cf-item">—</strong></div>
+        <div class="row"><span>Price</span><strong id="co-cf-price">—</strong></div>
+        <div class="row"><span>Balance after</span><strong id="co-cf-after">—</strong></div>
+      </div>
+      <div class="msg" id="co-cf-msg"></div>
+      <div class="acts">
+        <button class="btn" id="co-cf-cancel" type="button">Cancel</button>
+        <button class="btn accent" id="co-cf-go" type="button">Confirm &amp; buy</button>
+      </div>
+      <div class="trust"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Unlocks instantly &mdash; same balance in the launcher</div>
+    </div>
+  </div>
+
+<div class="co-toast" id="co-toast" role="status" aria-live="polite"></div>
 </main>
 
 <footer class="foot">
   <div class="wrap">
-    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by Shayan &amp; <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
+    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
     <span class="foot-links"><a href="/">Home</a> &middot; <a href="/store.html">Store</a> &middot; <a href="/index.html#features">Features</a> &middot; <a href="/index.html#performance">Performance</a> &middot; <a href="/index.html#screenshots">Screenshots</a> &middot; <a href="/faq.html">FAQ</a> &middot; <a href="/subdomains">Subdomains</a> &middot; <a href="/team.html">Team</a> &middot; <a href="/plans">Plans</a> &middot; <a href="/download.html">Download</a> &middot; <a href="/contact.html">Contact</a> &middot; <a href="/track.html">Track</a> &middot; <a href="/uninstall.html">Uninstall</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="https://isolateclient.in/account">My account</a> &middot; <a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a> &middot; <a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a> &middot; <a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a> &middot; <a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
   </div>
 </footer>
 
+<script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="/vendor/skinview3d.bundle.js"></script>
+<script src="/cosmetics.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════
    Store page controller — hamburger.
@@ -457,149 +885,157 @@ footer.foot{border-top:1px solid var(--st-line); margin-top:64px; padding:28px 0
 })();
 
 /* ═══════════════════════════════════════════════════════════════
-   UPI checkout (YOUPI PG).
+   Razorpay checkout — Store (Minecraft Java Edition Account).
 
-   The merchant key never reaches this page: POST /api/create-youpi-order
-   mints the session server-side and returns only a checkout URL. The SDK
-   is loaded from that URL's own origin, so the same code works against the
-   local gateway and production with no host baked into the markup.
+   The secret never reaches this page: POST /api/create-order mints the
+   Razorpay order server-side and returns only the publishable key id and
+   order id. The price is fixed server-side (₹1,250), so a tampered
+   amount in this page can never underpay.
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   "use strict";
 
-  var btn = document.getElementById("st-pay");
-  var note = document.getElementById("st-pay-note");
-  if (!btn) return;
-
-  var label = btn.querySelector(".st-cta-label");
-  var idleLabel = label ? label.textContent : "";
-  var pending = false;
-
-  // UPI checkout is on hold: the buy button opens the Discord ticket instead.
-  // Flip to true once the gateway has a public URL to re-enable instant UPI.
-  var UPI_ENABLED = false;
+  var ITEM = "mc-account";
+  var ITEM_LABEL = "Minecraft Java Edition Account";
+  var AMOUNT = 125000; // ₹1,250 in paise — server charges this regardless.
   var DISCORD_TICKET = "https://discord.gg/TV2ypJF6TF";
+
+  var buyBtn = document.getElementById("st-pay");
+  var note = document.getElementById("st-pay-note");
+  var dlg = document.getElementById("st-checkout");
+  var msg = document.getElementById("st-co-msg");
+  var payBtn = document.getElementById("st-co-pay");
+  var cancelBtn = document.getElementById("st-co-cancel");
+  var emailInput = document.getElementById("st-co-email");
+  if (!buyBtn || !dlg || !payBtn) return;
+
+  var buyLabel = buyBtn.querySelector(".st-cta-label");
+  var idleLabel = buyLabel ? buyLabel.textContent : "";
+  var lastFocus = null;
 
   function setNote(html, isError) {
     if (!note) return;
     note.innerHTML = html;
     note.classList.toggle("st-note--error", !!isError);
   }
-
-  function setBusy(busy) {
-    pending = busy;
-    btn.disabled = busy;
-    btn.setAttribute("aria-busy", busy ? "true" : "false");
-    if (label) label.textContent = busy ? "Starting checkout…" : idleLabel;
+  function setMsg(text, cls) {
+    if (!msg) return;
+    msg.textContent = text || "";
+    msg.className = "msg" + (cls ? " " + cls : "");
+  }
+  function setBuyBusy(busy) {
+    buyBtn.disabled = busy;
+    buyBtn.setAttribute("aria-busy", busy ? "true" : "false");
+    if (buyLabel) buyLabel.textContent = busy ? "Starting checkout…" : idleLabel;
   }
 
-  function loadSdk(origin) {
-    if (window.Youpi) return Promise.resolve(window.Youpi);
-    return new Promise(function (resolve, reject) {
-      var s = document.createElement("script");
-      s.src = origin + "/youpi.js";
-      s.async = true;
-      s.onload = function () {
-        window.Youpi ? resolve(window.Youpi) : reject(new Error("SDK did not expose Youpi."));
-      };
-      s.onerror = function () { reject(new Error("SDK failed to load.")); };
-      document.head.appendChild(s);
-    });
+  function openDlg() {
+    lastFocus = document.activeElement;
+    setMsg("");
+    dlg.classList.add("open");
+    if (emailInput) emailInput.focus();
+  }
+  function closeDlg() {
+    dlg.classList.remove("open");
+    if (lastFocus && typeof lastFocus.focus === "function") { lastFocus.focus(); lastFocus = null; }
   }
 
-  function openCheckout(order) {
-    var origin = new URL(order.checkoutUrl, window.location.href).origin;
-    return loadSdk(origin).then(function () {
-      return window.Youpi.pay({
-        checkoutUrl: order.checkoutUrl,
-        orderId: order.orderId,
-        paymentId: order.paymentId,
-        amount: order.amount,
-        currency: order.currency || "INR",
-        name: "Isolate Client Store",
-        description: "Minecraft Java Edition Account",
-        portalUrl: origin,
-        onClose: function () { setBusy(false); },
-        onCancelled: function () {
-          setNote("Checkout cancelled &mdash; nothing was charged. You can retry, or open a Discord ticket instead.");
-        },
-        onExpired: function () {
-          setNote("That checkout expired &mdash; nothing was charged. Tap the pay button for a fresh one.");
-        }
-      });
-    }).catch(function (err) {
-      // No SDK (blocked, offline): the session is already live server-side, so
-      // hand the buyer the same checkout URL in a new tab rather than losing it.
-      console.error("[store] youpi sdk:", err);
-      window.open(order.checkoutUrl, "_blank", "noopener");
-      setNote("Checkout opened in a new tab. If nothing appeared, <strong>allow pop-ups</strong> for this site or open a Discord ticket instead.");
-    });
-  }
-
-  btn.addEventListener("click", function () {
-    if (pending) return;
-    if (!UPI_ENABLED) {
-      window.open(DISCORD_TICKET, "_blank", "noopener");
-      setNote(
-        'Discord should have opened &mdash; if nothing appeared, <strong>allow pop-ups</strong> for this site, or <a href="' + DISCORD_TICKET + '" target="_blank" rel="noopener noreferrer">open the ticket here</a>.'
-      );
-      return;
-    }
-    setBusy(true);
-    setNote("Contacting the payment server&hellip;");
-
-    fetch("/api/create-youpi-order", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ product: "minecraft-java-account" })
-    }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        return { ok: r.ok, body: j };
-      });
-    }).then(function (res) {
-      if (!res.ok || !res.body.checkoutUrl) {
-        throw new Error(res.body.error || "Could not start checkout.");
-      }
-      return openCheckout(res.body);
-    }).catch(function (err) {
-      console.error("[store] checkout:", err);
-      setBusy(false);
-      setNote(
-        (err && err.message ? err.message : "Could not start checkout.") +
-          " You can <strong>retry</strong> the pay button, or open a Discord ticket instead.",
-        true
-      );
-    });
+  buyBtn.addEventListener("click", openDlg);
+  if (cancelBtn) cancelBtn.addEventListener("click", closeDlg);
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) closeDlg(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && dlg.classList.contains("open")) closeDlg();
   });
 
-  // Browser events are UI feedback only — settlement is confirmed server-side.
-  function onPaid(e) {
-    setBusy(false);
-    setNote(
-      "Payment received for order <strong>" +
-        ((e && e.detail && e.detail.order_id) || "yours") +
-        "</strong>. Open a Discord ticket and we will deliver your account."
-    );
-  }
-  function onFailed(e) {
-    setBusy(false);
-    setNote(
-      "Payment did not go through" +
-        (e && e.detail && e.detail.reason ? " (" + e.detail.reason + ")" : "") +
-        ". Nothing was charged &mdash; retry, or open a Discord ticket instead.",
-      true
-    );
-  }
-  window.addEventListener("youpi:payment:success", onPaid);
-  window.addEventListener("youpi:payment:failed", onFailed);
-  window.addEventListener("youpi:payment:expired", function () {
-    setBusy(false);
-    setNote("That checkout expired &mdash; nothing was charged. Tap the pay button for a fresh one.");
+  function validEmail(v) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v); }
+
+  payBtn.addEventListener("click", function () {
+    var email = (emailInput && emailInput.value || "").trim().toLowerCase();
+    if (!validEmail(email)) {
+      setMsg("Enter a valid email for your receipt.", "err");
+      return;
+    }
+    payBtn.disabled = true;
+    setMsg("Creating order…");
+    setBuyBusy(true);
+
+    // Server creates the Razorpay order; the secret stays on the server.
+    fetch("/api/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan: ITEM, amount: AMOUNT, email: email })
+    })
+      .then(function (r) {
+        return r.json().then(function (j) {
+          if (!r.ok) throw new Error(j.error || "order failed");
+          return j;
+        });
+      })
+      .then(function (order) {
+        setMsg("Opening Razorpay…");
+        if (!window.Razorpay) throw new Error("Razorpay script blocked — reload the page.");
+        var rzp = new window.Razorpay({
+          key: order.keyId,            // publishable key only
+          order_id: order.orderId,
+          name: "Isolate Client Store",
+          description: ITEM_LABEL,
+          prefill: { email: email },
+          theme: { color: "#e98a1e" },
+          handler: function (resp) {
+            setMsg("Verifying payment…");
+            fetch("/api/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                plan: ITEM,
+                email: email,
+                razorpay_payment_id: resp.razorpay_payment_id,
+                razorpay_order_id: resp.razorpay_order_id,
+                razorpay_signature: resp.razorpay_signature
+              })
+            })
+              .then(function (r) {
+                return r.json().then(function (j) {
+                  if (!r.ok) throw new Error(j.error || "verify failed");
+                  return j;
+                });
+              })
+              .then(function () {
+                setMsg("Payment verified. We will deliver your account in Discord — open a ticket with your receipt.", "ok");
+                setNote(
+                  "Payment received for <strong>" + ITEM_LABEL + "</strong>. Open a <a href=\"" + DISCORD_TICKET + "\" target=\"_blank\" rel=\"noopener noreferrer\">Discord ticket</a> with your Razorpay receipt and we will hand over the account."
+                );
+                payBtn.disabled = false;
+                setBuyBusy(false);
+              })
+              .catch(function (e) {
+                setMsg(e.message + " — your payment is safe; contact support with your payment id.", "err");
+                payBtn.disabled = false;
+                setBuyBusy(false);
+              });
+          },
+          modal: {
+            ondismiss: function () {
+              setMsg("Payment cancelled.");
+              payBtn.disabled = false;
+              setBuyBusy(false);
+            }
+          }
+        });
+        rzp.open();
+      })
+      .catch(function (e) {
+        setMsg(e.message || "Could not start checkout.", "err");
+        payBtn.disabled = false;
+        setBuyBusy(false);
+      });
   });
 
   // A pagehide while a modal is open means the buyer navigated away mid-payment;
   // drop the busy state so a Back navigation shows a usable button again.
-  window.addEventListener("pagehide", function () { if (pending) setBusy(false); });
+  window.addEventListener("pagehide", function () {
+    if (payBtn.disabled) { payBtn.disabled = false; setBuyBusy(false); }
+  });
 })();
 </script>
 
@@ -653,13 +1089,12 @@ html body nav.bar[aria-label="Main navigation"] a[aria-current="page"]::after{ba
 html body main strong,
 html body main b{color:var(--st-text) !important}
 html body main .st-list li i{color:var(--st-ok) !important}
-/* clay paints primary buttons #D84B7E with #fff text in dark (4.02:1)
-   and lightens the hover to #E05A8C (3.5:1); ink restores AA on both
-   states (4.78 / 5.48) — the same ink-on-accent language fast uses
-   for these buttons in light. */
+/* specsflow-override.css paints primary buttons #ff7717 (dark) with
+   dark ink text (#160d06 — 6.9:1). Re-pin ink here so no earlier
+   layer's white lands on the orange. */
 html[data-theme="dark"] body .clay-btn-primary,
 html[data-theme="dark"] body .cta-button,
-html[data-theme="dark"] body .download-btn{color:#160D06 !important}
+html[data-theme="dark"] body .download-btn{color:#160d06 !important}
 </style>
 </body>
 </html>

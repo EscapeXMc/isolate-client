@@ -1,0 +1,1945 @@
+/* ════════════════════════════════════════════════════════════════
+   FastClient skin — isolateclient.in global override
+   (reference: fastclient.net design system — dark ground #090909,
+    text #f7f7f7, card #11100f, border #292724, accent #ff7717,
+    radius .5rem, Nunito Sans)
+
+   Loaded LAST on every page: page-fx.js appends it after the
+   base stylesheets; launch.html and plans/index.html link it
+   directly at the end of <head>.
+   html-prefixed + !important throughout so it wins the cascade
+   over each page's own stylesheet (same technique as fast-override).
+   ════════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap');
+
+/* — 0 · tokens: FastClient dark palette — */
+html:root, html body {
+  /* surfaces */
+  --bg: #090909 !important;
+  --bg-soft: #11100f !important;
+  --bg-2: #11100f !important;
+  --bg-3: #1d1c1b !important;
+  --panel: #11100f !important;
+  --panel-2: #1d1c1b !important;
+  /* text */
+  --ink: #f7f7f7 !important;
+  --ink-soft: #8c8985 !important;
+  --muted: #8c8985 !important;
+  /* lines */
+  --line: #292724 !important;
+  --line-strong: #292724 !important;
+  /* brand */
+  --accent: #ff7717 !important;
+  --accent-hover: #ff7717 !important;
+  --accent-text: #190b04 !important;
+  --accent-tint: rgba(255, 119, 23, 0.10) !important;
+  --ring: rgba(255, 119, 23, 0.55) !important;
+  /* status */
+  --ok: #54b87c !important;
+  --danger: #dc3f3f !important;
+  /* chrome */
+  --nav-bg: rgba(9, 9, 9, 0.85) !important;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.5), 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+  /* geometry */
+  --radius: .5rem !important;
+  --radius-sm: .5rem !important;
+  --font-display: "Nunito Sans", ui-sans-serif, system-ui, sans-serif !important;
+  --font-body: "Nunito Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+  /* legacy aliases — downstream mirror rules still read --clay-* */
+  --clay-coral: rgba(255, 119, 23, 0.10);
+  --clay-mint: rgba(255, 119, 23, 0.10);
+  --clay-lav: rgba(255, 119, 23, 0.10);
+  --clay-butter: #1d1c1b;
+  --clay-sky: rgba(255, 119, 23, 0.10);
+  /* legacy page tokens — pages define these dark in their own :root;
+     redefine here so LIGHT mode never inherits light values */
+  --card: #11100f !important;
+  --text: #f7f7f7 !important;
+  --dim: #8c8985 !important;
+  --dim-deco: #8c8985 !important;
+  --line-soft: #1d1c1b !important;
+  --line-2: #292724 !important;
+  --ink-2: #8c8985 !important;
+  --ink-3: #8c8985 !important;
+  --brand: #ff7717 !important;
+  --brand-soft: rgba(255, 119, 23, 0.10) !important;
+  --brand-dim: #292724 !important;
+  --brand-bright: #ff7717 !important;
+  --brand-deep: #ff7717 !important;
+  --accent-ink: #190b04 !important;
+  --green: #54b87c !important;
+}
+
+/* — 0b · page-scoped namepaced tokens (inline on store / subdomains) — */
+html:root, html body {
+  /* store.html --st-* */
+  --st-bg: #090909 !important;
+  --st-card: #11100f !important;
+  --st-card-2: #1d1c1b !important;
+  --st-line: #292724 !important;
+  --st-line-soft: #1d1c1b !important;
+  --st-text: #f7f7f7 !important;
+  --st-muted: #8c8985 !important;
+  --st-dim: #8c8985 !important;
+  --st-accent: #ff7717 !important;
+  --st-accent-ink: #190b04 !important;
+  --st-accent-soft: rgba(255, 119, 23, 0.10) !important;
+  --st-accent-text: #190b04 !important;
+  --st-ok: #54b87c !important;
+  --st-ok-soft: rgba(54, 184, 124, 0.10) !important;
+  --st-input: #1d1c1b !important;
+  --st-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  --st-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  /* subdomains/index.html --sd-* */
+  --sd-bg: #090909 !important;
+  --sd-card: #11100f !important;
+  --sd-card-2: #1d1c1b !important;
+  --sd-line: #292724 !important;
+  --sd-line-soft: #1d1c1b !important;
+  --sd-text: #f7f7f7 !important;
+  --sd-muted: #8c8985 !important;
+  --sd-dim: #8c8985 !important;
+  --sd-accent: #ff7717 !important;
+  --sd-accent-ink: #190b04 !important;
+  --sd-accent-soft: rgba(255, 119, 23, 0.10) !important;
+  --sd-accent-text: #190b04 !important;
+  --sd-ok: #54b87c !important;
+  --sd-ok-soft: rgba(54, 184, 124, 0.10) !important;
+  --sd-err: #dc3f3f !important;
+  --sd-input: #1d1c1b !important;
+  --sd-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  --sd-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+/* — 1 · ground: flat off-white (reference has no gradients) — */
+html body {
+  background-color: var(--bg) !important;
+  background-image: none !important;
+  font-family: var(--font-body) !important;
+}
+html .magmad { background: transparent !important; }
+html .bg-background { background: var(--bg) !important; }
+html .bg-background-2 { background: var(--panel-2) !important; }
+
+/* — 2 · typography: Nunito Sans throughout, tight display headings — */
+html h1, html h2, html h3, html h4, html h5,
+html .sec-head, html .f-title, html .hero-head, html .hero-head span,
+html .btn, html .hero-badge, html .hero-chips li, html .eyebrow,
+html details.qa summary, html .faq summary, html .dl-card h3,
+html .cta-sec h2, html .checkout h2, html .cf-section h2 {
+  font-family: "Nunito Sans", ui-sans-serif, system-ui, sans-serif !important;
+}
+html h1, html h2, html h3, html h4, html .sec-head, html .f-title,
+html .hero-head, html .hero-head span {
+  font-weight: 700 !important;
+  letter-spacing: -0.022em !important;
+  text-transform: none !important;
+}
+html .eyebrow {
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+}
+html .btn, html button.primary { font-weight: 600 !important; }
+
+/* — 3 · surfaces: flat cards, SpecsFlow radius + two-layer shadow — */
+html .f-card, html .hero-shot, html .video-card, html .dl-card, html .bg-card,
+html .creator, html .checkout .panel, html .cf-section, html .how-grid > *,
+html details.qa, html #faq > div, html #feed > article, html .error-box,
+html .skeuo-shadow, html .cta-button, html .download-btn, html .ad-slot,
+html .adbar, html .cmd li, html .plan-card, html .price-card,
+html [class*="border-neutral-800"] {
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow-1) !important;
+}
+html .hero-shot { border-radius: .5rem !important; }
+html .hero-shot-img, html .video-card img { border-radius: .5rem !important; }
+
+/* feature icon tiles — indigo tint puck */
+html .f-icon {
+  border-radius: .5rem !important;
+  background: var(--accent-tint) !important;
+  color: var(--accent) !important;
+  box-shadow: none !important;
+}
+
+/* video play puck */
+html .video-play {
+  border-radius: 50% !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* chips, badges, pills — flat, state carried by color */
+html .hero-badge, html .hero-chips li, html .badge.green, html .cat-chip,
+html .chip-muted, html .eyebrow .live, html .hero-dot {
+  border-radius: .5rem !important;
+  box-shadow: none !important;
+}
+
+/* — 4 · buttons: capsules, no lift on hover, state by color — */
+html .btn, html button.primary, html .hero-cta, html .cf-submit,
+html .dark-download, html .cta-button, html .download-btn,
+html .dl-card > a.btn, html .checkout .btn.buy-neon, html .cta-sec .go,
+html header[data-public-header] button,
+html header[data-public-header] a[class*="btn"] {
+  border-radius: .5rem !important;
+  box-shadow: none !important;
+  transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.1s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+/* primary CTAs carry the reference's indigo glow */
+html button.primary, html .btn.accent, html .cf-submit,
+html .dl-card > a.btn, html .checkout .btn.buy-neon, html .cta-sec .go {
+  box-shadow: 0 6px 16px rgba(255, 119, 23, 0.22) !important;
+}
+html button.primary:hover, html .btn.accent:hover, html .cf-submit:hover,
+html .dl-card > a.btn:hover, html .checkout .btn.buy-neon:hover,
+html .cta-sec .go:hover {
+  box-shadow: 0 8px 22px rgba(255, 119, 23, 0.30) !important;
+}
+html body button:active, html .btn:active {
+  transform: scale(0.97) !important;
+  transition-duration: 0.06s !important;
+}
+
+/* cards press, never lift */
+html .f-card:active, html .creator:active, html .dl-card:active,
+html #feed > article:active, html .bg-card:active,
+html .checkout .panel:active, html .cf-section:active {
+  transform: scale(0.985) !important;
+}
+html .f-card, html .creator, html .dl-card, html #feed > article, html .bg-card,
+html .checkout .panel, html .cf-section, html details.qa, html .video-card {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* — 5 · inputs: flat fields, hairline border, indigo focus ring — */
+html .cf-field textarea, html .checkout input, html input[type="text"],
+html input[type="email"], html input[type="search"], html input[type="url"],
+html select, html textarea {
+  border-radius: var(--radius-sm) !important;
+  background: var(--panel-2) !important;
+  border: 1.5px solid var(--line-strong) !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html textarea:focus, html input:focus, html select:focus {
+  background: var(--panel) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--ring) !important;
+}
+
+/* — 6 · header: translucent bar with hairline (no floating shoulders) — */
+html header[data-public-header] {
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+}
+html header[data-public-header].pw-scrolled {
+  background: var(--nav-bg) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+  backdrop-filter: saturate(180%) blur(20px) !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* — 7 · footer: flat panel with hairline — */
+html footer.foot {
+  background: var(--panel) !important;
+  border-top: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* — 8 · download toast: dark capsule (reference recipe) — */
+#xf-toast {
+  background: #11100f !important;
+  color: #090909 !important;
+  border: none !important;
+  border-radius: .5rem !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35) !important;
+  font-family: "Nunito Sans", ui-sans-serif, system-ui, sans-serif !important;
+}
+#xf-toast p { color: #8c8985 !important; }
+#xf-toast .ic {
+  border-radius: 50% !important;
+  background: #190b04 !important;
+  color: #ff7717 !important;
+  box-shadow: none !important;
+}
+#xf-toast h4 { color: #090909 !important; }
+
+/* — 9 · accessibility: honor reduced motion — */
+@media (prefers-reduced-motion: reduce) {
+  html .btn, html .f-card, html .creator, html .dl-card, html details.qa,
+  html .video-card, html #xf-toast {
+    transition: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   10 · SPECIFICITY BOOST — mirror layer
+
+   fast-override.css, iso-override.css and each page's inline <style>
+   fight the clay skin with html-prefixed ID selectors + !important
+   (e.g. `html #main-content #features > div { border-radius: 0 }`).
+   Plain `html .class` rules lose those fights on specificity no matter
+   where they sit in the cascade.
+
+   Every rule below MIRRORS the opponent's exact selector (same or
+   higher specificity) and re-asserts the clay values. Because
+   clay-override.css is loaded LAST on every page (page-fx.js appends
+   it after iso + fast; launch.html and plans/index.html link it at the
+   end of <head>), every specificity tie is won here.
+
+   Section-by-section opponents beaten:
+     index/…   #features > div, .f-card, .f-icon, .how-card, .how-num,
+               .shot, .video-card, #performance > div, #faq details,
+               .cta-band (+ its inner buttons), .magmad-download,
+               .watch-demo          → fast-override + inline <style>
+     plans/    html .rank / .btn.accent / .rank .tag       → fast + iso
+     store/    html:root .bg-card                          → fast
+     download/ html:root .dl-card                          → fast
+   Deliberately NOT mirrored: `#screenshots > div` and `#faq > div`
+   (the section wrappers stay unboxed — the individual .shot figures
+   and <details> rows carry the clay instead).
+   ═══════════════════════════════════════════════════════════════════ */
+
+html body {
+  /* shared flat values used by the mirrors below */
+  --clay-card: #11100f;
+  --clay-line: #292724;
+  --clay-line-hi: #292724;
+  --clay-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    0 8px 24px rgba(0, 0, 0, 0.06);
+  --clay-shadow-hi:
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    0 24px 60px rgba(0, 0, 0, 0.14);
+  --clay-shadow-sm:
+    0 1px 2px rgba(0, 0, 0, 0.05);
+  --clay-shadow-sm-hi:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 8px 24px rgba(0, 0, 0, 0.10);
+}
+
+/* — 10.1 · index: feature cards (opponent strips them to bare text) — */
+html #main-content #features > div, html #main-content .f-card {
+  background: var(--clay-card) !important;
+  border: 1px solid var(--clay-line) !important;
+  border-radius: .5rem !important;
+  padding: 26px 24px !important;
+  box-shadow: var(--clay-shadow) !important;
+  backdrop-filter: none !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html #main-content #features > div:hover, html #main-content .f-card:hover {
+  box-shadow: var(--clay-shadow-hi) !important;
+  border-color: var(--clay-line-hi) !important;
+}
+
+/* pastel clay puck behind the feature icon */
+html #main-content .f-icon {
+  border-radius: .5rem !important;
+  background: #f7f7f71e6 !important;
+  color: #ff7717 !important;
+  border: 0 !important;
+  box-shadow: var(--clay-shadow-sm) !important;
+}
+
+/* — 10.2 · index: how-it-works cards + number chips — */
+html #main-content .how-card {
+  background: var(--clay-card) !important;
+  border: 1px solid var(--clay-line) !important;
+  border-radius: .5rem !important;
+  padding: 26px 24px !important;
+  box-shadow: var(--clay-shadow) !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html #main-content .how-card:hover {
+  box-shadow: var(--clay-shadow-hi) !important;
+  border-color: var(--clay-line-hi) !important;
+}
+html #main-content .how-num {
+  display: inline-grid !important;
+  place-items: center !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  padding: 0 8px !important;
+  width: auto !important;
+  border-radius: .5rem !important;
+  background: var(--clay-butter) !important;
+  border: 0 !important;
+  color: #f7f7f7 !important;
+  box-shadow: var(--clay-shadow-sm) !important;
+}
+
+/* — 10.3 · index: screenshot figures (wrapper stays unboxed) — */
+html #main-content .shot {
+  background: var(--clay-card) !important;
+  border: 1px solid var(--clay-line) !important;
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow) !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html #main-content .shot:hover {
+  box-shadow: var(--clay-shadow-hi) !important;
+  border-color: var(--clay-line-hi) !important;
+}
+
+/* — 10.4 · index: demo video card — */
+html #main-content .video-card {
+  background: var(--clay-card) !important;
+  border: 1px solid var(--clay-line) !important;
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow) !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html #main-content .video-card:hover {
+  box-shadow: var(--clay-shadow-hi) !important;
+  border-color: var(--clay-line-hi) !important;
+}
+
+/* — 10.5 · index: performance columns become two soft clay panels — */
+html #main-content #performance > div {
+  background: var(--clay-card) !important;
+  border: 1px solid var(--clay-line) !important;
+  border-radius: .5rem !important;
+  padding: 30px 28px !important;
+  box-shadow: var(--clay-shadow) !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html #main-content #performance > div:hover {
+  box-shadow: var(--clay-shadow-hi) !important;
+  border-color: var(--clay-line-hi) !important;
+}
+
+/* — 10.6 · index: FAQ rows become individual clay cards — */
+html #main-content #faq details {
+  background: var(--clay-card) !important;
+  border-bottom: none !important;
+  border-radius: .5rem !important;
+  padding: 0 16px !important;
+  box-shadow: var(--clay-shadow) !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html #main-content #faq details:hover {
+  box-shadow: var(--clay-shadow-hi) !important;
+}
+html #main-content #faq details[open] {
+  box-shadow: var(--clay-shadow-hi) !important;
+}
+
+/* — 10.7 · index: CTA band gets rounded shoulders + clay volume — */
+html #main-content .cta-band {
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow) !important;
+}
+html #main-content .cta-band .magmad-download,
+html #main-content .cta-band .dark-download,
+html #main-content .cta-band .watch-demo {
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow-sm) !important;
+}
+
+/* — 10.8 · buttons: pill radius + clay shadow on every accent variant —
+   (fast sets `html .btn.accent { border-radius: .5rem !important }`,
+   iso sets `.btn.accent { box-shadow: none; transform: none }` on
+   hover — these mirrors outrank both and restore the bounce) */
+html .btn.accent, html .btn.primary {
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow-sm) !important;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), filter 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              background 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html .btn.accent:hover, html .btn.primary:hover {
+  box-shadow: var(--clay-shadow-sm-hi) !important;
+}
+
+/* hero / section download CTAs (magmad-download + watch-demo)
+   the #main-content variant outranks `:not(.dark) .rounded-lg
+   { border-radius: .5rem !important }` from the utility sheet — */
+html #main-content .magmad-download, html .magmad-download,
+html #main-content .watch-demo, html .watch-demo {
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow-sm) !important;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), filter 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              background 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html #main-content .magmad-download:hover, html .magmad-download:hover,
+html #main-content .watch-demo:hover, html .watch-demo:hover {
+  box-shadow: var(--clay-shadow-sm-hi) !important;
+}
+
+/* platform chips (same utility-sheet outrank) */
+html #main-content .magmad-platforms a, html .magmad-platforms a {
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow-sm) !important;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html #main-content .magmad-platforms a:hover, html .magmad-platforms a:hover {
+  box-shadow: var(--clay-shadow-sm-hi) !important;
+}
+
+/* — 10.9 · plans: rank cards (iso keeps them dark, fast keeps them
+   flat — both lose to these equal-specificity mirrors) — */
+html main .rank {
+  background: var(--clay-card) !important;
+  border: 1px solid var(--clay-line) !important;
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow) !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html main .rank:hover {
+  box-shadow: var(--clay-shadow-hi) !important;
+  border-color: var(--clay-line-hi) !important;
+}
+html main .rank.hot {
+  background: linear-gradient(180deg, #1d1c1b 0%, var(--clay-card) 55%) !important;
+  border-top: 2px solid rgb(255, 119, 23) !important;
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow),
+              inset 0 0 0 2px rgba(255, 119, 23, 0.50) !important;
+}
+html main .rank.hot:hover {
+  box-shadow: var(--clay-shadow-hi),
+              inset 0 0 0 2px rgba(255, 119, 23, 0.62) !important;
+}
+html .rank .tag {
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow-sm) !important;
+}
+
+/* — 10.10 · store / download cards (fast: `html:root .bg-card {
+   box-shadow: none !important }`) — the :not() keeps the product-art
+   area from getting a second box inside its own card — */
+html:root .bg-card:not(.store-product-art),
+html:root .dl-card, html:root .cta-button,
+html:root .download-btn, html:root .skeuo-shadow {
+  border-radius: .5rem !important;
+  box-shadow: var(--clay-shadow) !important;
+}
+html:root .bg-card:not(.store-product-art):hover,
+html:root .dl-card:hover {
+  box-shadow: var(--clay-shadow-hi) !important;
+}
+html:root .bg-card:not(.store-product-art),
+html:root .dl-card {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK MODE — data-theme="dark"
+   ════════════════════════════════════════════════════════════ */
+
+html[data-theme="dark"] {
+  --bg: #090909;
+  --clay-card: #11100f;
+  --border-color: #292724;
+  --card-shadow: 0 1px 2px rgba(0,0,0,0.25), 0 8px 32px rgba(0,0,0,0.35);
+  --clay-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 8px 24px rgba(0,0,0,0.4);
+  --clay-shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
+  --clay-shadow-hi: 0 2px 6px rgba(0,0,0,0.5), 0 24px 60px rgba(0,0,0,0.55);
+  --clay-shadow-input: 0 1px 2px rgba(0,0,0,0.5);
+  --clay-shadow-button: 0 6px 16px rgba(255,119,23,0.22);
+  color-scheme: dark !important;
+}
+
+html[data-theme="dark"],
+html[data-theme="dark"].dark,
+html[data-theme="dark"].light,
+html[data-theme="dark"]:root {
+  background: #090909 !important;
+  background-image: none !important;
+  color-scheme: dark !important;
+}
+
+html[data-theme="dark"] body {
+  background: #090909 !important;
+  background-color: #090909 !important;
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] main,
+html[data-theme="dark"] [id="main"],
+html[data-theme="dark"] .site-shell,
+html[data-theme="dark"] main > .bg-main {
+  background: transparent !important;
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+}
+
+html[data-theme="dark"] main > .bg-main::before {
+  content: "";
+  position: absolute;
+  inset: -220px 0 0 0;
+  pointer-events: none;
+  background: radial-gradient(1200px 900px at 50% -10%, rgba(255,119,23,0.10), transparent 64%), #090909 !important;
+  z-index: -1;
+}
+
+html[data-theme="dark"] .site-card,
+html[data-theme="dark"] .clay-surface,
+html[data-theme="dark"] .clay-card,
+html[data-theme="dark"] .bg-card {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 8px 24px rgba(0,0,0,0.4) !important;
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] .site-card:hover,
+html[data-theme="dark"] .clay-surface:hover,
+html[data-theme="dark"] .clay-card:hover,
+html[data-theme="dark"] .bg-card:hover {
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5), 0 24px 60px rgba(0,0,0,0.55) !important;
+}
+
+html[data-theme="dark"] .border-line,
+html[data-theme="dark"] .border-line-soft,
+html[data-theme="dark"] .border-line-1,
+html[data-theme="dark"] .border-b,
+html[data-theme="dark"] .border-t {
+  border-color: #292724 !important;
+}
+
+html[data-theme="dark"] .text-ink,
+html[data-theme="dark"] h1, html[data-theme="dark"] h2, html[data-theme="dark"] h3,
+html[data-theme="dark"] h4, html[data-theme="dark"] h5, html[data-theme="dark"] h6 {
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] .text-ink-muted,
+html[data-theme="dark"] .text-muted {
+  color: #8c8985 !important;
+}
+
+html[data-theme="dark"] .text-ink-subtle {
+  color: #8c8985 !important;
+}
+
+html[data-theme="dark"] p, html[data-theme="dark"] li, html[data-theme="dark"] td {
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] .clay-input,
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: #11100f !important;
+  border: 1.5px solid #292724 !important;
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] .clay-input:focus,
+html[data-theme="dark"] input:focus,
+html[data-theme="dark"] select:focus,
+html[data-theme="dark"] textarea:focus {
+  border-color: #ff7717 !important;
+  box-shadow: 0 0 0 3px rgba(255, 119, 23, 0.35) !important;
+}
+
+html[data-theme="dark"] .clay-btn-primary,
+html[data-theme="dark"] .cta-button,
+html[data-theme="dark"] .download-btn {
+  background: #ff7717 !important;
+  color: #190b04 !important;
+  border-color: #ff7717 !important;
+  box-shadow: 0 6px 16px rgba(255,119,23,0.22) !important;
+}
+
+html[data-theme="dark"] .clay-btn-primary:hover,
+html[data-theme="dark"] .cta-button:hover,
+html[data-theme="dark"] .download-btn:hover {
+  background: #ff7717 !important;
+}
+
+html[data-theme="dark"] .clay-btn-primary:active,
+html[data-theme="dark"] .cta-button:active,
+html[data-theme="dark"] .download-btn:active {
+  box-shadow: 0 1px 2px rgba(0,0,0,0.4) !important;
+}
+
+html[data-theme="dark"] .clay-btn-secondary,
+html[data-theme="dark"] .btn-secondary {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.5) !important;
+}
+
+html[data-theme="dark"] .clay-btn-secondary:hover,
+html[data-theme="dark"] .btn-secondary:hover {
+  background: #11100f !important;
+  border-color: #8c8985 !important;
+}
+
+html[data-theme="dark"] .clay-chip,
+html[data-theme="dark"] .clay-chip-btn,
+html[data-theme="dark"] .tag {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #8c8985 !important;
+}
+
+html[data-theme="dark"] .clay-chip:hover,
+html[data-theme="dark"] .clay-chip-btn:hover,
+html[data-theme="dark"] .tag:hover {
+  border-color: #8c8985 !important;
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] .clay-chip-btn.is-active {
+  background: #ff7717 !important;
+  border-color: #ff7717 !important;
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] .clay-badge {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #8c8985 !important;
+}
+
+html[data-theme="dark"] .badge-live {
+  background: rgba(54,184,124,0.15) !important;
+  color: #3fcb93 !important;
+  border-color: rgba(54,184,124,0.3) !important;
+}
+
+html[data-theme="dark"] .badge-new,
+html[data-theme="dark"] .badge-featured {
+  background: rgba(255,119,23,0.15) !important;
+  color: #ff7717 !important;
+  border-color: rgba(255,119,23,0.3) !important;
+}
+
+html[data-theme="dark"] .badge-popular {
+  background: rgba(255,119,23,0.15) !important;
+  color: #ff7717 !important;
+  border-color: rgba(255,119,23,0.3) !important;
+}
+
+html[data-theme="dark"] .badge-bonus {
+  background: rgba(54,184,124,0.15) !important;
+  color: #3fcb93 !important;
+  border-color: rgba(54,184,124,0.3) !important;
+}
+
+html[data-theme="dark"] .clay-stamp {
+  background: rgba(255,119,23,0.12) !important;
+  color: #ff7717 !important;
+  border-color: rgba(255,119,23,0.3) !important;
+}
+
+/* Nav / header */
+html[data-theme="dark"] nav,
+html[data-theme="dark"] .site-header,
+html[data-theme="dark"] header {
+  background: rgba(9,9,9,0.85) !important;
+  border-bottom-color: #292724 !important;
+}
+
+html[data-theme="dark"] nav a,
+html[data-theme="dark"] .site-header a,
+html[data-theme="dark"] .nav-link {
+  color: #8c8985 !important;
+}
+
+html[data-theme="dark"] nav a:hover,
+html[data-theme="dark"] .site-header a:hover,
+html[data-theme="dark"] .nav-link:hover,
+html[data-theme="dark"] .nav-link.active,
+html[data-theme="dark"] nav a.active {
+  color: #f7f7f7 !important;
+}
+
+/* Dropdown / popover / menu */
+html[data-theme="dark"] [data-radix-popper-content-wrapper],
+html[data-theme="dark"] [role="menu"],
+html[data-theme="dark"] .dropdown-menu,
+html[data-theme="dark"] .popover {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4) !important;
+}
+
+html[data-theme="dark"] [role="menuitem"],
+html[data-theme="dark"] .dropdown-item {
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] [role="menuitem"]:hover,
+html[data-theme="dark"] [role="menuitem"][data-highlighted],
+html[data-theme="dark"] .dropdown-item:hover {
+  background: rgba(255,255,255,0.06) !important;
+  color: #f7f7f7 !important;
+}
+
+/* Scrollbar */
+html[data-theme="dark"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #292724 !important;
+  border-radius: .5rem;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #8c8985 !important;
+}
+
+/* Table */
+html[data-theme="dark"] table {
+  background: #11100f !important;
+}
+html[data-theme="dark"] th {
+  background: #11100f !important;
+  color: #8c8985 !important;
+  border-bottom-color: #292724 !important;
+}
+html[data-theme="dark"] td {
+  border-bottom-color: #11100f !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] tr:hover td {
+  background: rgba(255,255,255,0.03) !important;
+}
+
+/* Accordion / details */
+html[data-theme="dark"] details {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+html[data-theme="dark"] summary {
+  color: #f7f7f7 !important;
+}
+
+/* Progress bar */
+html[data-theme="dark"] .progress-bar,
+html[data-theme="dark"] [role="progressbar"] {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+
+/* Tooltip */
+html[data-theme="dark"] [role="tooltip"] {
+  background: #11100f !important;
+  color: #f7f7f7 !important;
+  border-color: #292724 !important;
+}
+
+/* Code blocks */
+html[data-theme="dark"] pre {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+html[data-theme="dark"] code {
+  background: rgba(255,119,23,0.14) !important;
+  color: #f7f7f7 !important;
+}
+
+/* Footer */
+html[data-theme="dark"] footer {
+  background: #11100f !important;
+  border-top-color: #292724 !important;
+}
+
+/* Links */
+html[data-theme="dark"] a {
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] a:hover {
+  color: #f7f7f71e6 !important;
+}
+
+/* Buttons - ghost / link variants */
+html[data-theme="dark"] .btn-ghost,
+html[data-theme="dark"] .btn-link {
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] .btn-ghost:hover,
+html[data-theme="dark"] .btn-link:hover {
+  color: #f7f7f7 !important;
+  background: rgba(255,255,255,0.05) !important;
+}
+
+/* Alert / notification */
+html[data-theme="dark"] .alert,
+html[data-theme="dark"] .notification {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .alert-success { border-left-color: #54b87c !important; }
+html[data-theme="dark"] .alert-error,
+html[data-theme="dark"] .alert-danger { border-left-color: #dc3f3f !important; }
+html[data-theme="dark"] .alert-warning { border-left-color: #ff7717 !important; }
+html[data-theme="dark"] .alert-info { border-left-color: #ff7717 !important; }
+
+/* Tabs */
+html[data-theme="dark"] .tab {
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] .tab.active,
+html[data-theme="dark"] .tab:hover {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .tab-underline {
+  background-color: #ff7717 !important;
+}
+
+/* Pagination */
+html[data-theme="dark"] .pagination .page-link {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] .pagination .page-link:hover {
+  background: #11100f !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .pagination .page-item.active .page-link {
+  background: #ff7717 !important;
+  border-color: #ff7717 !important;
+  color: #f7f7f7 !important;
+}
+
+/* Sidebar */
+html[data-theme="dark"] .sidebar {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+
+/* Pricing cards */
+html[data-theme="dark"] .pricing-card.featured {
+  border-color: #ff7717 !important;
+  box-shadow: 0 0 0 1px #ff7717, 0 8px 32px rgba(255,119,23,0.2) !important;
+}
+
+/* Stats / counters */
+html[data-theme="dark"] .stat-value {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .stat-label {
+  color: #8c8985 !important;
+}
+
+/* Skeleton / loading */
+html[data-theme="dark"] .skeleton {
+  background: linear-gradient(90deg, #11100f 25%, #11100f 50%, #11100f 75%) !important;
+}
+
+/* Avatar */
+html[data-theme="dark"] .avatar {
+  background: #292724 !important;
+  border-color: #8c8985 !important;
+}
+
+/* Divider */
+html[data-theme="dark"] hr,
+html[data-theme="dark"] .divider {
+  border-color: #292724 !important;
+}
+
+/* Quote */
+html[data-theme="dark"] blockquote {
+  background: #11100f !important;
+  border-left-color: #ff7717 !important;
+  color: #f7f7f7 !important;
+}
+
+/* Callout */
+html[data-theme="dark"] .callout {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+
+/* KBD */
+html[data-theme="dark"] kbd {
+  background: #11100f !important;
+  border-color: #8c8985 !important;
+  color: #f7f7f7 !important;
+}
+
+/* Dialog / modal */
+html[data-theme="dark"] [role="dialog"],
+html[data-theme="dark"] .modal {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+}
+
+/* Badge keyframe base (dark bg needs lighter glow) */
+html[data-theme="dark"] .clay-btn-primary,
+html[data-theme="dark"] .cta-button,
+html[data-theme="dark"] .download-btn {
+  text-shadow: none !important;
+}
+
+/* Print: force light */
+@media print {
+  html[data-theme="dark"] body {
+    background: #f7f7f7 !important;
+    color: #090909 !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK MODE — fast-override.css selector overrides
+   (clay-override.css loads after fast-override.css, so same
+   specificity wins by order; higher specificity always wins)
+   ════════════════════════════════════════════════════════════ */
+
+html[data-theme="dark"] .bg-background {
+  background-color: #090909 !important;
+}
+html[data-theme="dark"] .bg-background-2 {
+  background-color: #11100f !important;
+}
+html[data-theme="dark"] .bg-secondary {
+  background-color: #11100f !important;
+}
+html[data-theme="dark"] .bg-card {
+  background-color: #11100f !important;
+}
+html[data-theme="dark"] .bg-black {
+  background-color: #11100f !important;
+}
+
+html[data-theme="dark"] header,
+html[data-theme="dark"] header[data-public-header] {
+  background: rgba(9,9,9,0.9) !important;
+}
+html[data-theme="dark"] header nav a.border-border:hover,
+html[data-theme="dark"] header[data-public-header] button[aria-controls]:hover {
+  background: rgba(255,119,23,0.12) !important;
+  border-color: #ff7717 !important;
+  color: #ff7717 !important;
+}
+
+html[data-theme="dark"] .btn.ghost {
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+  background: #11100f !important;
+}
+html[data-theme="dark"] .btn.ghost:hover {
+  border-color: #ff7717 !important;
+  background: rgba(255,119,23,0.12) !important;
+  color: #ff7717 !important;
+}
+
+html[data-theme="dark"] .release {
+  background: #11100f !important;
+}
+
+html[data-theme="dark"] .pw-blob.b1 {
+  background: radial-gradient(circle, rgba(255,119,23,0.14) 0%, rgba(255,119,23,0) 68%);
+}
+html[data-theme="dark"] .pw-blob.b2 {
+  background: radial-gradient(circle, rgba(255,119,23,0.12) 0%, rgba(255,119,23,0) 68%);
+}
+html[data-theme="dark"] .pw-blob.b3 {
+  background: radial-gradient(circle, rgba(255,119,23,0.10) 0%, rgba(255,119,23,0) 66%);
+}
+
+html[data-theme="dark"] #main-content .watch-demo:hover,
+html[data-theme="dark"] .magmad-platforms a:hover {
+  background: rgba(255,119,23,0.12) !important;
+  color: #ff7717 !important;
+  border-color: #ff7717 !important;
+}
+
+html[data-theme="dark"] .cta-band .watch-demo {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .cta-band .watch-demo:hover {
+  border-color: #ff7717 !important;
+  background: rgba(255,119,23,0.12) !important;
+  color: #ff7717 !important;
+}
+
+html[data-theme="dark"] details.qa summary:hover {
+  background: #11100f !important;
+}
+
+html[data-theme="dark"] .search-shell,
+html[data-theme="dark"] input[type="search"],
+html[data-theme="dark"] .search-input {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] #public-mobile-navigation a:hover {
+  color: #ff7717 !important;
+  background: rgba(255,119,23,0.12) !important;
+}
+
+html[data-theme="dark"] nav.bar a.nav.active::after,
+html[data-theme="dark"] nav.bar .links a.nav.active::after {
+  background: #ff7717 !important;
+}
+
+html[data-theme="dark"] .bg-accent-1 {
+  background-color: #ff7717 !important;
+}
+html[data-theme="dark"] .bg-accent-3 {
+  background-color: rgba(255,119,23,0.2) !important;
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK MODE — surfaces fast-override.css hardcodes light
+   (fast-override paints ~73 rules white/cream/grey with
+   !important; clay-override.css loads AFTER it, so these
+   same-specificity rules win by order. Anything prefixed
+   with #main-content or :root needs that prefix kept so the
+   specificity matches or beats fast-override's.)
+   ════════════════════════════════════════════════════════════ */
+
+/* — Page canvas — */
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background: #090909 !important;
+  background-color: #090909 !important;
+  color-scheme: dark !important;
+}
+html[data-theme="dark"] body {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] body main p,
+html[data-theme="dark"] body main li,
+html[data-theme="dark"] body main td {
+  color: #f7f7f7 !important;
+}
+
+/* — Header / nav chrome — */
+html[data-theme="dark"] header.top,
+html[data-theme="dark"] header[data-public-header] {
+  background: rgba(9,9,9,0.96) !important;
+  border-bottom-color: #292724 !important;
+}
+html[data-theme="dark"] header[data-public-header].pw-scrolled {
+  background: rgba(9,9,9,0.94) !important;
+}
+html[data-theme="dark"] header nav a.border-border,
+html[data-theme="dark"] header[data-public-header] button:not([aria-controls]),
+html[data-theme="dark"] header[data-public-header] button[aria-controls],
+html[data-theme="dark"] .menu-btn {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] nav.bar .links {
+  background: rgba(9,9,9,0.98) !important;
+  border-color: #292724 !important;
+}
+html[data-theme="dark"] nav.bar .links a,
+html[data-theme="dark"] nav.bar a.nav {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] nav.bar a.nav:hover,
+html[data-theme="dark"] nav.bar a.nav.active {
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] nav.bar a[aria-current="page"],
+html[data-theme="dark"] nav.bar .links a[aria-current="page"] {
+  color: #ff7717 !important;
+}
+
+/* — Hero band (fast paints it #1d1c1b) — */
+html[data-theme="dark"] .hero {
+  background: #11100f !important;
+  background-image: none !important;
+  border-bottom-color: #292724 !important;
+}
+html[data-theme="dark"] .hero::before {
+  background: radial-gradient(600px 220px at 50% 0, rgba(255,119,23,0.14), transparent 70%) !important;
+}
+html[data-theme="dark"] .hero .sub,
+html[data-theme="dark"] .hero .hero-sub,
+html[data-theme="dark"] .hero-meta {
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] .hero-head,
+html[data-theme="dark"] .hero-head span {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .hero-chips li:hover {
+  color: #f7f7f7 !important;
+}
+
+/* — Kickers / callouts / inline code — */
+html[data-theme="dark"] .kicker {
+  background: rgba(255,119,23,0.14) !important;
+  border-color: rgba(255,119,23,0.4) !important;
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] .warn,
+html[data-theme="dark"] .error-box {
+  background: rgba(255,119,23,0.12) !important;
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] .md code {
+  background: #11100f !important;
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] .md pre {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .cf-status.ok,
+html[data-theme="dark"] .expiry {
+  background: rgba(255,119,23,0.14) !important;
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] .cf-status.bad {
+  background: #11100f !important;
+  color: #dc3f3f !important;
+}
+
+/* — Generic cards / panels / sections — */
+html[data-theme="dark"] :is(.card, .panel, .glass, .glass-panel, .dl-card,
+  .stat, .hint, [class*="card"], [class*="panel"], article, aside),
+html[data-theme="dark"] #features > div,
+html[data-theme="dark"] #performance > div,
+html[data-theme="dark"] #screenshots > div,
+html[data-theme="dark"] #faq > div,
+html[data-theme="dark"] [class*="border-neutral-800"],
+html[data-theme="dark"] .creator,
+html[data-theme="dark"] .qa,
+html[data-theme="dark"] #feed > article,
+html[data-theme="dark"] .outside,
+html[data-theme="dark"] .cf-section,
+html[data-theme="dark"] .lnk,
+html[data-theme="dark"] .pay-trust li,
+html[data-theme="dark"] .tbl-scroll,
+html[data-theme="dark"] .checkout .panel {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+html[data-theme="dark"] .lnk,
+html[data-theme="dark"] .pay-trust li {
+  color: #f7f7f7 !important;
+}
+
+html[data-theme="dark"] :root .bg-card,
+html[data-theme="dark"] :root .dl-card,
+html[data-theme="dark"] :root .cta-button,
+html[data-theme="dark"] :root .download-btn,
+html[data-theme="dark"] :root .skeuo-shadow,
+html[data-theme="dark"] :root .bg-secondary {
+  background-color: #11100f !important;
+}
+
+/* — #main-content blocks (fast prefixes these with an ID) — */
+html[data-theme="dark"] #main-content .how-card,
+html[data-theme="dark"] #main-content .video-card,
+html[data-theme="dark"] #main-content .shot {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+html[data-theme="dark"] #main-content .watch-demo {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] #main-content .cta-band .magmad-download,
+html[data-theme="dark"] #main-content .cta-band .watch-demo,
+html[data-theme="dark"] #main-content .cta-band .magmad-platforms a {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] #main-content .cta-band .magmad-platforms a:hover {
+  background: rgba(255,119,23,0.16) !important;
+  color: #ff7717 !important;
+}
+
+/* — Tables — */
+html[data-theme="dark"] .tbl thead th {
+  background: #11100f !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .tbl thead th:first-child {
+  background: #11100f !important;
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] .tbl th[scope="row"] {
+  background: #11100f !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .tbl td.col-hot {
+  background: rgba(255,119,23,0.1) !important;
+}
+html[data-theme="dark"] main .rank {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+
+/* — Forms / checkout / contact — */
+html[data-theme="dark"] .checkout .plan-sum,
+html[data-theme="dark"] .checkout input,
+html[data-theme="dark"] .cf-field input,
+html[data-theme="dark"] .cf-field select,
+html[data-theme="dark"] .cf-field textarea,
+html[data-theme="dark"] input[readonly],
+html[data-theme="dark"] .mail,
+html[data-theme="dark"] .suffix {
+  background: #090909 !important;
+  border-color: #292724 !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .checkout input::placeholder,
+html[data-theme="dark"] .cf-field input::placeholder,
+html[data-theme="dark"] .cf-field textarea::placeholder {
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] .suffix,
+html[data-theme="dark"] input[readonly] {
+  color: #8c8985 !important;
+}
+
+/* — Footer — */
+html[data-theme="dark"] footer.foot {
+  background: #090909 !important;
+  border-top-color: #292724 !important;
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] footer.foot a {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] footer.foot a:hover {
+  color: #ff7717 !important;
+}
+
+/* — Text tokens fast-override pins to near-black — */
+html[data-theme="dark"] a {
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] a:hover {
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] .text-foreground,
+html[data-theme="dark"] .text-foreground-1 {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .text-foreground-2 {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .text-muted,
+html[data-theme="dark"] .meta,
+html[data-theme="dark"] .eyebrow,
+html[data-theme="dark"] .chip-muted {
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] .text-brand-ink {
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] .sec-head span {
+  color: #ff7717 !important;
+}
+
+/* — Ad slots (kept for /subdomains/) — */
+html[data-theme="dark"] .adbar {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+html[data-theme="dark"] .ad-slot {
+  background: #11100f !important;
+  border-color: #292724 !important;
+  color: #8c8985 !important;
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK MODE — 2 · token cascade fix (the real root cause)
+
+   Sections 0/1/10 declare the light skin tokens on `html body`
+   (specificity 0,0,2). The dark block above only re-declared them
+   on `html[data-theme="dark"]` — but a custom property declared on
+   <body> itself beats the value INHERITED from <html>, so every
+   `var(--clay-card)` mirror in section 10 kept resolving to cream.
+   Re-declaring on `html[data-theme="dark"] body` (0,1,2) wins on
+   the element itself and cascades to all descendants.
+   ════════════════════════════════════════════════════════════ */
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  --bg: #090909 !important;
+  --bg-soft: #11100f !important;
+  --bg-2: #090909 !important;
+  --bg-3: #11100f !important;
+  --line: #292724 !important;
+  --line-2: #8c8985 !important;
+  --deep: #090909 !important;
+  --text: #f7f7f7 !important;
+  --muted: #8c8985 !important;
+  --dim: #f7f7f7 !important;
+  --dim-deco: #8c8985 !important;
+
+  /* index inline <style> shorthands */
+  --background: #090909 !important;
+  --foreground: #f7f7f7 !important;
+  --card: #11100f !important;
+  --card-foreground: #f7f7f7 !important;
+  --popover: #11100f !important;
+  --popover-foreground: #f7f7f7 !important;
+  --primary-foreground: #090909 !important;
+  --secondary: #11100f !important;
+  --secondary-foreground: #f7f7f7 !important;
+  --muted: #8c8985 !important;          /* TEXT token (color: var(--muted) x17) — never a dark surface */
+  --muted-foreground: #8c8985 !important;
+  --accent: #ff7717 !important;         /* reference keeps --accent identical in dark (styles.css:97); #ff7717 is --accent-text */
+  --accent-foreground: #ff7717 !important;
+  --border: #292724 !important;
+  --input: #292724 !important;
+  --brand-ink: #ff7717 !important;
+
+  /* fast-override.css:637-639 pins these to near-black !important;
+     without a dark counterpart every var(--ink*) text (plans tier
+     names, prices, checkout rows) renders black-on-navy */
+  --ink: #f7f7f7 !important;
+  --ink-2: #f7f7f7 !important;
+  --ink-3: #8c8985 !important;
+  --line-soft: #292724 !important;
+  --brand-soft: #ff7717 !important;
+  --brand-dim: #8c8985 !important;
+  --green: #3fcb93 !important;
+  --accent-1: #ff7717 !important;
+  --accent-ink: #190b04 !important;     /* text on #ff7717 surfaces — reference .btn-primary is color:#f7f7f7 (styles.css:218) */
+  --bg-2: #11100f !important;
+  --bg-3: #11100f !important;
+
+  /* SpecsFlow dark counterparts (mirror the light block in section 0) */
+  --panel: #11100f !important;
+  --panel-2: #11100f !important;
+  --ink-soft: #f7f7f7 !important;
+  --line-strong: #8c8985 !important;
+  --accent-text: #ff7717 !important;
+  --accent-tint: rgba(255, 119, 23, 0.10) !important;
+  --ring: rgba(255, 119, 23, 0.55) !important;
+  --ok: #3fcb93 !important;
+  --danger: #dc3f3f !important;
+  --nav-bg: rgba(9, 9, 9, 0.74) !important;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.5), 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+
+  /* mirror-layer tokens (section 10) — flat, no inner bevels */
+  --clay-card: #11100f !important;
+  --clay-line: #292724 !important;
+  --clay-line-hi: #292724 !important;
+  --clay-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  --clay-shadow-hi:
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    0 24px 60px rgba(0, 0, 0, 0.55) !important;
+  --clay-shadow-sm:
+    0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  --clay-shadow-sm-hi:
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.45) !important;
+
+  /* store.html --st-* (dark) */
+  --st-bg: #090909 !important;
+  --st-card: #11100f !important;
+  --st-card-2: #11100f !important;
+  --st-line: #292724 !important;
+  --st-line-soft: #11100f !important;
+  --st-text: #f7f7f7 !important;
+  --st-muted: #8c8985 !important;
+  --st-dim: #8c8985 !important;
+  --st-accent: #ff7717 !important;
+  --st-accent-ink: #190b04 !important;
+  --st-accent-soft: rgba(255, 119, 23, 0.16) !important;
+  --st-accent-text: #ff7717 !important;
+  --st-ok: #3fcb93 !important;
+  --st-ok-soft: rgba(63, 203, 147, 0.14) !important;
+  --st-input: #11100f !important;
+  --st-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  --st-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  /* subdomains/index.html --sd-* (dark) */
+  --sd-bg: #090909 !important;
+  --sd-card: #11100f !important;
+  --sd-card-2: #11100f !important;
+  --sd-line: #292724 !important;
+  --sd-line-soft: #11100f !important;
+  --sd-text: #f7f7f7 !important;
+  --sd-muted: #8c8985 !important;
+  --sd-dim: #8c8985 !important;
+  --sd-accent: #ff7717 !important;
+  --sd-accent-ink: #190b04 !important;
+  --sd-accent-soft: rgba(255, 119, 23, 0.16) !important;
+  --sd-accent-text: #ff7717 !important;
+  --sd-ok: #3fcb93 !important;
+  --sd-ok-soft: rgba(63, 203, 147, 0.14) !important;
+  --sd-err: #dc3f3f !important;
+  --sd-input: #11100f !important;
+  --sd-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  --sd-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK MODE — 3 · index.html inline <style> opponents
+
+   index.html carries its own fastclient restyle in <head> with
+   `html #main-content …` ID selectors (specificity 1,1,1) that the
+   generic dark rules below cannot outrank. Mirror each one here
+   with an `html[data-theme="dark"] #main-content …` prefix (2,1,1)
+   so clay-override.css wins by specificity, not just by order.
+   ════════════════════════════════════════════════════════════ */
+
+/* hero stage: replace the white smoke gradient with a night one */
+html[data-theme="dark"] #hero::before {
+  background:
+    radial-gradient(ellipse 55% 45% at 78% 6%, rgba(255,119,23,0.16) 0%, rgba(255,119,23,0) 62%),
+    radial-gradient(ellipse 38% 32% at 18% 88%, rgba(255,119,23,0.14) 0%, rgba(255,119,23,0) 70%),
+    linear-gradient(180deg, #11100f 0%, #090909 62%, #090909 100%) !important;
+}
+
+/* hero copy: index pins these to ink #f7f7f7 */
+html[data-theme="dark"] .home-sub,
+html[data-theme="dark"] .hero-sub {
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] .hero-chips li,
+html[data-theme="dark"] .hero-chips li:hover {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] .hero-badge {
+  background: rgba(255,119,23,0.16) !important;
+  border-color: rgba(255,119,23,0.4) !important;
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] .hero-shot {
+  border-color: #292724 !important;
+}
+
+/* header nav links: `html header[data-public-header] nav a` = 0,1,4 */
+html[data-theme="dark"] header[data-public-header] nav a,
+html[data-theme="dark"] nav[aria-label="Main navigation"] a {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] header[data-public-header] nav a:hover,
+html[data-theme="dark"] nav[aria-label="Main navigation"] a:hover {
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] header[data-public-header] a[aria-label="Isolate Client home"] span {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] header[data-public-header] button svg {
+  color: #f7f7f7 !important;
+}
+
+/* feature + how-it-works typography: `html #main-content …` = 1,1,1 */
+html[data-theme="dark"] #main-content .f-title,
+html[data-theme="dark"] #main-content .how-title {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] #main-content .f-text,
+html[data-theme="dark"] #main-content .how-body {
+  color: #8c8985 !important;
+}
+html[data-theme="dark"] #main-content .how-card {
+  border-color: #292724 !important;
+}
+html[data-theme="dark"] #main-content .f-icon {
+  background: rgba(255,119,23,0.16) !important;
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] #main-content .how-num {
+  background: rgba(255,119,23,0.2) !important;
+  color: #ff7717 !important;
+}
+html[data-theme="dark"] #main-content .shot figcaption,
+html[data-theme="dark"] #main-content .video-label {
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] #main-content #performance > div {
+  border-color: #292724 !important;
+}
+html[data-theme="dark"] #main-content #faq details {
+  border-color: #292724 !important;
+}
+
+/* section-head orange span reads fine on dark — keep it, but index's
+   `html .sec-head span` (0,1,1) must not lose to nothing: assert it */
+html[data-theme="dark"] .sec-head span {
+  color: #ff7717 !important;
+}
+
+/* clay section 5 input wells + section 8 toast are still cream */
+html[data-theme="dark"] #xf-toast {
+  background: #11100f !important;
+  color: #f7f7f7 !important;
+}
+html[data-theme="dark"] #xf-toast h4 { color: #f7f7f7 !important; }
+html[data-theme="dark"] #xf-toast p { color: #8c8985 !important; }
+
+/* clay section 7 footer gradient is cream */
+html[data-theme="dark"] footer.foot {
+  background: #090909 !important;
+}
+
+/* — 12 · contrast audit fixes (light pass) — */
+html[data-theme="light"] header.top { background: var(--nav-bg) !important; }
+html[data-theme="light"] .a { color: #8c8985 !important; }
+html .cat-chip .n { opacity: 1 !important; }
+html[data-theme="light"] .cat-chip.on { color: #ff7717 !important; }
+
+/* — 13 · contrast audit fixes (orange pass, light + dark) — */
+html:not([data-theme="dark"]) h1 .accent { color: var(--brand-soft) !important; }
+html:not([data-theme="dark"]) .text-accent-1 { color: var(--brand-soft) !important; }
+html:not([data-theme="dark"]) .cf-field select { color: var(--ink) !important; }
+html:not([data-theme="dark"]) .lnk.primary { color: #f7f7f7 !important; }
+html[data-theme="dark"] body #main-content .cta-head,
+html[data-theme="dark"] body #main-content .cta-band .sec-head,
+html[data-theme="dark"] body #main-content .cta-head span,
+html[data-theme="dark"] body #main-content .cta-band .sec-head span { color: var(--accent-ink) !important; }
+html[data-theme="dark"] body #main-content .cta-band p { color: #f7f7f7 !important; }
+
+/* — 14 · contrast audit fixes (orange pass 2: page-level groups) — */
+/* index dark: inline #f7f7f7 mobile-nav panel loses to this specificity */
+html[data-theme="dark"] #public-mobile-navigation {
+  background: #11100f !important;
+  border-color: #292724 !important;
+}
+/* plans */
+html:not([data-theme="dark"]) .p-eyebrow { color: #ff7717 !important; }
+html .pay-trust li { color: #f7f7f7 !important; }
+html:not([data-theme="dark"]) .rank .tag { color: var(--accent-ink) !important; }
+html:not([data-theme="dark"]) .checkout h3,
+html:not([data-theme="dark"]) .checkout .row strong,
+html:not([data-theme="dark"]) .checkout .btn.ghost { color: #f7f7f7 !important; }
+html:not([data-theme="dark"]) .checkout .row,
+html:not([data-theme="dark"]) .checkout label { color: #f7f7f7 !important; }
+/* team light: orange text -> deep orange; .go button flips to white text */
+html:not([data-theme="dark"]),
+html:not([data-theme="dark"]) body { --brand-bright: #ff7717 !important; }
+html:not([data-theme="dark"]) .cta-sec .go { color: #11100f !important; }
+/* download error state */
+html:not([data-theme="dark"]) .error-box,
+html:not([data-theme="dark"]) .error-box strong,
+html:not([data-theme="dark"]) .error-box a { color: #ff7717 !important; }
+/* contact dark panel (both themes) */
+html #cf-message-hint { color: #f7f7f7 !important; }
+html .cf-hp label { color: #8c8985 !important; }
+/* subdomains light */
+html:not([data-theme="dark"]) .timer,
+html:not([data-theme="dark"]) .host { color: var(--sd-accent-text) !important; }
+html:not([data-theme="dark"]) span[style*="color:var(--sd-accent)"] { color: var(--sd-accent-text) !important; }
+/* 404 + account light: hardcoded dark chips keep dark bg -> force light text */
+html:not([data-theme="dark"]) .lnk,
+html:not([data-theme="dark"]) .mail { color: #f7f7f7 !important; }
+html:not([data-theme="dark"]) .lnk:hover,
+html:not([data-theme="dark"]) .mail:hover { color: #f7f7f7 !important; }
+/* store light */
+html:not([data-theme="dark"]) .st-tag { color: #ff7717 !important; }
+html:not([data-theme="dark"]) .st-price { color: var(--st-accent-text) !important; }
+
+/* — 15 · footer link spacing (anchors ship with zero whitespace and no gap rule) — */
+html footer.foot .foot-meta { display: block !important; max-width: 52ch; }
+html footer.foot .foot-links {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  justify-content: flex-start;
+  max-width: 900px;
+  line-height: 1.6;
+}
+html footer.foot .foot-links a { white-space: nowrap; }
+@media (max-width: 768px) {
+  html footer.foot .foot-links { gap: 8px 16px; max-width: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   FastClient.net — exact frontend match
+   Replicates fastclient.net layout/typography/component style:
+     Oswald uppercase display headings, Nunito Sans body,
+     outline buttons (transparent bg + orange border), transparent nav,
+     huge hero headings, tight tracking.
+   Loaded last via page-fx.js; html-prefixed + !important wins cascade.
+   ════════════════════════════════════════════════════════════════ */
+
+/* — Oswald font — */
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap');
+
+html:root, html body {
+  --font-display: "Oswald", "Oswald Fallback", ui-sans-serif, system-ui, sans-serif !important;
+  --font-body: "Nunito Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+}
+
+/* — Typography: Oswald display headings, uppercase, tight tracking — */
+html h1, html h2, html h3, html h4, html h5, html h6,
+html .sec-head, html .f-title, html .hero-head, html .hero-head span,
+html .fc-title, html .display-heading {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  text-transform: uppercase !important;
+  color: var(--ink) !important;
+}
+html h1 {
+  font-size: clamp(48px, 8vw, 72px) !important;
+  line-height: 1.05 !important;
+  margin: 0 0 16px 0 !important;
+}
+html h2 {
+  font-size: clamp(28px, 5vw, 40px) !important;
+  line-height: 1.15 !important;
+  margin: 0 0 16px 0 !important;
+}
+html h3, html h4 {
+  font-size: clamp(20px, 3.5vw, 28px) !important;
+  line-height: 1.2 !important;
+  margin: 0 0 12px 0 !important;
+}
+html .eyebrow, html .chip-muted, html .hero-dot {
+  font-family: var(--font-body) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  color: var(--muted) !important;
+  font-size: 12px !important;
+}
+html p, html li, html td, html span, html div, html a {
+  font-family: var(--font-body) !important;
+}
+
+/* — Buttons: FastClient outline style (transparent bg + orange border) — */
+html .btn, html button.primary, html .hero-cta, html .cf-submit,
+html .dark-download, html .cta-button, html .download-btn,
+html .dl-card > a.btn, html .checkout .btn.buy-neon, html .cta-sec .go,
+html header[data-public-header] button,
+html header[data-public-header] a[class*="btn"],
+html button, html a.button, html input[type="button"],
+html input[type="submit"], html input[type="reset"],
+html .hero-btn {
+  background: transparent !important;
+  color: #f7f7f7 !important;
+  border: 1px solid rgba(255, 174, 75, 0.54) !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  font-family: var(--font-body) !important;
+  font-weight: 800 !important;
+  font-size: 15px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  padding: 6px 14px !important;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease !important;
+}
+html .btn:hover, html button.primary:hover, html .hero-cta:hover,
+html .cta-button:hover, html .download-btn:hover,
+html header[data-public-header] button:hover,
+html button:hover, html a.button:hover,
+html .hero-btn:hover {
+  border-color: #ff7717 !important;
+  color: #fff !important;
+  background: rgba(255, 119, 23, 0.08) !important;
+}
+html .btn:active, html button:active,
+html .hero-btn:active {
+  transform: scale(0.97) !important;
+}
+
+/* Secondary / ghost buttons — white subtle border */
+html .btn.ghost, html .btn-secondary, html .btn-outline,
+html header[data-public-header] button[aria-controls],
+html .magmad-platforms a {
+  background: transparent !important;
+  color: #b0b0b0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+html .btn.ghost:hover, html .btn-secondary:hover, html .btn-outline:hover {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  color: #f7f7f7 !important;
+}
+
+/* — Nav: FastClient transparent bar — */
+html header[data-public-header],
+html nav.bar, html nav[aria-label="Main navigation"],
+html .site-header, html header {
+  background: transparent !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  height: 109px !important;
+  padding: 32px 0 !important;
+}
+html header[data-public-header].pw-scrolled,
+html nav.bar.scrolled {
+  background: rgba(9, 9, 9, 0.85) !important;
+  backdrop-filter: saturate(180%) blur(20px) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+  border-bottom: 1px solid #292724 !important;
+}
+html header[data-public-header] button,
+html header[data-public-header] .appearance-toggle,
+html .appearance-btn {
+  background: transparent !important;
+  border: 1px solid #292724 !important;
+  color: #f7f7f7 !important;
+  border-radius: 6px !important;
+  padding: 6px 10px !important;
+}
+html header[data-public-header] button:hover,
+html .appearance-btn:hover {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* — Logo — */
+html header img[alt="Isolate Client home"],
+html header a img, html .logo-img, html .brand-img {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+/* — Sections: transparent bg, generous spacing — */
+html main section, html section, html .site-shell > section,
+html body > main > section {
+  background: transparent !important;
+  background-image: none !important;
+  padding: 64px 0 !important;
+}
+html main section:last-child, html section:last-of-type {
+  padding-bottom: 128px !important;
+}
+
+/* — Hero heading area — */
+html .hero-head, html .hero h1, html h1.hero-head,
+html #main-content h1, html main h1 {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  text-transform: uppercase !important;
+  font-size: clamp(48px, 8vw, 72px) !important;
+  line-height: 1.05 !important;
+  color: #f7f7f7 !important;
+}
+
+/* — Cards: keep dark card but subtle — */
+html .f-card, html .bg-card, html .card, html .site-card {
+  background: #11100f !important;
+  border: 1px solid #292724 !important;
+  border-radius: .5rem !important;
+  box-shadow: none !important;
+}
+
+/* — Override any remaining filled/button-glow from earlier layers — */
+html button.primary, html .btn.accent, html .cta-sec .go,
+html .checkout .btn.buy-neon, html .dl-card > a.btn {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 1px solid rgba(255, 174, 75, 0.54) !important;
+  color: #f7f7f7 !important;
+}
+html button.primary:hover, html .btn.accent:hover, html .cta-sec .go:hover,
+html .checkout .btn.buy-neon:hover, html .dl-card > a.btn:hover {
+  box-shadow: none !important;
+  border-color: #ff7717 !important;
+  background: rgba(255, 119, 23, 0.08) !important;
+}
+
+/* — Links — */
+html a {
+  color: #f7f7f7 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 4px !important;
+}
+html a:hover {
+  color: #ff7717 !important;
+}
+html nav a, html header a {
+  color: #b0b0b0 !important;
+  text-decoration: none !important;
+}
+html nav a:hover, html header a:hover {
+  color: #f7f7f7 !important;
+}
+
+/* — Ensure dark ground everywhere — */
+html body, html main, html #main, html .bg-main,
+html body > div, html #__next, html #main-content {
+  background: #090909 !important;
+  background-color: #090909 !important;
+  color: #f7f7f7 !important;
+}
+
+/* — Force header transparent (beats dark-theme legacy rules) — */
+html[data-theme="dark"] header[data-public-header],
+html[data-theme="dark"] header.top,
+html[data-theme="dark"] nav,
+html[data-theme="dark"] .site-header,
+html[data-theme="dark"] header {
+  background: transparent !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] header[data-public-header].pw-scrolled,
+html[data-theme="dark"] nav.bar.scrolled {
+  background: rgba(9, 9, 9, 0.45) !important;
+  backdrop-filter: saturate(180%) blur(20px) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+  border-bottom: 1px solid #292724 !important;
+}
+html[data-theme="dark"] header[data-public-header] nav a,
+html[data-theme="dark"] header[data-public-header] nav a.border-border,
+html[data-theme="dark"] nav[aria-label="Main navigation"] a,
+html[data-theme="dark"] .nav-link {
+  background: transparent !important;
+  color: #b0b0b0 !important;
+  border-color: #292724 !important;
+}
+html[data-theme="dark"] header[data-public-header] nav a:hover,
+html[data-theme="dark"] nav[aria-label="Main navigation"] a:hover {
+  color: #f7f7f7 !important;
+  border-color: #ff7717 !important;
+}
+html[data-theme="dark"] header[data-public-header] nav a[aria-current="page"],
+html[data-theme="dark"] header[data-public-header] nav a.active {
+  color: #ff7717 !important;
+}
+
+/* — Nav links: no filled pill, keep text — */
+html header[data-public-header] nav a.border-border,
+html header[data-public-header] nav a[href*="download"],
+html header[data-public-header] .rounded-md {
+  background: transparent !important;
+  border: 1px solid #292724 !important;
+  color: #b0b0b0 !important;
+  border-radius: 7px !important;
+}
+html header[data-public-header] nav a.border-border:hover,
+html header[data-public-header] nav a[href*="download"]:hover {
+  border-color: #ff7717 !important;
+  color: #f7f7f7 !important;
+  background: rgba(255, 119, 23, 0.08) !important;
+}

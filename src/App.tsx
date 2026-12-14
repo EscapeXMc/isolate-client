@@ -7,16 +7,16 @@ import Home from "./components/Home";
 import Instances from "./components/Instances";
 import Mods from "./components/Mods";
 import ServerManager from "./components/ServerManager";
-import Accounts from "./components/Accounts";
 import AccountsFlow from "./components/AccountsFlow";
 import AiChat from "./components/AiChat";
 import Logs from "./components/Logs";
 import Settings from "./components/Settings";
+import Cosmetics from "./components/Cosmetics";
+import Looks from "./components/Looks";
 import Partnerships from "./components/Partnerships";
 import Admin from "./components/Admin";
 import DiscordChat from "./components/DiscordChat";
 import Chat from "./components/Chat";
-import { SoonPage } from "./components/PageShell";
 import UpdateModal from "./components/UpdateModal";
 import AnnouncementBanner from "./components/AnnouncementBanner";
 import ToastHost from "./components/Toast";
@@ -294,13 +294,13 @@ export default function App() {
             {page === "partnerships" && <Partnerships />}
             {page === "admin" && <Admin />}
             {page === "discord" && <DiscordChat />}
-            {page === "accounts" && <Accounts />}
             {page === "accountmgr" && <AccountsFlow />}
             {page === "ai" && <AiChat />}
             {page === "logs" && <Logs />}
             {page === "settings" && <Settings />}
+            {page === "cosmetics" && <Cosmetics />}
             {page === "chat" && <Chat />}
-            {page === "looks" && <SoonPage title="Looks" />}
+            {page === "looks" && <Looks />}
           </div>
         </div>
       </div>

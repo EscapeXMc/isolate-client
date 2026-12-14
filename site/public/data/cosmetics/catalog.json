@@ -1,0 +1,1911 @@
+{
+ "cosmetics": [
+  {
+   "id": "skin_notch",
+   "displayName": "Notch",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/notch.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_dinnerbone",
+   "displayName": "Dinnerbone",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/dinnerbone.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_jeb",
+   "displayName": "jeb_ (2)",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/jeb.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "skin_grumm",
+   "displayName": "Grumm",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/grumm.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_deadmau5",
+   "displayName": "deadmau5",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/deadmau5.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "skin_zombeanie",
+   "displayName": "Zombeanie",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/zombeanie.png",
+   "model": "slim",
+   "price": 300
+  },
+  {
+   "id": "skin_seggeler",
+   "displayName": "seggeler",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/seggeler.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_hypixel",
+   "displayName": "Hypixel",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/hypixel.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "cape_aurora",
+   "displayName": "Aurora Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/aurora.png",
+   "price": 500
+  },
+  {
+   "id": "cape_bacon",
+   "displayName": "Bacon Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/bacon.png",
+   "price": 500
+  },
+  {
+   "id": "cape_anniversary15",
+   "displayName": "15th Anniversary Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/anniversary15.png",
+   "price": 150
+  },
+  {
+   "id": "cape_turtle",
+   "displayName": "Turtle Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/turtle.png",
+   "price": 150
+  },
+  {
+   "id": "cape_4j",
+   "displayName": "4J Studios Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/4j.png",
+   "price": 500
+  },
+  {
+   "id": "cape_apollo",
+   "displayName": "Apollo Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/apollo.png",
+   "price": 150
+  },
+  {
+   "id": "cape_mojang",
+   "displayName": "Mojang Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojang.png",
+   "price": 250
+  },
+  {
+   "id": "cape_migrator",
+   "displayName": "Migrator Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/migrator.png",
+   "price": 350
+  },
+  {
+   "id": "cape_minecon2011",
+   "displayName": "MINECON 2011 Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon2011.png",
+   "price": 500
+  },
+  {
+   "id": "cape_minecon2012",
+   "displayName": "MINECON 2012 Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon2012.png",
+   "price": 250
+  },
+  {
+   "id": "cape_minecon2013",
+   "displayName": "MINECON 2013 Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon2013.png",
+   "price": 500
+  },
+  {
+   "id": "cape_minecon2015",
+   "displayName": "MINECON 2015 Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon2015.png",
+   "price": 350
+  },
+  {
+   "id": "cape_minecon2016",
+   "displayName": "MINECON 2016 Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon2016.png",
+   "price": 150
+  },
+  {
+   "id": "cape_cherryblossom",
+   "displayName": "Cherry Blossom Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/cherryblossom.png",
+   "price": 350
+  },
+  {
+   "id": "cape_copper",
+   "displayName": "Copper Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/copper.png",
+   "price": 250
+  },
+  {
+   "id": "cape_twisted",
+   "displayName": "Twisted Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/twisted.png",
+   "price": 350
+  },
+  {
+   "id": "cape_dinnerbone",
+   "displayName": "Dinnerbone's Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/dinnerbone.png",
+   "price": 250
+  },
+  {
+   "id": "cape_grumm",
+   "displayName": "Grumm's Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/grumm.png",
+   "price": 150
+  },
+  {
+   "id": "cape_ladyagnes",
+   "displayName": "LadyAgnes Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/ladyagnes.png",
+   "price": 350
+  },
+  {
+   "id": "skin_aphmau",
+   "displayName": "Aphmau",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/aphmau.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "skin_badboyhalo",
+   "displayName": "Badboyhalo",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/badboyhalo.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "skin_bajancanadian",
+   "displayName": "Bajancanadian",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/bajancanadian.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_bdoubleo100",
+   "displayName": "Bdoubleo100",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/bdoubleo100.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_c418",
+   "displayName": "C418",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/c418.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_captainsparklez",
+   "displayName": "Captainsparklez",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/captainsparklez.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_dantdm",
+   "displayName": "Dantdm",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/dantdm.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_docm77",
+   "displayName": "Docm77",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/docm77.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_dream",
+   "displayName": "Dream",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/dream.png",
+   "model": "slim",
+   "price": 100
+  },
+  {
+   "id": "skin_erickskrauch",
+   "displayName": "Erickskrauch",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/erickskrauch.png",
+   "model": "slim",
+   "price": 300
+  },
+  {
+   "id": "skin_f1nn5ter",
+   "displayName": "F1nn5ter",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/f1nn5ter.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_falsesymmetry",
+   "displayName": "Falsesymmetry",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/falsesymmetry.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_fwhip",
+   "displayName": "Fwhip",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/fwhip.png",
+   "model": "slim",
+   "price": 100
+  },
+  {
+   "id": "skin_gamingwithjen",
+   "displayName": "Gamingwithjen",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/gamingwithjen.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_georgenotfound",
+   "displayName": "Georgenotfound",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/georgenotfound.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_grian",
+   "displayName": "Grian",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/grian.png",
+   "model": "slim",
+   "price": 300
+  },
+  {
+   "id": "skin_herobrine",
+   "displayName": "Herobrine",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/herobrine.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "skin_iballisticsquid",
+   "displayName": "Iballisticsquid",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/iballisticsquid.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_ijevin",
+   "displayName": "Ijevin",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/ijevin.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_illumina",
+   "displayName": "Illumina",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/illumina.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_impulsesv",
+   "displayName": "Impulsesv",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/impulsesv.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "skin_inthelittlewood",
+   "displayName": "Inthelittlewood",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/inthelittlewood.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_jamesturner",
+   "displayName": "Jamesturner",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/jamesturner.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_jeb_",
+   "displayName": "jeb_ (3)",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/jeb_.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_jeromeasf",
+   "displayName": "Jeromeasf",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/jeromeasf.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_karljacobs",
+   "displayName": "Karljacobs",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/karljacobs.png",
+   "model": "slim",
+   "price": 300
+  },
+  {
+   "id": "skin_krinios",
+   "displayName": "Krinios",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/krinios.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_ladyagnes",
+   "displayName": "Ladyagnes",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/ladyagnes.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_ldshadowlady",
+   "displayName": "Ldshadowlady",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/ldshadowlady.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_mumbojumbo",
+   "displayName": "Mumbojumbo",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/mumbojumbo.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_nihachu",
+   "displayName": "Nihachu",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/nihachu.png",
+   "model": "slim",
+   "price": 100
+  },
+  {
+   "id": "skin_ninja",
+   "displayName": "Ninja",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/ninja.png",
+   "model": "slim",
+   "price": 300
+  },
+  {
+   "id": "skin_pearlescentmoon",
+   "displayName": "Pearlescentmoon",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/pearlescentmoon.png",
+   "model": "slim",
+   "price": 100
+  },
+  {
+   "id": "skin_philza",
+   "displayName": "Philza",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/philza.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "skin_popularmmos",
+   "displayName": "Popularmmos",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/popularmmos.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_prestonplayz",
+   "displayName": "Prestonplayz",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/prestonplayz.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_punz",
+   "displayName": "Punz",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/punz.png",
+   "model": "slim",
+   "price": 200
+  },
+  {
+   "id": "skin_purpled",
+   "displayName": "Purpled",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/purpled.png",
+   "model": "slim",
+   "price": 100
+  },
+  {
+   "id": "skin_quackity",
+   "displayName": "Quackity",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/quackity.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_ranboo",
+   "displayName": "Ranboo",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/ranboo.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_rendog",
+   "displayName": "Rendog",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/rendog.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_sapnap",
+   "displayName": "Sapnap",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/sapnap.png",
+   "model": "slim",
+   "price": 400
+  },
+  {
+   "id": "skin_searge",
+   "displayName": "Searge",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/searge.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_shroud",
+   "displayName": "Shroud",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/shroud.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_skeppy",
+   "displayName": "Skeppy",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/skeppy.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_skizzleman",
+   "displayName": "Skizzleman",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/skizzleman.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "skin_skydoesminecraft",
+   "displayName": "Skydoesminecraft",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/skydoesminecraft.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_ssundee",
+   "displayName": "Ssundee",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/ssundee.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_stampycat",
+   "displayName": "Stampycat",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/stampycat.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_tangotek",
+   "displayName": "Tangotek",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/tangotek.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_tapl",
+   "displayName": "Tapl",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/tapl.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_tommyinnit",
+   "displayName": "Tommyinnit",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/tommyinnit.png",
+   "model": "classic",
+   "price": 100
+  },
+  {
+   "id": "skin_tubbo",
+   "displayName": "Tubbo",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/tubbo.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_uberhaxornova",
+   "displayName": "Uberhaxornova",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/uberhaxornova.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_vintagebeef",
+   "displayName": "Vintagebeef",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/vintagebeef.png",
+   "model": "slim",
+   "price": 200
+  },
+  {
+   "id": "skin_wilbursoot",
+   "displayName": "Wilbursoot",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/wilbursoot.png",
+   "model": "classic",
+   "price": 200
+  },
+  {
+   "id": "skin_xisumavoid",
+   "displayName": "Xisumavoid",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/xisumavoid.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "skin_xnotch",
+   "displayName": "Xnotch",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/xnotch.png",
+   "model": "classic",
+   "price": 300
+  },
+  {
+   "id": "skin_zombiecleo",
+   "displayName": "Zombiecleo",
+   "category": "skins",
+   "defaultOwned": true,
+   "texture": "local:textures/skins/zombiecleo.png",
+   "model": "classic",
+   "price": 400
+  },
+  {
+   "id": "cape_15thanniversary",
+   "displayName": "15th Anniversary",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/15thanniversary.png",
+   "price": 250
+  },
+  {
+   "id": "cape_cobalt",
+   "displayName": "Cobalt Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/cobalt.png",
+   "price": 350
+  },
+  {
+   "id": "cape_birthday",
+   "displayName": "Birthday Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/birthday.png",
+   "price": 350
+  },
+  {
+   "id": "cape_common",
+   "displayName": "Common Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/common.png",
+   "price": 250
+  },
+  {
+   "id": "cape_builder",
+   "displayName": "Builder Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/builder.png",
+   "price": 250
+  },
+  {
+   "id": "cape_crafter",
+   "displayName": "Crafter Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/crafter.png",
+   "price": 150
+  },
+  {
+   "id": "cape_followers",
+   "displayName": "Follower's Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/followers.png",
+   "price": 150
+  },
+  {
+   "id": "cape_hero",
+   "displayName": "Hero Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/hero.png",
+   "price": 150
+  },
+  {
+   "id": "cape_julianclark",
+   "displayName": "JulianClark Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/julianclark.png",
+   "price": 150
+  },
+  {
+   "id": "cape_founders",
+   "displayName": "Founder's Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/founders.png",
+   "price": 350
+  },
+  {
+   "id": "cape_home",
+   "displayName": "Home Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/home.png",
+   "price": 350
+  },
+  {
+   "id": "cape_menace",
+   "displayName": "Menace Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/menace.png",
+   "price": 350
+  },
+  {
+   "id": "cape_realmsmapmaker",
+   "displayName": "MapMaker Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/realmsmapmaker.png",
+   "price": 150
+  },
+  {
+   "id": "cape_mcc15thyear",
+   "displayName": "MCC 15th Year",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mcc15thyear.png",
+   "price": 250
+  },
+  {
+   "id": "cape_minecraftexperience",
+   "displayName": "Minecraft Experience",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecraftexperience.png",
+   "price": 350
+  },
+  {
+   "id": "cape_millionthcustomer",
+   "displayName": "Millionth Sale Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/millionthcustomer.png",
+   "price": 150
+  },
+  {
+   "id": "cape_moonlighttrail",
+   "displayName": "Moonlight Trail Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/moonlighttrail.png",
+   "price": 150
+  },
+  {
+   "id": "cape_mojangoffice",
+   "displayName": "Mojang Office",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojangoffice.png",
+   "price": 150
+  },
+  {
+   "id": "cape_mojiramoderator",
+   "displayName": "Moderator Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojiramoderator.png",
+   "price": 250
+  },
+  {
+   "id": "cape_mojangstudios",
+   "displayName": "Mojang Studios Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojangstudios.png",
+   "price": 150
+  },
+  {
+   "id": "cape_mojangclassic",
+   "displayName": "Mojang Cape (Classic)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojangclassic.png",
+   "price": 150
+  },
+  {
+   "id": "cape_document",
+   "displayName": "Document Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/document.png",
+   "price": 350
+  },
+  {
+   "id": "cape_vanilla",
+   "displayName": "One Vanilla Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/vanilla.png",
+   "price": 150
+  },
+  {
+   "id": "cape_pan",
+   "displayName": "Pan Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/pan.png",
+   "price": 250
+  },
+  {
+   "id": "cape_oxeye",
+   "displayName": "Oxeye Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/oxeye.png",
+   "price": 350
+  },
+  {
+   "id": "cape_mrmessiah",
+   "displayName": "MrMessiah Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mrmessiah.png",
+   "price": 250
+  },
+  {
+   "id": "cape_prismarine",
+   "displayName": "Prismarine Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/prismarine.png",
+   "price": 350
+  },
+  {
+   "id": "cape_purpleheart",
+   "displayName": "Purple Heart",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/purpleheart.png",
+   "price": 250
+  },
+  {
+   "id": "cape_scrollschampion",
+   "displayName": "Scrolls Champion Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/scrollschampion.png",
+   "price": 500
+  },
+  {
+   "id": "cape_translator",
+   "displayName": "Translator Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/translator.png",
+   "price": 250
+  },
+  {
+   "id": "cape_translatorchinese",
+   "displayName": "Translator (Chinese)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/translatorchinese.png",
+   "price": 350
+  },
+  {
+   "id": "cape_yearn",
+   "displayName": "Yearn Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/yearn.png",
+   "price": 250
+  },
+  {
+   "id": "cape_cheapsh0t",
+   "displayName": "Translator (Japanese)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/cheapsh0t.png",
+   "price": 150
+  },
+  {
+   "id": "cape_db",
+   "displayName": "dB Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/db.png",
+   "price": 250
+  },
+  {
+   "id": "cape_zombiehorse",
+   "displayName": "Zombie Horse",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/zombiehorse.png",
+   "price": 500
+  },
+  {
+   "id": "cape_valentine",
+   "displayName": "Valentine Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/valentine.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_15th_anniversary_cape_texture_be",
+   "displayName": "15th Anniversary Cape (Bedrock) Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/15th_anniversary_cape_texture_be.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_15th_anniversary_cape_texture_je",
+   "displayName": "15th Anniversary Cape (Java) Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/15th_anniversary_cape_texture_je.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_4j_studios_cape_texture",
+   "displayName": "4J Studios Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/4j_studios_cape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_adamwarlockcape",
+   "displayName": "Adam Warlock Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/adamwarlockcape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_ameddacape",
+   "displayName": "Amedda Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/ameddacape.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_angelacape",
+   "displayName": "Angela Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/angelacape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_apollocape",
+   "displayName": "Apollo Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/apollocape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_arabian",
+   "displayName": "Arabian Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/arabian.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_artemiscape",
+   "displayName": "Artemis Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/artemiscape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_atalantacape",
+   "displayName": "Atalanta Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/atalantacape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_aurora_cape_texture",
+   "displayName": "Aurora Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/aurora_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_bacon_cape_texture",
+   "displayName": "Bacon Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/bacon_cape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_birthday_cape_texture",
+   "displayName": "Birthday Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/birthday_cape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_bogo_cape",
+   "displayName": "Bogo Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/bogo_cape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_bridecape",
+   "displayName": "Bride Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/bridecape.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_cheapsh0t_s_cape_texture",
+   "displayName": "Cheapsh0t's Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/cheapsh0t_s_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_cherry_blossom_cape_texture",
+   "displayName": "Cherry Blossom Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/cherry_blossom_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_chinese_translator_cape_texture",
+   "displayName": "Chinese Translator Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/chinese_translator_cape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_christmas_2010_cape_texture",
+   "displayName": "Christmas 2010 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/christmas_2010_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_cobalt_cape_texture",
+   "displayName": "Cobalt Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/cobalt_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_common_cape_texture",
+   "displayName": "Common Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/common_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_dannybstyle_s_cape_texture",
+   "displayName": "Danny Bstyle's Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/dannybstyle_s_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_devilcape",
+   "displayName": "Devil Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/devilcape.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_dookucape",
+   "displayName": "Dooku Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/dookucape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_draculacape",
+   "displayName": "Dracula Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/draculacape.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_enderdragoncape",
+   "displayName": "Ender Dragon Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/enderdragoncape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_evilwizardcape",
+   "displayName": "Evil Wizard Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/evilwizardcape.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_follower_s_cape_texture",
+   "displayName": "Follower's Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/follower_s_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_frogapi_texture",
+   "displayName": "FrogAPI Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/frogapi_texture.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_grievouscape",
+   "displayName": "Grievous Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/grievouscape.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_halodronecape",
+   "displayName": "Halo Drone Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/halodronecape.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_hero_cape_texture",
+   "displayName": "Hero Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/hero_cape_texture.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_hero_cape_texture_rv1",
+   "displayName": "Hero Cape Rv1 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/hero_cape_texture_rv1.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_home_cape_texture",
+   "displayName": "Home Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/home_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_huntresswizardcape",
+   "displayName": "Huntress Wizard Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/huntresswizardcape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_icu1_texture",
+   "displayName": "ICU Cape 1 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/icu1_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_icu2_texture",
+   "displayName": "ICU Cape 2 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/icu2_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_idaho_cape",
+   "displayName": "Idaho Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/idaho_cape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_jenscape",
+   "displayName": "Jens Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/jenscape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_julianclark_s_cape_texture",
+   "displayName": "Julian Clark's Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/julianclark_s_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_landocalrissiancape",
+   "displayName": "Lando Calrissian Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/landocalrissiancape.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_mamanbrigittecape",
+   "displayName": "Maman Brigitte Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mamanbrigittecape.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_maoricape",
+   "displayName": "Maori Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/maoricape.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_mapmakercapetexture",
+   "displayName": "Mapmaker Cape (3)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mapmakercapetexture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_mcc_15th_year_cape_texture_be",
+   "displayName": "Mcc 15th Year Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mcc_15th_year_cape_texture_be.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_menace_cape_texture",
+   "displayName": "Menace Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/menace_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_microsoftxbox360_capet",
+   "displayName": "Xbox 360 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/microsoftxbox360_capet.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_migrator_cape_texture",
+   "displayName": "Migrator Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/migrator_cape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_millionth_customer_cape_texture",
+   "displayName": "Millionth Customer Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/millionth_customer_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_minecon_2011_cape_texture",
+   "displayName": "Minecon 2011 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon_2011_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_minecon_2012_cape_texture",
+   "displayName": "Minecon 2012 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon_2012_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_minecon_2013_cape_texture",
+   "displayName": "Minecon 2013 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon_2013_cape_texture.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_minecon_2015_cape_texture",
+   "displayName": "Minecon 2015 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon_2015_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_minecon_2016_cape_texture",
+   "displayName": "Minecon 2016 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon_2016_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_minecon_2019_cape_texture",
+   "displayName": "Minecon 2019 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecon_2019_cape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_minecraft_experience_cape_texture",
+   "displayName": "Minecraft Experience Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecraft_experience_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_minecraft_experience_cape_texture_old",
+   "displayName": "Minecraft Experience Cape (old) Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecraft_experience_cape_texture_old.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_minecraftexperiencevillagerrescue_texture_be",
+   "displayName": "Villager Rescue Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/minecraftexperiencevillagerrescue_texture_be.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_moderator_cape_texture",
+   "displayName": "Moderator Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/moderator_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_mojang_cape_texture",
+   "displayName": "Mojang Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojang_cape_texture.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_mojang_classic_cape_texture",
+   "displayName": "Mojang Classic Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojang_classic_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_mojang_office_cape_texture_be",
+   "displayName": "Mojang Office Cape (2) Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojang_office_cape_texture_be.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_mojang_office_cape_texture_je",
+   "displayName": "Mojang Office Cape (3) Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojang_office_cape_texture_je.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_mojang_studios_cape_texture",
+   "displayName": "Mojang Studios Cape (3)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojang_studios_cape_texture.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_mojangstudios_cape_texture",
+   "displayName": "Mojang Studios Cape (4)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mojangstudios_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_mrmessiah_s_cape_texture",
+   "displayName": "Mr Messiah's Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/mrmessiah_s_cape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_nasscape",
+   "displayName": "Nass Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/nasscape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_nazircape",
+   "displayName": "Nazir Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/nazircape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_new_years_2011_cape_texture",
+   "displayName": "New Years 2011 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/new_years_2011_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_one_vanilla_cape_texture",
+   "displayName": "One Vanilla Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/one_vanilla_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_padmecape",
+   "displayName": "Padme Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/padmecape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_palpatinecape",
+   "displayName": "Palpatine Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/palpatinecape.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_pogcape",
+   "displayName": "Pog Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/pogcape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_prismarine_cape_texture",
+   "displayName": "Prismarine Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/prismarine_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_progress_pride_cape_texture_rv1",
+   "displayName": "Progress Pride Cape Rv1 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/progress_pride_cape_texture_rv1.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_progress_pride_cape_texture_rv2",
+   "displayName": "Progress Pride Cape Rv2 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/progress_pride_cape_texture_rv2.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_progress_pride_cape_texture_rv3",
+   "displayName": "Progress Pride Cape Rv3 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/progress_pride_cape_texture_rv3.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_progress_pride_cape_texture_rv4",
+   "displayName": "Progress Pride Cape Rv4 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/progress_pride_cape_texture_rv4.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_purple_heart_cape_texture",
+   "displayName": "Purple Heart Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/purple_heart_cape_texture.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_reapercape",
+   "displayName": "Reaper Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/reapercape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_scrolls_champion_cape_texture",
+   "displayName": "Scrolls Champion Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/scrolls_champion_cape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_skinpack2015_2011cape",
+   "displayName": "Skin Pack2015 2011 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/skinpack2015_2011cape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_skinpack2015_2012",
+   "displayName": "Skinpack2015 2012 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/skinpack2015_2012.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_skinpack2015_2013cape",
+   "displayName": "Skin Pack2015 2013 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/skinpack2015_2013cape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_skinpack2015_2015cape",
+   "displayName": "Skin Pack2015 2015 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/skinpack2015_2015cape.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_skinpack2016_2016",
+   "displayName": "Skin Pack2016 2016 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/skinpack2016_2016.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_snailcape_texture",
+   "displayName": "Snail Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/snailcape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_spartancape",
+   "displayName": "Spartan Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/spartancape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_spartanv2cape",
+   "displayName": "Spartan V2 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/spartanv2cape.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_the_pan_cape_texture",
+   "displayName": "The Pan Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/the_pan_cape_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_translator_cape_texture",
+   "displayName": "Translator Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/translator_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_turtle_cape_texture",
+   "displayName": "Turtle Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/turtle_cape_texture.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_twisted_cape_texture",
+   "displayName": "Twisted Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/twisted_cape_texture.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_unidentified_cape_1_texture",
+   "displayName": "Unidentified Cape 1 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unidentified_cape_1_texture.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_unknowncape1_texture",
+   "displayName": "Unknown Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unknowncape1_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_unused_cape_1",
+   "displayName": "Unused Cape 1 Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unused_cape_1.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_unused_cape_2",
+   "displayName": "Unused Cape 2 Cape (2)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unused_cape_2.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_unused_cape_3",
+   "displayName": "Unused Cape 3 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unused_cape_3.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_unusedbecape_1",
+   "displayName": "Unused Cape 1 Cape (3)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unusedbecape_1.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_unusedbecape_2",
+   "displayName": "Unused Cape 2 Cape (3)",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unusedbecape_2.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_unusedbecape_4",
+   "displayName": "Unused Cape 4 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unusedbecape_4.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_unusedbecape_5",
+   "displayName": "Unused Cape 5 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unusedbecape_5.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_unusedbecape_6",
+   "displayName": "Unused Cape 6 Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unusedbecape_6.png",
+   "price": 150
+  },
+  {
+   "id": "cape_w_unusedcape_3t",
+   "displayName": "Unused Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/unusedcape_3t.png",
+   "price": 500
+  },
+  {
+   "id": "cape_w_vampirel_cape",
+   "displayName": "Vampire Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/vampirel_cape.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_wickedwitchcapep",
+   "displayName": "Wicked Witch Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/wickedwitchcapep.png",
+   "price": 250
+  },
+  {
+   "id": "cape_w_xbox_1st_birthday_cape_texture",
+   "displayName": "Xbox 1st Birthday Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/xbox_1st_birthday_cape_texture.png",
+   "price": 350
+  },
+  {
+   "id": "cape_w_zombie_horse_cape_texture_be",
+   "displayName": "Zombie Horse Cape",
+   "category": "cape",
+   "defaultOwned": true,
+   "texture": "local:textures/capes/zombie_horse_cape_texture_be.png",
+   "price": 350
+  }
+ ]
+}

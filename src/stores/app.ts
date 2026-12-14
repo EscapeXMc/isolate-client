@@ -357,6 +357,12 @@ export const useApp = create<AppStore>((set, get) => ({
     }
 
     set({ msCode: c, msBusy: false });
+    // Open Microsoft's page straight away with the code pre-filled. The UI
+    // still prints the code and the URL, for when the browser doesn't take
+    // focus (or the user just wants to read it).
+    void api
+      .openUrl(c.verification_uri_complete || c.verification_uri)
+      .catch(() => undefined);
     stopMsTimer();
     msTimer = window.setInterval(async () => {
       let s: Awaited<ReturnType<typeof api.msPoll>>;

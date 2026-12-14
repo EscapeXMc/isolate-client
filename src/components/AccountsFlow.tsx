@@ -1,10 +1,10 @@
 // Accounts flow — the spec's three screens: list → type → local.
-// Reached ONLY from the titlebar account dropdown (new `accountmgr` page),
-// so no rail item is ever active here. The existing `accounts` route keeps
-// its Account studio (Isolate sign-in, skins, Ely.by) untouched — this flow
-// reuses its header/card/menu system and the real Microsoft device-code
-// sign-in from the store.
-import { useEffect, useMemo, useRef, useState } from "react";
+// Reached from the titlebar account dropdown (`accountmgr` page) and from the
+// Home hero, so no rail item is ever active here. Screen A also carries the
+// IsolateClient email + password identity — Store, Looks, Chat and the mod's
+// session all read that one Firebase session — which is why the old standalone
+// Account studio page was retired.
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowUp,
@@ -23,8 +23,9 @@ import {
   type AccountType,
   type SortKey,
 } from "../stores/accounts";
+import { useWallet } from "../stores/wallet";
 import { useToast } from "../stores/toast";
-import { fbHasSession } from "../lib/firebase";
+import { fbHasSession, fbEmail, onAuthChange } from "../lib/firebase";
 import { api } from "../lib/tauri";
 import { HeadAvatar } from "./Chat";
 import { HeaderRow, PageShell, SearchField } from "./PageShell";
@@ -63,6 +64,129 @@ function MsLogo({ size = 48 }: { size?: number }) {
       <rect x="0" y="25" width="23" height="23" fill="#00a4ef" />
       <rect x="25" y="25" width="23" height="23" fill="#ffb900" />
     </svg>
+  );
+}
+
+/**
+ * The IsolateClient email + password identity — the ONE Firebase session the
+ * Store, Looks, Chat and the mod's firebase-session.json all read. Signed out
+ * it is a compact sign-in / create-account form; signed in it collapses to the
+ * address with a sign-out button. Selectors are per-field so a wallet poll
+ * never re-renders this card (Phase 28 perf rule).
+ */
+function IsolateLogin() {
+  const authMode = useWallet((s) => s.authMode);
+  const authBusy = useWallet((s) => s.authBusy);
+  const authError = useWallet((s) => s.authError);
+  const setAuthMode = useWallet((s) => s.setAuthMode);
+  const signIn = useWallet((s) => s.signIn);
+  const register = useWallet((s) => s.register);
+  const signOut = useWallet((s) => s.signOut);
+  const notify = useApp((s) => s.notify);
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  // Session lives in Firebase's own mirror, so subscribe rather than store it.
+  const [session, setSession] = useState(() => fbHasSession());
+  const [who, setWho] = useState<string | null>(() => fbEmail());
+
+  useEffect(
+    () =>
+      onAuthChange(() => {
+        setSession(fbHasSession());
+        setWho(fbEmail());
+      }),
+    [],
+  );
+
+  const isReg = authMode === "register";
+  const canSubmit = email.includes("@") && password.length >= 6 && !authBusy;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!canSubmit) return;
+    if (isReg) await register(email, password);
+    else await signIn(email, password);
+    // signIn/register emit onAuthChange, so `session` is already current here.
+    if (fbHasSession()) {
+      setPassword("");
+      notify("ok", `Signed in as ${fbEmail() ?? email}`);
+    }
+  };
+
+  return (
+    <section className="af-iso">
+      <div className="af-iso-head">
+        <span className="af-iso-ico" aria-hidden>
+          <User size={17} />
+        </span>
+        <div className="af-iso-txt">
+          <div className="af-iso-title">IsolateClient account</div>
+          <div className="faint">
+            {session && who
+              ? "Signed in — Store, Looks and Chat use this login."
+              : "Email + password — one login for Store, Looks, Chat and the mod."}
+          </div>
+        </div>
+        {session && (
+          <button
+            type="button"
+            className="af-iso-out"
+            disabled={authBusy}
+            onClick={() => void signOut()}
+          >
+            Sign out
+          </button>
+        )}
+      </div>
+
+      {session ? (
+        <div className="af-iso-who">
+          <span className="af-iso-mail">{who}</span>
+          <span className="badge ok">Signed in</span>
+        </div>
+      ) : (
+        <form className="af-iso-form" onSubmit={submit}>
+          <div className="af-iso-tabs">
+            <button
+              type="button"
+              className={isReg ? "" : "on"}
+              onClick={() => setAuthMode("signin")}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              className={isReg ? "on" : ""}
+              onClick={() => setAuthMode("register")}
+            >
+              Create account
+            </button>
+          </div>
+          <input
+            className="af-iso-input"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            spellCheck={false}
+          />
+          <input
+            className="af-iso-input"
+            type="password"
+            placeholder={isReg ? "Password (6+ characters)" : "Password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={isReg ? "new-password" : "current-password"}
+          />
+          {authError && <div className="af-iso-err">{authError}</div>}
+          <button className="af-iso-go" type="submit" disabled={!canSubmit}>
+            {authBusy ? "Please wait…" : isReg ? "Create account" : "Sign in"}
+          </button>
+        </form>
+      )}
+    </section>
   );
 }
 
@@ -123,6 +247,10 @@ export default function AccountsFlow() {
     upsertMicrosoft(msUsername, fbHasSession());
     if (useAccounts.getState().step === "type") useAccounts.getState().setStep("list");
   }, [msUsername, upsertMicrosoft]);
+
+  // the Isolate session changed (sign in / out here or in Store/Looks/Chat) →
+  // every card's Linked flag follows it
+  useEffect(() => onAuthChange(() => syncLinked(fbHasSession())), [syncLinked]);
 
   const shown = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -214,96 +342,110 @@ export default function AccountsFlow() {
         }
       />
 
-      {view === "grid" ? (
-        <div className="sx-grid af-grid">
-          {shown.map((a) => (
-            <AccountCard
-              key={a.id}
-              a={a}
-              sub={sub(a)}
-              selected={a.id === activeAccountId}
-              menuOpen={menu === a.id}
-              onSelect={() => setActive(a.id)}
-              onMenu={() => setMenu(menu === a.id ? null : a.id)}
-              onCloseMenu={() => setMenu(null)}
-              onLink={() => setPage("accounts")}
-              onSettings={() => {
-                setMenu(null);
-                setPage("accounts");
-              }}
-              onSetActive={() => {
-                setMenu(null);
-                setActive(a.id);
-                notify("ok", `${a.username} is now the active account`);
-              }}
-              onRefresh={() => {
-                setMenu(null);
-                syncLinked(fbHasSession());
-                notify("ok", `${a.username} refreshed`);
-              }}
-              onRemove={() => {
-                setMenu(null);
-                removeAccount(a.id);
-                notify("ok", `${a.username} removed`);
-              }}
-            />
-          ))}
-          {shown.length === 0 && (
-            <div className="af-empty">
-              {accounts.length === 0
-                ? "No accounts yet — add one."
-                : "No accounts match your search."}
-            </div>
-          )}
-          <AddAccountTile onClick={() => setStep("type")} />
-        </div>
-      ) : (
-        <div className="sx-list">
-          {shown.map((a) => {
-            const sel = a.id === activeAccountId;
-            return (
-              <div
+      <div className="sx-body af-scroll">
+        <IsolateLogin />
+
+        {view === "grid" ? (
+          <div className="sx-grid af-grid">
+            {shown.map((a) => (
+              <AccountCard
                 key={a.id}
-                className={`sx-row${sel ? " sel" : ""}`}
-                onClick={() => setActive(a.id)}
-              >
-                <HeadAvatar name={a.username} size={24} />
-                <div className="sx-row-meta">
-                  <span className="sx-row-name">{a.username}</span>
-                  <span className="sx-row-sub">{sub(a)}</span>
-                </div>
-                <span className="badge">{a.type === "local" ? "Local" : "Microsoft"}</span>
-                {sel && (
-                  <span className="sx-check sm" aria-hidden>
-                    <Check size={11} strokeWidth={3} />
-                  </span>
-                )}
-                <button
-                  className="sx-cta sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (a.linked) notify("ok", `Linked to Isolate as ${a.username}`);
-                    else setPage("accounts");
-                  }}
-                >
-                  {a.linked ? "Linked" : "Link account"}
-                </button>
+                a={a}
+                sub={sub(a)}
+                selected={a.id === activeAccountId}
+                menuOpen={menu === a.id}
+                onSelect={() => setActive(a.id)}
+                onMenu={() => setMenu(menu === a.id ? null : a.id)}
+                onCloseMenu={() => setMenu(null)}
+                onLink={() => {
+                  if (fbHasSession()) {
+                    syncLinked(true);
+                    notify("ok", `${a.username} linked to your Isolate account`);
+                  } else {
+                    notify("err", "Sign in with your Isolate email above first");
+                  }
+                }}
+                onSettings={() => {
+                  setMenu(null);
+                  setPage("settings");
+                }}
+                onSetActive={() => {
+                  setMenu(null);
+                  setActive(a.id);
+                  notify("ok", `${a.username} is now the active account`);
+                }}
+                onRefresh={() => {
+                  setMenu(null);
+                  syncLinked(fbHasSession());
+                  notify("ok", `${a.username} refreshed`);
+                }}
+                onRemove={() => {
+                  setMenu(null);
+                  removeAccount(a.id);
+                  notify("ok", `${a.username} removed`);
+                }}
+              />
+            ))}
+            {shown.length === 0 && (
+              <div className="af-empty">
+                {accounts.length === 0
+                  ? "No accounts yet — add one."
+                  : "No accounts match your search."}
               </div>
-            );
-          })}
-          {shown.length === 0 && (
-            <div className="af-empty row">
-              {accounts.length === 0
-                ? "No accounts yet — add one."
-                : "No accounts match your search."}
-            </div>
-          )}
-          <button className="sx-create row" onClick={() => setStep("type")}>
-            <Plus size={18} aria-hidden />
-            <span>Add Account</span>
-          </button>
-        </div>
-      )}
+            )}
+            <AddAccountTile onClick={() => setStep("type")} />
+          </div>
+        ) : (
+          <div className="sx-list">
+            {shown.map((a) => {
+              const sel = a.id === activeAccountId;
+              return (
+                <div
+                  key={a.id}
+                  className={`sx-row${sel ? " sel" : ""}`}
+                  onClick={() => setActive(a.id)}
+                >
+                  <HeadAvatar name={a.username} size={24} />
+                  <div className="sx-row-meta">
+                    <span className="sx-row-name">{a.username}</span>
+                    <span className="sx-row-sub">{sub(a)}</span>
+                  </div>
+                  <span className="badge">{a.type === "local" ? "Local" : "Microsoft"}</span>
+                  {sel && (
+                    <span className="sx-check sm" aria-hidden>
+                      <Check size={11} strokeWidth={3} />
+                    </span>
+                  )}
+                  <button
+                    className="sx-cta sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (a.linked) notify("ok", `Linked to Isolate as ${a.username}`);
+                      else if (fbHasSession()) {
+                        syncLinked(true);
+                        notify("ok", `${a.username} linked to your Isolate account`);
+                      } else notify("err", "Sign in with your Isolate email above first");
+                    }}
+                  >
+                    {a.linked ? "Linked" : "Link account"}
+                  </button>
+                </div>
+              );
+            })}
+            {shown.length === 0 && (
+              <div className="af-empty row">
+                {accounts.length === 0
+                  ? "No accounts yet — add one."
+                  : "No accounts match your search."}
+              </div>
+            )}
+            <button className="sx-create row" onClick={() => setStep("type")}>
+              <Plus size={18} aria-hidden />
+              <span>Add Account</span>
+            </button>
+          </div>
+        )}
+      </div>
     </PageShell>
   );
 }
@@ -469,12 +611,27 @@ function TypeStep({ back }: { back: () => void }) {
             {ms ? (
               <div className="ms-code-box af-ms">
                 <div className="faint">
-                  Open <span className="mono">{ms.verification_uri}</span> and enter:
+                  We opened{" "}
+                  <span className="mono">{ms.verification_uri}</span> in your browser —
+                  enter this code:
                 </div>
                 <div className="ms-code mono">{ms.user_code}</div>
-                <button className="btn sm af-ms-cancel" onClick={msReset}>
-                  Cancel
-                </button>
+                <div className="row" style={{ gap: 8, marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    onClick={() =>
+                      void api
+                        .openUrl(ms.verification_uri_complete || ms.verification_uri)
+                        .catch(() => undefined)
+                    }
+                  >
+                    Open the page again
+                  </button>
+                  <button className="btn sm af-ms-cancel" onClick={msReset}>
+                    Cancel
+                  </button>
+                </div>
               </div>
             ) : (
               <button

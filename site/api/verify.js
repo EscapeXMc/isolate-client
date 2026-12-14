@@ -9,7 +9,13 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const FB_KEY = process.env.FB_API_KEY || "AIzaSyCDV6HqagLJtYoZZqO2Fvf9dA1kjTXXTRM"; // public client id
 const RTDB = "https://isolateclient-default-rtdb.firebaseio.com";
 
-const ALLOWED = new Set(["solute-plus", "solute-pro", "solute-elite", "solute-ultra"]);
+const ALLOWED = new Set([
+  "solute-plus",
+  "solute-pro",
+  "solute-elite",
+  "solute-ultra",
+  "mc-account", // Store: Minecraft Java Edition Account
+]);
 
 async function adminToken() {
   const r = await fetch(

@@ -1,35 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" class="dark">
 <head>
-<script>
-/* TEMPORARY TAKEOVER — frame escapex-clean.vercel.app on every page until
-   2026-12-01 23:59:59 IST. After the deadline this does nothing and the
-   normal site loads untouched (remove this block after Dec 1 if desired). */
-(function () {
-  var END = Date.parse("2026-12-01T23:59:59+05:30");
-  if (!(Date.now() < END)) return;
-  var root = document.documentElement;
-  root.classList.add("iso-takeover");
-  var style = document.createElement("style");
-  style.textContent =
-    "html.iso-takeover,html.iso-takeover body{margin:0;padding:0;overflow:hidden;height:100%;background:#000;}" +
-    "html.iso-takeover body>*:not(#iso-takeover){display:none!important;}" +
-    "#iso-takeover{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;z-index:2147483647;}";
-  (document.head || root).appendChild(style);
-  function mount() {
-    if (document.getElementById("iso-takeover")) return;
-    var frame = document.createElement("iframe");
-    frame.id = "iso-takeover";
-    frame.src = "https://escapex-clean.vercel.app/";
-    frame.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
-    frame.setAttribute("allowfullscreen", "");
-    (document.body || root).appendChild(frame);
-  }
-  if (document.body) mount();
-  else document.addEventListener("DOMContentLoaded", mount);
-})();
-</script>
-
 <script src="/gate.js"></script><script src="/page-fx.js"></script>
 <link rel="stylesheet" href="/fontawesome/v7.2.0/css/all.css"/>
 <meta charset="utf-8"/>
@@ -47,15 +18,63 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
 <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" type="image/png"/>
-<link rel="mask-icon" href="/favicon.svg" color="#34d399"/>
+<link rel="mask-icon" href="/favicon.svg" color="#f57c00"/>
 <link rel="manifest" href="/manifest.json"/>
 <link rel="canonical" href="https://isolateclient.in/account"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Isolate Client"/>
+<meta property="og:locale" content="en_US"/>
 <meta property="og:url" content="https://isolateclient.in/account"/>
+<meta property="og:title" content="My account | Isolate Client"/>
+<meta property="og:description" content="Sign in to your Isolate Client account inside the desktop app to manage your profile, ranks and cosmetics. Need help? Email support@isolateclient.in."/>
+<meta property="og:image" content="https://isolateclient.in/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:site" content="@isolateclient"/>
+<meta name="twitter:creator" content="@isolateclient"/>
+<meta name="twitter:title" content="My account | Isolate Client"/>
+<meta name="twitter:description" content="Sign in to your Isolate Client account inside the desktop app to manage your profile, ranks and cosmetics. Need help? Email support@isolateclient.in."/>
+<meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <style>
 :root{
   --bg:#0a0a0a; --bg-soft:#111113; --card:#131316; --line:#1f1f24;
   --line-soft:#26262c; --text:#f4f4f5; --muted:#acacac; --dim:#6b6b6b;
-  --brand:#34d399; --brand-soft:#34d399; --green:#34d399;
+  --brand:#f57c00; --brand-soft:#f57c00; --green:#f57c00;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -66,7 +85,7 @@ body{
   min-height:100vh; display:flex; flex-direction:column;
 }
 a{color:var(--brand-soft); text-decoration:none}
-a:hover{color:#34d399}
+a:hover{color:#f57c00}
 .wrap{max-width:1080px; margin:0 auto; padding:0 24px; width:100%}
 header.top{
   border-bottom:1px solid var(--line); position:sticky; top:0; z-index:50;
@@ -119,7 +138,7 @@ footer.foot{border-top:1px solid var(--line); padding:28px 0 40px}
 nav.bar{position:relative}
 nav.bar .links{display:flex; align-items:center; gap:18px; min-width:0}
 nav.bar .menu-btn{display:none; align-items:center; justify-content:center; width:44px; height:44px; border-radius:10px; border:1px solid var(--line-2,#26262b); background:#131316; color:var(--text); font-size:18px; line-height:1; cursor:pointer; flex:0 0 auto}
-nav.bar .menu-btn:hover{border-color:var(--brand,#34d399)}
+nav.bar .menu-btn:hover{border-color:var(--brand,#f57c00)}
 @media(max-width:760px){
   nav.bar{height:60px; gap:10px; flex-wrap:nowrap}
   nav.bar .brand{font-size:13px; letter-spacing:.08em}
@@ -134,7 +153,6 @@ nav.bar .menu-btn:hover{border-color:var(--brand,#34d399)}
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-<meta property="og:title" content="My account | Isolate Client"/><meta property="og:description" content="Sign in to your Isolate Client account inside the desktop app to manage your profile, ranks and cosmetics."/><meta property="og:url" content="https://isolateclient.in/account"/><meta property="og:site_name" content="Isolate Client"/><meta property="og:locale" content="en_US"/><meta property="og:image" content="https://isolateclient.in/og-image.png"/><meta property="og:image:type" content="image/webp"/><meta property="og:image:width" content="1600"/><meta property="og:image:height" content="900"/><meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="My account | Isolate Client"/><meta name="twitter:description" content="Sign in to your Isolate Client account inside the desktop app to manage your profile, ranks and cosmetics."/><meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
 </head>
 <body>
 <header class="top">
@@ -146,11 +164,11 @@ nav.bar .menu-btn:hover{border-color:var(--brand,#34d399)}
 </span>
       <div class="links" id="nav-links">
         <a class="nav" href="/">Home</a>
-        <a class="nav" href="/store.html">Store</a>
+        
         <a class="nav" href="/index.html#features">Features</a>
         <a class="nav" href="/faq.html">FAQ</a>
         <a class="nav" href="/team.html">Team</a>
-        <a class="nav" href="/plans">Plans</a>
+        <a class="nav" href="/plans">Plans</a><a class="nav" href="/store.html">Store</a>
         <a class="nav" href="/download.html">Download</a>
       </div>
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">&#9776;</button>
@@ -165,7 +183,7 @@ nav.bar .menu-btn:hover{border-color:var(--brand,#34d399)}
     <div class="links">
       <a class="lnk primary" href="/download.html">Download the client</a>
       <a class="lnk" href="/plans">Plans &amp; ranks</a>
-      <a class="lnk" href="/store.html">Store</a>
+      
       <a class="lnk" href="mailto:support@isolateclient.in">Contact support</a>
     </div>
     <a class="discord" href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Prefer chat? Ask on Discord &rarr;</a>
@@ -173,8 +191,8 @@ nav.bar .menu-btn:hover{border-color:var(--brand,#34d399)}
 </main>
 <footer class="foot">
   <div class="wrap">
-    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by Shayan &amp; <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
-    <span class="foot-links"><a href="/">Home</a> &middot; <a href="/store.html">Store</a> &middot; <a href="/index.html#features">Features</a> &middot; <a href="/index.html#performance">Performance</a> &middot; <a href="/index.html#screenshots">Screenshots</a> &middot; <a href="/faq.html">FAQ</a> &middot; <a href="/team.html">Team</a> &middot; <a href="/plans">Plans</a> &middot; <a href="/download.html">Download</a> &middot; <a href="/contact.html">Contact</a> &middot; <a href="/track.html">Track</a> &middot; <a href="/uninstall.html">Uninstall</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="https://isolateclient.in/account">My account</a> &middot; <a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a> &middot; <a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a> &middot; <a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a> &middot; <a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
+    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
+    <span class="foot-links"><a href="/">Home</a><a href="/index.html#features">Features</a><a href="/index.html#performance">Performance</a><a href="/index.html#screenshots">Screenshots</a><a href="/faq.html">FAQ</a><a href="/team.html">Team</a><a href="/plans">Plans</a><a href="/store.html">Store</a><a href="/download.html">Download</a><a href="/contact.html">Contact</a><a href="/track.html">Track</a><a href="/uninstall.html">Uninstall</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://isolateclient.in/account">My account</a><a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a><a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
   </div>
 </footer>
 <script>

@@ -26,7 +26,7 @@ use fb::{
     fb_add_admin, fb_boot, fb_delete_partner, fb_delete_user, fb_email, fb_ensure_token,
     fb_fetch_admin_emails, fb_fetch_admin_log, fb_fetch_config, fb_fetch_partners, fb_fetch_rank,
     fb_fetch_user, fb_fetch_users, fb_has_session, fb_is_admin, fb_log_admin_action, fb_mirror_discord,
-    fb_mirror_ely, fb_remove_admin, fb_reset_password, fb_save_config, fb_save_partner, fb_set_ban,
+    fb_mirror_ely, fb_mod_session_adopt, fb_mod_session_clear, fb_mod_session_publish, fb_remove_admin, fb_reset_password, fb_save_config, fb_save_partner, fb_set_ban,
     fb_sign_in, fb_sign_out, fb_sign_up, fb_upsert_user, rank_label, rank_slug, sha256_hex, slug_id,
 };
 
@@ -50,8 +50,14 @@ const FORGE_MAVEN_META: &str =
 /// doesn't pin a loader version (or the maven metadata is unreachable).
 const FORGE_189_DEFAULT: &str = "11.15.1.2318-1.8.9";
 
-const MS_CLIENT_ID: &str = "00000000402b5328";
-const MS_SCOPE: &str = "XboxLive.signin XboxLive.offline_access MinecraftWin32.app";
+// The mod's / website's MSA app registration — device-code login uses this
+// exact client id (Launcher_MSA_CLIENT_ID) so all three surfaces sign in
+// against the same Microsoft identity.
+const MS_CLIENT_ID: &str = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb";
+// v2 device-code scope. `MinecraftWin32.app` is a v1-era resource name — the
+// endpoint answers AADSTS70011 ("scope … does not exist") for it — and
+// `offline_access` is what mints the refresh token the poll below stores.
+const MS_SCOPE: &str = "XboxLive.signin offline_access";
 
 // Adoptium (Temurin) JDK auto-download.
 fn adoptium_url(major: u32) -> String {
@@ -3486,10 +3492,12 @@ async fn authenticate_microsoft(handle: tauri::AppHandle) -> Value {
     let result = Arc::clone(&app.ms_auth_result);
     drop(app);
 
-    let body = json!({ "client_id": MS_CLIENT_ID, "scope": MS_SCOPE });
-    let resp = match http_post_json(
+    // The device endpoint reads a FORM body. Sent as JSON it answers
+    // AADSTS900144 "The request body must contain the following parameter:
+    // 'client_id'" — even though client_id is right there in the JSON.
+    let resp = match http_post_form(
         "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode",
-        &body,
+        &[("client_id", MS_CLIENT_ID), ("scope", MS_SCOPE)],
     ) {
         Ok(r) => r,
         Err(e) => return json!({ "error": e }),
@@ -3507,6 +3515,19 @@ async fn authenticate_microsoft(handle: tauri::AppHandle) -> Value {
     if device_code.is_empty() {
         return json!({ "error": "Microsoft did not return a device code." });
     }
+
+    // Page we open in the browser. `verification_uri_complete` carries the
+    // code as `?otc=`, so the user only confirms; Microsoft doesn't always
+    // send it, so fall back to appending the code ourselves.
+    let verification_uri_complete = resp
+        .get("verification_uri_complete")
+        .and_then(|v| v.as_str())
+        .filter(|s| s.starts_with("http"))
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| {
+            let sep = if verification_uri.contains('?') { '&' } else { '?' };
+            format!("{verification_uri}{sep}otc={user_code}")
+        });
 
     flag.store(true, Ordering::Relaxed);
     std::thread::spawn(move || {
@@ -3569,6 +3590,7 @@ async fn authenticate_microsoft(handle: tauri::AppHandle) -> Value {
     json!({
         "user_code": user_code,
         "verification_uri": verification_uri,
+        "verification_uri_complete": verification_uri_complete,
         "interval": interval,
     })
 }
@@ -3591,11 +3613,13 @@ fn poll_microsoft_status(app: tauri::State<AppState>) -> Value {
 
 /// The classic 4-hop chain: MS token → XBL → XSTS → Minecraft → profile.
 fn exchange_ms_token(ms_token: &str) -> Result<(String, String, String), String> {
+    // Prism Launcher / minecraft-launcher-lib send the MSA access token as
+    // `d=<token>` — user.auth.xboxlive.com rejects the raw token.
     let xbl_body = json!({
         "Properties": {
             "AuthMethod": "RPS",
             "SiteName": "user.auth.xboxlive.com",
-            "RpsTicket": ms_token
+            "RpsTicket": format!("d={}", ms_token)
         },
         "RelyingParty": "http://auth.xboxlive.com",
         "TokenType": "JWT"
@@ -9443,6 +9467,147 @@ fn updates_dir() -> PathBuf {
     app_dir().join("updates")
 }
 
+// ---------------- COSMETICS (catalog + art from the installed mod jar) ----
+// Prices live only in the mod's own JSON files — the launcher must charge
+// exactly what the mod charges — so we read them straight out of the newest
+// installed jar (instances first, `updates/` cache as fallback). Same three
+// files the website mirrors (site/public/data/cosmetics). Never hardcode a
+// price here; `defaultOwned` is legacy and ignored by the TS layer.
+
+/// Newest installed IsolateClient mod jar.
+///
+/// Ranked by mtime, but only jars that actually carry the cosmetics assets
+/// qualify: auto-provision also rewrites the 1.8.9 jar (no
+/// `assets/isolateclient-hud/cosmetics/` folder at all), and a plain
+/// "newest wins" pick then resolved every art tile to nothing for as long
+/// as that jar stayed the newest. Falls back to the plain newest when no
+/// jar has the catalog, so callers still get their real error.
+fn newest_isolate_jar() -> Option<PathBuf> {
+    const CATALOG: &str = "assets/isolateclient-hud/cosmetics/catalog.json";
+    let mut all: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
+    fn consider(all: &mut Vec<(std::time::SystemTime, PathBuf)>, p: PathBuf) {
+        if let Ok(md) = std::fs::metadata(&p) {
+            if let Ok(m) = md.modified() {
+                all.push((m, p));
+            }
+        }
+    }
+    let is_isolate = |n: String| n.starts_with("isolateclient") && n.ends_with(".jar");
+    if let Ok(rd) = std::fs::read_dir(instances_dir()) {
+        for e in rd.flatten() {
+            if let Ok(md) = std::fs::read_dir(e.path().join("mods")) {
+                for j in md.flatten() {
+                    let n = j.file_name().to_string_lossy().to_lowercase();
+                    if is_isolate(n) {
+                        consider(&mut all, j.path());
+                    }
+                }
+            }
+        }
+    }
+    if let Ok(rd) = std::fs::read_dir(updates_dir()) {
+        for j in rd.flatten() {
+            let n = j.file_name().to_string_lossy().to_lowercase();
+            if is_isolate(n) {
+                consider(&mut all, j.path());
+            }
+        }
+    }
+    all.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, p) in &all {
+        let has = std::fs::File::open(p)
+            .ok()
+            .and_then(|f| zip::ZipArchive::new(f).ok())
+            .map(|mut z| z.by_name(CATALOG).is_ok())
+            .unwrap_or(false);
+        if has {
+            return Some(p.clone());
+        }
+    }
+    all.into_iter().next().map(|(_, p)| p)
+}
+
+/// The mod's three cosmetic catalogs, parsed: { catalog, elySkins, cosmetica }.
+#[tauri::command]
+fn mod_cosmetics_catalog() -> Result<Value, String> {
+    let jar = newest_isolate_jar()
+        .ok_or("The IsolateClient mod isn't installed in any profile yet.")?;
+    let f = std::fs::File::open(&jar).map_err(|e| e.to_string())?;
+    let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
+    let mut out = serde_json::Map::new();
+    for (key, name) in [
+        ("catalog", "catalog.json"),
+        ("elySkins", "ely-skins.json"),
+        ("cosmetica", "cosmetica.json"),
+    ] {
+        let mut e = z
+            .by_name(&format!("assets/isolateclient-hud/cosmetics/{}", name))
+            .map_err(|e| format!("{}: {}", name, e))?;
+        let mut s = String::new();
+        e.read_to_string(&mut s).map_err(|e| e.to_string())?;
+        let v: Value = serde_json::from_str(&s).map_err(|e| format!("{}: {}", name, e))?;
+        out.insert(key.to_string(), v);
+    }
+    Ok(Value::Object(out))
+}
+
+/// Preview art for `local:` cosmetic textures → { texturePath: dataURL }.
+/// `paths` are texture values minus the `local:` prefix; `..`/absolute are
+/// rejected so the zip entry can never escape the cosmetics folder.
+#[tauri::command]
+fn mod_cosmetic_art(paths: Vec<String>) -> Result<Value, String> {
+    let jar = newest_isolate_jar()
+        .ok_or("The IsolateClient mod isn't installed in any profile yet.")?;
+    let f = std::fs::File::open(&jar).map_err(|e| e.to_string())?;
+    let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
+    let mut out = serde_json::Map::new();
+    for p in paths {
+        if p.is_empty() || p.contains("..") || p.starts_with('/') {
+            continue;
+        }
+        let name = format!("assets/isolateclient-hud/cosmetics/{}", p);
+        let Ok(mut e) = z.by_name(&name) else { continue };
+        let mut buf = Vec::new();
+        if e.read_to_end(&mut buf).is_err() || buf.is_empty() {
+            continue;
+        }
+        let url = format!(
+            "data:image/png;base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(&buf)
+        );
+        out.insert(p, Value::String(url));
+    }
+    Ok(Value::Object(out))
+}
+
+/// A remote cosmetic texture (ely.by) as a data URL. ely.by sends no
+/// `Access-Control-Allow-Origin`, so the WebGL preview renderer refuses to
+/// load it directly — a `data:` URL is always CORS-clean. Off the main thread
+/// so a slow host can never stall the UI.
+#[tauri::command]
+async fn mod_cosmetic_fetch(url: String) -> Result<String, String> {
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return Err("Unsupported texture URL.".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let client = http_client(12)?;
+        let resp = client.get(&url).send().map_err(|e| e.to_string())?;
+        if !resp.status().is_success() {
+            return Err(format!("HTTP {}", resp.status()));
+        }
+        let bytes = resp.bytes().map_err(|e| e.to_string())?;
+        if bytes.is_empty() {
+            return Err("Empty texture.".into());
+        }
+        Ok(format!(
+            "data:image/png;base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(&bytes)
+        ))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Numeric dotted-version comparison (`a > b`), tolerant of a leading `v`.
 fn version_gt(a: &str, b: &str) -> bool {
     let parse = |v: &str| -> Vec<u64> {
@@ -13400,6 +13565,10 @@ pub fn run() {
             // updater
             check_launcher_update,
             check_updates,
+            // cosmetics — catalogs + art from the installed mod jar
+            mod_cosmetics_catalog,
+            mod_cosmetic_art,
+            mod_cosmetic_fetch,
             get_latest_release_tag,
             download_update,
             install_update,
@@ -13443,6 +13612,9 @@ pub fn run() {
             fb_has_session,
             fb_email,
             fb_ensure_token,
+            fb_mod_session_adopt,
+            fb_mod_session_publish,
+            fb_mod_session_clear,
             fb_sign_in,
             fb_sign_up,
             fb_reset_password,

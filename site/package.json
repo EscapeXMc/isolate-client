@@ -1,0 +1,8 @@
+{
+  "name": "isolateclient-site",
+  "private": true,
+  "description": "isolateclient.in — static site + Vercel serverless functions",
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

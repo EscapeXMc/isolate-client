@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark">
+<head>
+<script src="/gate.js"></script>
+<script src="/page-fx.js"></script>
+<link rel="stylesheet" href="/fontawesome/v7.2.0/css/all.css"/>
+
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Isolate Coins — Coin Packs | IsolateClient</title>
+<meta name="description" content="Buy Isolate Coins with one-time packs via Razorpay. Sign in with the same email as the launcher."/>
+<meta name="theme-color" content="#0a0a0a"/>
+<link rel="canonical" href="https://isolateclient.in/coins"/>
+
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Isolate Client"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:url" content="https://isolateclient.in/coins"/>
+<meta property="og:title" content="Isolate Coins — Coin Packs"/>
+<meta property="og:description" content="Buy one-time coin packs via Razorpay. Same account as the launcher."/>
+<meta property="og:image" content="https://isolateclient.in/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:site" content="@isolateclient"/>
+<meta name="twitter:creator" content="@isolateclient"/>
+<meta name="twitter:title" content="Isolate Coins — Coin Packs"/>
+<meta name="twitter:description" content="Buy one-time coin packs via Razorpay. Same account as the launcher."/>
+<meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<meta name="google-site-verification" content="XLHyHLzxrX9dOIzV3LxwH6eY3oIbUDtD-8IEKRMbF0s"/>
+<meta name="robots" content="index, follow"/>
+<meta name="format-detection" content="telephone=no, address=no, email=no"/>
+
+<link rel="shortcut icon" href="favicon.ico"/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="icon" href="favicon.png" sizes="512x512" type="image/png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" type="image/png"/>
+<link rel="mask-icon" href="favicon.svg" color="#ff7717"/>
+<link rel="manifest" href="/manifest.json"/>
+
+<script src="/theme-boot.js"></script>
+
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   Isolate Coins — same token system as /store (--st-*) so the two
+   store pages always read as one shop. Coins-specific classes are
+   namespaced --co-*.
+   ═══════════════════════════════════════════════════════════════ */
+:root{
+  --st-bg:#F3EDE6; --st-card:#FFFDFB; --st-card-2:#FFF7EE;
+  --st-line:#E7DCD1; --st-line-soft:#EFE6DC;
+  --st-text:#33302C; --st-muted:#6E655C; --st-dim:#6B6259;
+  --st-accent:#D1376A; --st-accent-ink:#FFFFFF; --st-accent-soft:rgba(209,55,106,.10);
+  --st-accent-text:#B81B54;
+  --st-ok:#177A50; --st-ok-soft:rgba(23,122,80,.10);
+  --st-warn:#8A6116; --st-warn-soft:rgba(138,97,22,.10);
+  --st-input:#FFFDFB;
+  --st-shadow:10px 12px 28px rgba(74,63,58,.15), inset -8px -8px 16px rgba(74,63,58,.10), inset 8px 8px 16px rgba(255,255,255,.60);
+  --st-shadow-sm:6px 7px 16px rgba(74,63,58,.14), inset -5px -5px 10px rgba(74,63,58,.10), inset 5px 5px 10px rgba(255,255,255,.80);
+  --font-display:"Fredoka","Nunito Sans",ui-sans-serif,system-ui,sans-serif;
+}
+html[data-theme="dark"]{
+  --st-bg:#0F172A; --st-card:#1A2744; --st-card-2:#1E2C4C;
+  --st-line:#334155; --st-line-soft:#29344D;
+  --st-text:#E2E8F0; --st-muted:#94A3B8; --st-dim:#94A3B8;
+  --st-accent:#F472A6; --st-accent-ink:#0F172A; --st-accent-soft:rgba(244,114,166,.14);
+  --st-accent-text:#F9A8C9;
+  --st-ok:#4ADE80; --st-ok-soft:rgba(74,222,128,.12);
+  --st-warn:#FBBF24; --st-warn-soft:rgba(251,191,36,.12);
+  --st-input:#1A2744;
+  --st-shadow:0 1px 2px rgba(0,0,0,.25), 0 8px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+  --st-shadow-sm:0 1px 2px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.04);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--st-bg); color:var(--st-text);
+  font-family:"Nunito Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased; line-height:1.6;
+}
+a{color:var(--st-accent-text); text-decoration:none}
+a:hover{color:var(--st-accent-text); text-decoration:underline}
+.wrap{max-width:1080px; margin:0 auto; padding:0 24px}
+[hidden]{display:none !important}
+
+/* ── header ─────────────────────────────────────────────────── */
+header.top{
+  border-bottom:1px solid var(--st-line); position:sticky; top:0; z-index:50;
+  background:color-mix(in srgb, var(--st-bg) 88%, transparent);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+}
+@supports not (background:color-mix(in srgb,red 50%,blue)){
+  header.top{background:var(--st-bg)}
+}
+nav.bar{display:flex; align-items:center; gap:16px; height:68px}
+.brand{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; font-size:14px; color:var(--st-text)}
+.brand img{width:30px; height:30px; display:block; border-radius:8px}
+nav.bar .nav{display:inline-flex; align-items:center; min-height:30px; padding:0 3px; color:var(--st-muted); font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase}
+nav.bar .nav:hover{color:var(--st-text)}
+nav.bar .nav.active{color:var(--st-accent)}
+nav.bar .links{display:flex; align-items:center; gap:18px; min-width:0}
+nav.bar .menu-btn{
+  display:none; align-items:center; justify-content:center; width:44px; height:44px;
+  border-radius:10px; border:1px solid var(--st-line); background:var(--st-card);
+  color:var(--st-text); font-size:18px; line-height:1; cursor:pointer; flex:0 0 auto;
+}
+nav.bar .menu-btn:hover{border-color:var(--st-accent)}
+.theme-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  width:44px; height:44px; flex:0 0 auto; padding:0;
+  border-radius:10px; border:1px solid var(--st-line); background:var(--st-card);
+  color:var(--st-text); cursor:pointer; font-family:inherit;
+  transition:border-color .15s, background .15s;
+}
+.theme-btn:hover{border-color:var(--st-accent)}
+.theme-btn svg{width:18px; height:18px; display:block}
+.theme-label{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+
+/* ── hero ───────────────────────────────────────────────────── */
+.hero{padding:56px 0 4px; text-align:center}
+.issuer{
+  display:inline-flex; align-items:center; gap:8px; margin-top:4px;
+  font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--st-muted); font-weight:700;
+  background:var(--st-card); border:1px solid var(--st-line);
+  border-radius:999px; padding:7px 15px; box-shadow:var(--st-shadow-sm);
+}
+.issuer .dot{width:7px; height:7px; border-radius:50%; background:var(--st-ok); flex:none}
+.co-hero h1, .co-hero h2, .co-hero h3{color:var(--st-text) !important}
+h1{
+  font-family:var(--font-display); font-size:clamp(30px,5vw,50px); line-height:1.08;
+  margin:18px 0 12px; font-weight:600; letter-spacing:-.01em; text-wrap:balance;
+}
+h1 .accent{color:var(--st-accent)}
+.sub{color:var(--st-muted); max-width:660px; margin:0 auto; font-size:16px; text-wrap:pretty}
+.sub strong{color:var(--st-text); font-weight:600}
+
+/* ── section headings ───────────────────────────────────────── */
+.co-sec{max-width:940px; margin:44px auto 0; text-align:left}
+.co-sec h2{
+  font-family:var(--font-display); font-size:clamp(21px,3vw,27px); font-weight:600;
+  letter-spacing:-.01em; margin:0 0 4px; color:var(--st-text) !important;
+}
+.co-sec .co-lede{color:var(--st-muted); font-size:14.5px; margin:0 0 18px}
+
+/* ── generic card ───────────────────────────────────────────── */
+.co-card{
+  background:var(--st-card); border:1px solid var(--st-line); border-radius:18px;
+  padding:24px; box-shadow:var(--st-shadow-sm);
+}
+
+/* ── auth card ──────────────────────────────────────────────── */
+.co-auth{max-width:440px; margin:34px auto 0}
+.co-tabs{display:flex; gap:8px; margin-bottom:16px}
+.co-tab{
+  flex:1; min-height:42px; border-radius:999px; border:1px solid var(--st-line);
+  background:var(--st-card-2); color:var(--st-muted); font-family:inherit;
+  font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  cursor:pointer; transition:border-color .15s, color .15s;
+}
+.co-tab:hover{border-color:var(--st-accent); color:var(--st-text)}
+.co-tab.active{background:var(--st-accent); border-color:var(--st-accent); color:var(--st-accent-ink)}
+.co-field{display:block; font-size:12px; color:var(--st-dim); margin:14px 0 6px; letter-spacing:.05em; text-transform:uppercase; font-weight:700}
+.co-input{
+  width:100%; font:400 16px inherit; color:var(--st-text);
+  background:var(--st-input); border:1px solid var(--st-line);
+  border-radius:9px; padding:12px 13px;
+}
+.co-input::placeholder{color:var(--st-dim)}
+.co-input:focus{border-color:var(--st-accent); outline:none; box-shadow:0 0 0 4px var(--st-accent-soft)}
+.co-msg{font-size:13.5px; margin-top:12px; min-height:18px; color:var(--st-muted); line-height:1.5}
+.co-msg.err{color:var(--st-accent-text); font-weight:600}
+.co-msg.ok{color:var(--st-ok); font-weight:600}
+.co-forgot{
+  display:inline-block; margin-top:10px; font-size:13px; font-weight:600;
+  color:var(--st-accent-text); cursor:pointer; background:none; border:none;
+  padding:0; font-family:inherit;
+}
+.co-forgot:hover{text-decoration:underline}
+.co-submit{
+  width:100%; min-height:50px; margin-top:18px; border-radius:999px; border:none;
+  background:var(--st-accent); color:var(--st-accent-ink);
+  font-family:inherit; font-size:14px; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; cursor:pointer; transition:filter .15s, transform .15s;
+}
+.co-submit:hover{filter:brightness(1.07)}
+.co-submit:active{transform:translateY(1px)}
+.co-submit:disabled{opacity:.65; cursor:progress}
+.co-auth .co-fine{font-size:12.5px; color:var(--st-dim); margin-top:14px; line-height:1.5; text-align:center}
+
+/* ── wallet card ────────────────────────────────────────────── */
+.co-wallet{max-width:940px; margin:34px auto 0}
+.co-wallet .co-row{display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap}
+.co-bal-label{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--st-dim); font-weight:700}
+.co-bal{
+  font-family:var(--font-display); font-size:clamp(38px,6vw,54px); font-weight:600;
+  color:var(--st-accent); line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+}
+.co-bal small{font-size:15px; color:var(--st-dim); font-weight:600; letter-spacing:.08em; margin-left:8px; text-transform:uppercase}
+.co-bal-coin{
+  display:inline-grid; place-items:center; width:44px; height:44px; border-radius:50%;
+  background:var(--st-accent-soft); color:var(--st-accent-text); font-size:20px; flex:none;
+}
+.co-wallet .co-who{font-size:13.5px; color:var(--st-muted); word-break:break-all}
+.co-wallet .co-who b{color:var(--st-text); font-weight:600}
+.co-signout{
+  min-height:42px; padding:0 18px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--st-line); background:var(--st-card-2);
+  color:var(--st-text); font-family:inherit; font-size:13px; font-weight:700;
+  letter-spacing:.05em; text-transform:uppercase;
+}
+.co-signout:hover{border-color:var(--st-accent); color:var(--st-accent-text)}
+.co-starter{
+  display:flex; gap:9px; align-items:flex-start; margin-top:16px; padding:12px 14px;
+  background:var(--st-ok-soft); border:1px solid color-mix(in srgb, var(--st-ok) 30%, transparent);
+  border-radius:12px; font-size:13.5px; color:var(--st-muted); line-height:1.5;
+}
+.co-starter i{color:var(--st-ok); margin-top:3px}
+.co-starter strong{color:var(--st-text); font-weight:600}
+
+/* ── coin packs ─────────────────────────────────────────────── */
+.co-packs{display:grid; gap:16px; grid-template-columns:1fr; margin-top:4px}
+@media(min-width:640px){.co-packs{grid-template-columns:repeat(3,1fr)}}
+.co-pack{
+  position:relative; background:var(--st-card); border:1px solid var(--st-line);
+  border-radius:18px; padding:22px; box-shadow:var(--st-shadow-sm);
+  display:flex; flex-direction:column; gap:6px; text-align:left;
+  transition:border-color .15s, transform .15s;
+}
+.co-pack:hover{border-color:var(--st-accent); transform:translateY(-2px)}
+.co-pack.best{border-color:color-mix(in srgb, var(--st-accent) 55%, transparent)}
+.co-pack .co-pack-badge{
+  position:absolute; top:-11px; right:16px; font-size:10px; font-weight:800;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--st-accent-ink);
+  background:var(--st-accent); border-radius:999px; padding:4px 11px;
+}
+.co-pack .co-pack-amt{
+  font-family:var(--font-display); font-size:clamp(28px,4vw,36px); font-weight:600;
+  color:var(--st-text); line-height:1.05; font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+}
+.co-pack .co-pack-amt i{color:var(--st-accent); font-size:.62em; margin-right:7px}
+.co-pack .co-pack-cur{font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--st-dim)}
+.co-pack .co-pack-note{font-size:13px; color:var(--st-muted); line-height:1.5; flex:1; margin-top:2px}
+.co-pack .co-pack-buy{
+  min-height:46px; margin-top:12px; border-radius:999px; cursor:pointer;
+  border:none; background:var(--st-accent); color:var(--st-accent-ink);
+  font-family:inherit; font-size:13.5px; font-weight:700; letter-spacing:.07em;
+  text-transform:uppercase; transition:filter .15s;
+}
+.co-pack .co-pack-buy:hover{filter:brightness(1.07)}
+.co-pack .co-pack-buy:disabled{opacity:.6; cursor:progress}
+
+/* ── history ────────────────────────────────────────────────── */
+.co-hist-wrap{overflow-x:auto}
+.co-hist{width:100%; border-collapse:collapse; font-size:14px}
+.co-hist th{
+  text-align:left; font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--st-dim); font-weight:800; padding:0 12px 10px; border-bottom:1px solid var(--st-line);
+}
+.co-hist td{padding:12px; border-bottom:1px solid var(--st-line-soft); color:var(--st-muted); vertical-align:top}
+.co-hist tr:last-child td{border-bottom:none}
+.co-hist td.item{color:var(--st-text); font-weight:600}
+.co-hist td.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+.co-hist td.num.pos{color:var(--st-ok); font-weight:700}
+.co-hist td.num.neg{color:var(--st-accent-text); font-weight:700}
+.co-hist .co-when{white-space:nowrap; font-size:13px}
+
+/* ── steps ──────────────────────────────────────────────────── */
+.co-steps{display:grid; gap:16px; grid-template-columns:1fr; max-width:940px; margin:44px auto 0; text-align:left}
+@media(min-width:640px){.co-steps{grid-template-columns:repeat(3,1fr)}}
+.co-step{
+  background:var(--st-card); border:1px solid var(--st-line); border-radius:18px;
+  padding:20px; box-shadow:var(--st-shadow-sm);
+}
+.co-step .n{
+  display:grid; place-items:center; width:30px; height:30px; border-radius:999px;
+  background:var(--st-accent-soft); color:var(--st-accent-text);
+  font-size:13px; font-weight:700; margin-bottom:11px;
+}
+.co-step b{display:block; font-size:13px; letter-spacing:.04em; color:var(--st-text); margin-bottom:5px; font-weight:600}
+.co-step span{font-size:13.5px; color:var(--st-muted); line-height:1.55}
+
+/* ── toast ──────────────────────────────────────────────────── */
+.co-toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px);
+  background:var(--st-card); color:var(--st-text); border:1px solid var(--st-line);
+  border-left:4px solid var(--st-accent); border-radius:12px;
+  padding:13px 20px; font-size:14px; font-weight:600; box-shadow:0 18px 44px rgba(0,0,0,.35);
+  opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:80; max-width:90vw;
+}
+.co-toast.show{opacity:1; transform:translate(-50%,0)}
+.co-toast.ok{border-left-color:var(--st-ok)}
+.co-toast.err{border-left-color:var(--st-accent)}
+
+/* ── footer ─────────────────────────────────────────────────── */
+footer.foot{border-top:1px solid var(--st-line); margin-top:64px; padding:28px 0 40px}
+.foot-meta{display:block; font-size:13px; color:var(--st-dim); margin-bottom:10px}
+.foot-links{display:block; font-size:13px; color:var(--st-dim); line-height:2}
+.foot-links a{color:var(--st-muted)}
+.foot-links a:hover{color:var(--st-text)}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:focus-visible{outline:2px solid var(--st-accent); outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none !important; animation:none !important}
+}
+
+/* ── responsive ─────────────────────────────────────────────── */
+@media(max-width:760px){
+  nav.bar{height:60px; gap:10px; flex-wrap:nowrap}
+  nav.bar .brand{font-size:13px; letter-spacing:.06em}
+  nav.bar .brand img{width:26px; height:26px}
+  nav.bar .menu-btn{display:inline-flex}
+  nav.bar .links{
+    display:none; position:absolute; left:0; right:0; top:100%;
+    flex-direction:column; align-items:stretch; gap:2px; padding:10px;
+    border:1px solid var(--st-line); border-radius:14px;
+    background:var(--st-card); backdrop-filter:blur(12px);
+    box-shadow:0 18px 40px rgba(0,0,0,.28); z-index:70;
+  }
+  nav.bar.open .links{display:flex}
+  nav.bar .links a{display:flex; align-items:center; min-height:44px; padding:13px 14px; border-radius:8px; font-size:13px; letter-spacing:.08em}
+  nav.bar .links a:hover{background:var(--st-card-2)}
+  nav.bar .links a.active{color:var(--st-accent)}
+  .co-card{padding:20px}
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <nav class="bar" aria-label="Main navigation">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="30" height="30" aria-hidden="true"/> Isolate Client</a>
+      <span style="flex:1"></span>
+      <div class="links" id="nav-links">
+        <a class="nav" href="/">Home</a>
+        <a class="nav" href="/store.html">Store</a>
+        <a class="nav active" href="/coins" aria-current="page">Coins</a>
+        <a class="nav" href="/index.html#features">Features</a>
+        <a class="nav" href="/faq.html">FAQ</a>
+        <a class="nav" href="/team.html">Team</a>
+        <a class="nav" href="/plans">Plans</a>
+        <a class="nav" href="/download.html">Download</a>
+      </div>
+      <button class="theme-btn" type="button" id="theme-btn" aria-haspopup="menu" aria-label="Appearance" title="Appearance">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg>
+        <span class="theme-label">Appearance</span>
+        <span class="theme-label" id="theme-label">Light</span>
+      </button>
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">&#9776;</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap co-hero" id="main-content">
+
+  <section class="hero">
+    <span class="issuer"><span class="dot" aria-hidden="true"></span>Coin packs &middot; same account as the launcher</span>
+    <h1>Isolate <span class="accent">Coins</span></h1>
+    <p class="sub">Buy coin packs once. Coins live in your account &mdash; spend them on capes, skins and ely cosmetics on the <a href="/store.html">store page</a>.</p>
+  </section>
+
+  <!-- ── sign in / register ─────────────────────────────────── -->
+  <section class="co-card co-auth" id="co-auth" aria-labelledby="co-auth-title" hidden>
+    <div class="co-tabs" role="tablist" aria-label="Account">
+      <button class="co-tab active" id="co-tab-in" type="button" role="tab" aria-selected="true">Sign in</button>
+      <button class="co-tab" id="co-tab-up" type="button" role="tab" aria-selected="false">Register</button>
+    </div>
+    <h2 id="co-auth-title" style="font-family:var(--font-display);font-size:22px;font-weight:600;margin:0;color:var(--st-text)!important">Your coin wallet</h2>
+    <p class="co-lede" style="margin:4px 0 0">Sign in with the same email you use in the launcher.</p>
+
+    <form id="co-auth-form" novalidate>
+      <label class="co-field" for="co-email">Email</label>
+      <input class="co-input" id="co-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
+      <label class="co-field" for="co-pass">Password</label>
+      <input class="co-input" id="co-pass" type="password" autocomplete="current-password" placeholder="••••••••" required minlength="6">
+      <div class="co-msg" id="co-auth-msg" role="status"></div>
+      <button class="co-submit" id="co-auth-submit" type="submit">Sign in</button>
+    </form>
+    <button class="co-forgot" id="co-forgot" type="button">Forgot your password?</button>
+    <p class="co-fine">New here? Register with any email &mdash; you start with <strong>500 free coins</strong>. Your balance is shared with the launcher.</p>
+  </section>
+
+  <!-- ── wallet ─────────────────────────────────────────────── -->
+  <section class="co-card co-wallet" id="co-wallet" aria-labelledby="co-wallet-title" hidden>
+    <div class="co-row">
+      <div style="display:flex; align-items:center; gap:16px">
+        <span class="co-bal-coin" aria-hidden="true"><i class="fa-solid fa-coins"></i></span>
+        <div>
+          <span class="co-bal-label" id="co-wallet-title">Balance</span>
+          <div class="co-bal"><span id="co-balance">—</span><small>coins</small></div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap">
+        <span class="co-who">Signed in as <b id="co-who-email"></b></span>
+        <button class="co-signout" id="co-signout" type="button">Sign out</button>
+      </div>
+    </div>
+    <div class="co-starter">
+      <i class="fa-solid fa-gift" aria-hidden="true"></i>
+      <span>Every new account gets <strong>500 Isolate Coins free</strong>, granted once. Coins never expire and stay with your account across the site and the launcher.</span>
+    </div>
+  </section>
+
+  <!-- ── coin packs ─────────────────────────────────────────── -->
+  <section class="co-sec" aria-labelledby="co-packs-title">
+    <h2 id="co-packs-title">Buy coin packs</h2>
+    <p class="co-lede">Real money, one-time payment via Razorpay (UPI, cards, netbanking). Coins are added to your account the moment payment confirms.</p>
+    <div class="co-packs" id="co-packs">
+      <div class="co-pack" data-sku="1000">
+        <span class="co-pack-amt"><i class="fa-solid fa-coins" aria-hidden="true"></i>1,000</span>
+        <span class="co-pack-cur">Isolate Coins</span>
+        <span class="co-pack-note">A starter handful &mdash; enough for a couple of capes or a stack of skins.</span>
+        <button class="co-pack-buy" type="button" data-sku="1000">Buy &mdash; $0.99</button>
+      </div>
+      <div class="co-pack best" data-sku="5000">
+        <span class="co-pack-badge">Popular</span>
+        <span class="co-pack-amt"><i class="fa-solid fa-coins" aria-hidden="true"></i>5,000</span>
+        <span class="co-pack-cur">Isolate Coins</span>
+        <span class="co-pack-note">The usual pick &mdash; a full loadout of capes and skins.</span>
+        <button class="co-pack-buy" type="button" data-sku="5000">Buy &mdash; $3.99</button>
+      </div>
+      <div class="co-pack" data-sku="12000">
+        <span class="co-pack-badge" style="background:var(--st-ok)">Best value</span>
+        <span class="co-pack-amt"><i class="fa-solid fa-coins" aria-hidden="true"></i>12,000</span>
+        <span class="co-pack-cur">Isolate Coins</span>
+        <span class="co-pack-note">For collectors &mdash; the whole Cosmetica shelf and then some.</span>
+        <button class="co-pack-buy" type="button" data-sku="12000">Buy &mdash; $8.99</button>
+      </div>
+    </div>
+    <p class="co-lede" id="co-pack-note" style="margin-top:14px">Prices include all fees. Coin packs are final &mdash; coins carry no cash value once granted.</p>
+  </section>
+
+  <!-- ── purchase history ───────────────────────────────────── -->
+  <section class="co-sec" aria-labelledby="co-hist-title">
+    <h2 id="co-hist-title">Purchase history</h2>
+    <p class="co-lede">Everything you've bought with coins, newest first.</p>
+    <div class="co-card co-hist-wrap">
+      <table class="co-hist" id="co-hist">
+        <thead>
+          <tr><th>Item</th><th style="text-align:right">Coins</th><th>When</th><th style="text-align:right">Balance after</th></tr>
+        </thead>
+        <tbody id="co-hist-body">
+          <tr><td colspan="4" class="co-empty">Sign in to see your purchases.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── how it works ───────────────────────────────────────── -->
+  <section class="co-steps" aria-label="How coins work">
+    <div class="co-step">
+      <span class="n">1</span>
+      <b>Buy a coin pack</b>
+      <span>Pay once with Razorpay. Coins land in your account the moment payment confirms.</span>
+    </div>
+    <div class="co-step">
+      <span class="n">2</span>
+      <b>Unlock cosmetics on the store</b>
+      <span>Spend coins on capes, skins and ely cosmetics at their own prices.</span>
+    </div>
+    <div class="co-step">
+      <span class="n">3</span>
+      <b>Equip in the launcher</b>
+      <span>Sign into Isolate Client with the same email &mdash; everything you own is already there.</span>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
+    <span class="foot-links"><a href="/">Home</a> &middot; <a href="/store.html">Store</a> &middot; <a href="/coins">Coins</a> &middot; <a href="/index.html#features">Features</a> &middot; <a href="/index.html#performance">Performance</a> &middot; <a href="/index.html#screenshots">Screenshots</a> &middot; <a href="/faq.html">FAQ</a> &middot; <a href="/subdomains">Subdomains</a> &middot; <a href="/team.html">Team</a> &middot; <a href="/plans">Plans</a> &middot; <a href="/download.html">Download</a> &middot; <a href="/contact.html">Contact</a> &middot; <a href="/track.html">Track</a> &middot; <a href="/uninstall.html">Uninstall</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="https://isolateclient.in/account">My account</a> &middot; <a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a> &middot; <a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a> &middot; <a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a> &middot; <a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
+  </div>
+</footer>
+
+<div class="co-toast" id="co-toast" role="status" aria-live="polite"></div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="/coins.js"></script>
+</body>
+</html>

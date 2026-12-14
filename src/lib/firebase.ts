@@ -132,6 +132,40 @@ export async function fbSignOut(): Promise<void> {
   }
 }
 
+/**
+ * Adopt the Fabric mod's session file
+ * (config/isolateclientcore/firebase-session.json) so one sign-in covers
+ * launcher + game. Best-effort: a missing or mismatched file is never an
+ * error — the caller just signs in normally instead.
+ */
+export async function fbAdoptModSession(): Promise<boolean> {
+  try {
+    const s = await api.fbModSessionAdopt();
+    apply(s);
+    return s.hasSession;
+  } catch {
+    return false;
+  }
+}
+
+/** Publish our session into every installed instance so the mod inherits it. */
+export async function fbPublishModSession(): Promise<void> {
+  try {
+    await api.fbModSessionPublish();
+  } catch {
+    /* best-effort — the game can always sign in on its own */
+  }
+}
+
+/** Remove our session from every instance's mod config (complete sign-out). */
+export async function fbClearModSession(): Promise<void> {
+  try {
+    await api.fbModSessionClear();
+  } catch {
+    /* best-effort */
+  }
+}
+
 // ---------------------------------------------------------------- partners
 
 /** `null` = unreachable (caller keeps the fallback list). */

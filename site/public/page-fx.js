@@ -5,44 +5,21 @@
   var reduce = false;
   try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
 
-  // FastClient-style overhaul. iso-override.css (dark layer) loads on every
-  // page; on NON-index pages we additionally load the Google fonts and
-  // /assets/fast-override.css (index's approved light design + subpage
-  // adapter beats). Both are moved to the END of <head> on DOMContentLoaded
-  // so they win the cascade over each page's own stylesheet.
-  // The index/locale-index pages must NOT get fast-override — they carry
-  // their own approved inline copy of the design.
-  var path = location.pathname || "/";
-  var isIndex =
-    path === "/" ||
-    /^\/index\.html$/.test(path) ||
-    /^\/index-(de|es|fr|nl)\.html$/.test(path);
+  // SpecsFlow skin — ONE override stylesheet on every page (the legacy
+  // iso/fast/clay skins are retired; their files stay on disk).
+  // Appended immediately, then re-appended on DOMContentLoaded so it
+  // sits after any late-<head> stylesheets and wins the cascade.
+  var specCss = document.createElement("link");
+  specCss.rel = "stylesheet";
+  specCss.href = "/assets/specsflow-override.css";
+  document.head.appendChild(specCss);
 
-  var isoCss = document.createElement("link");
-  isoCss.rel = "stylesheet";
-  isoCss.href = "/assets/iso-override.css";
-  document.head.appendChild(isoCss);
-
-  var fastCss = null;
-  if (!isIndex) {
-    var fontsCss = document.createElement("link");
-    fontsCss.rel = "stylesheet";
-    fontsCss.href =
-      "https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Oswald:wght@400;500;600;700&family=Russo+One&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
-    document.head.appendChild(fontsCss);
-
-    fastCss = document.createElement("link");
-    fastCss.rel = "stylesheet";
-    fastCss.href = "/assets/fast-override.css";
-    document.head.appendChild(fastCss);
-  }
-
-  // Claymorphism skin — always LAST so it wins the cascade over
-  // iso-override + fast-override + each page's own stylesheet.
-  var clayCss = document.createElement("link");
-  clayCss.rel = "stylesheet";
-  clayCss.href = "/assets/clay-override.css";
-  document.head.appendChild(clayCss);
+  // FastClient fonts — Oswald (display headings) + Nunito Sans (body).
+  var fontsCss = document.createElement("link");
+  fontsCss.rel = "stylesheet";
+  fontsCss.href =
+    "https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap";
+  document.head.appendChild(fontsCss);
 
   // Light-theme forcing removed: theme-boot.js pins "dark" and initTheme()
   // below restores the visitor's stored isolate-appearance choice. The old
@@ -51,16 +28,13 @@
   // (white-on-white) — the "light theme in dark mode" bug.
 
   document.addEventListener("DOMContentLoaded", function () {
-    // iso first, fast-override next so equal-specificity ties resolve light,
-    // clay-override absolutely last — it must win over all of them.
-    if (isoCss.parentNode === document.head) document.head.appendChild(isoCss);
-    if (fastCss && fastCss.parentNode === document.head)
-      document.head.appendChild(fastCss);
-    if (clayCss.parentNode === document.head) document.head.appendChild(clayCss);
+    // Re-append so the skin wins over any stylesheet added during parse.
+    if (specCss.parentNode === document.head) document.head.appendChild(specCss);
   });
 
-  // Pose-to-pose staging: reveal each <section> once as it scrolls into view
-  // (CSS in iso-override.css animates .iso-enter children with staggered delays).
+  // Pose-to-pose staging: reveal each <section> once as it scrolls into view.
+  // (No skin styles .iso-enter anymore — the class is a harmless no-op kept
+  // for compatibility; sections render immediately.)
   document.addEventListener("DOMContentLoaded", function () {
     if (reduce || !("IntersectionObserver" in window)) return;
     var io = new IntersectionObserver(
@@ -91,7 +65,7 @@
     "font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}" +
     "#xf-toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}" +
     "#xf-toast .ic{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;" +
-    "background:linear-gradient(180deg,#34d399,#34d399);color:#0a0a0a;font-size:16px;font-weight:900}" +
+    "background:linear-gradient(180deg,#f57c00,#f57c00);color:#0a0a0a;font-size:16px;font-weight:900}" +
     "#xf-toast h4{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.02em}" +
     "#xf-toast p{margin:2px 0 0;color:#acacac;font-size:11.5px;line-height:1.4}" +
     "@media (prefers-reduced-motion: reduce){html{transition:none}html.xf-hide{opacity:1}" +

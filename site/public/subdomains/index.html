@@ -1,52 +1,63 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" class="dark">
 <head>
-<script>
-/* TEMPORARY TAKEOVER — frame escapex-clean.vercel.app on every page until
-   2026-12-01 23:59:59 IST. After the deadline this does nothing and the
-   normal site loads untouched (remove this block after Dec 1 if desired). */
-(function () {
-  var END = Date.parse("2026-12-01T23:59:59+05:30");
-  if (!(Date.now() < END)) return;
-  var root = document.documentElement;
-  root.classList.add("iso-takeover");
-  var style = document.createElement("style");
-  style.textContent =
-    "html.iso-takeover,html.iso-takeover body{margin:0;padding:0;overflow:hidden;height:100%;background:#000;}" +
-    "html.iso-takeover body>*:not(#iso-takeover){display:none!important;}" +
-    "#iso-takeover{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;z-index:2147483647;}";
-  (document.head || root).appendChild(style);
-  function mount() {
-    if (document.getElementById("iso-takeover")) return;
-    var frame = document.createElement("iframe");
-    frame.id = "iso-takeover";
-    frame.src = "https://escapex-clean.vercel.app/";
-    frame.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
-    frame.setAttribute("allowfullscreen", "");
-    (document.body || root).appendChild(frame);
-  }
-  if (document.body) mount();
-  else document.addEventListener("DOMContentLoaded", mount);
-})();
-</script>
-
 <script src="/gate.js"></script><script src="/page-fx.js"></script>
 <link rel="stylesheet" href="/fontawesome/v7.2.0/css/all.css"/>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Free Minecraft Server Subdomains | Isolate Client</title>
 <meta name="description" content="Claim a free subdomain for your Minecraft server, like firemc.isolateclient.in. It expires after 30 days, so you can create a new one anytime."/>
-<meta name="keywords" content="Isolate Client, Minecraft subdomain, free subdomain, server IP, isolateclient.in, Minecraft Java server address"/>
+<meta name="keywords" content="="Isolate Client,Minecraft subdomain,free subdomain,server IP,isolateclient.in,Minecraft Java server address"/>
 <meta name="theme-color" content="#0a0a0a"/>
-<meta property="og:url" content="https://isolateclient.in/subdomains"/>
 <meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Isolate Client"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:url" content="https://isolateclient.in/subdomains"/>
 <meta property="og:title" content="Free Minecraft Server Subdomains | Isolate Client"/>
-<meta property="og:description" content="Claim a free subdomain for your Minecraft server, like firemc.isolateclient.in. Expires after 30 days, create a new one anytime."/>
+<meta property="og:description" content="Claim a free subdomain for your Minecraft server, like firemc.isolateclient.in. It expires after 30 days, so you can create a new one anytime."/>
 <meta property="og:image" content="https://isolateclient.in/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="The Isolate Client Minecraft launcher"/>
 <meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:site" content="@isolateclient"/>
+<meta name="twitter:creator" content="@isolateclient"/>
 <meta name="twitter:title" content="Free Minecraft Server Subdomains | Isolate Client"/>
-<meta name="twitter:description" content="Claim a free subdomain for your Minecraft server. Free, expires after 30 days."/>
+<meta name="twitter:description" content="Claim a free subdomain for your Minecraft server, like firemc.isolateclient.in. It expires after 30 days, so you can create a new one anytime."/>
 <meta name="twitter:image" content="https://isolateclient.in/og-image.png"/>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <link rel="canonical" href="https://isolateclient.in/subdomains"/>
 <link rel="shortcut icon" href="/favicon.ico"/>
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 96x96 192x192" type="image/x-icon"/>
@@ -58,7 +69,7 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"/>
 <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" type="image/png"/>
-<link rel="mask-icon" href="/favicon.svg" color="#34d399"/>
+<link rel="mask-icon" href="/favicon.svg" color="#f57c00"/>
 <link rel="manifest" href="/manifest.json"/>
 <style>
 /* ═══════════════════════════════════════════════════════════════
@@ -206,7 +217,7 @@ button.primary{
 }
 button.primary:hover{filter:brightness(1.07)}
 button.primary:active{transform:translateY(1px)}
-button.primary:disabled{opacity:.5; cursor:not-allowed; filter:none; transform:none}
+button.primary:disabled{opacity:.8; cursor:not-allowed; filter:none; transform:none}
 
 /* ── expiry note ────────────────────────────────────────────── */
 .expiry{
@@ -244,7 +255,7 @@ button.primary:disabled{opacity:.5; cursor:not-allowed; filter:none; transform:n
   height:8px; background:var(--sd-card-2); border:1px solid var(--sd-line);
   border-radius:99px; overflow:hidden; margin:14px auto 4px; max-width:420px;
 }
-.adbar i{display:block; height:100%; width:0%; background:var(--sd-accent); transition:width 1s linear; border-radius:99px}
+.adbar i{display:block; height:100%; width:0%; background:var(--sd-accent); transition:width 1s cubic-bezier(0.16, 1, 0.3, 1); border-radius:99px}
 .adbar i.done{background:var(--sd-ok)}
 .ads{display:grid; gap:16px; grid-template-columns:1fr; justify-items:center; margin-top:8px}
 @media(min-width:700px){.ads{grid-template-columns:1fr 1fr}}
@@ -312,6 +323,77 @@ footer.foot{border-top:1px solid var(--sd-line); margin-top:64px; padding:28px 0
 @media(prefers-reduced-motion:reduce){
   *{transition:none !important; animation:none !important}
 }
+
+/* ── guide · long-form explainer ──────────────────────────────
+   Sits inside #view-form so visitors and crawlers read it without
+   interacting with the page. Tokens only: every colour is a --sd-*,
+   which specsflow-override.css redefines per theme, so both schemes
+   stay WCAG AA. Deliberately has NO transitions and NO hover rules —
+   reading surfaces do not animate, so there is no easing or
+   translate to policy-check here. */
+.guide{max-width:860px; margin:52px auto 64px; text-align:left}
+.g-head{
+  background:var(--sd-card); border:1px solid var(--sd-line); border-radius:20px;
+  padding:30px 30px 28px; box-shadow:var(--sd-shadow-sm);
+}
+.g-kicker{
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--sd-muted); background:var(--sd-card-2);
+  border:1px solid var(--sd-line); border-radius:999px; padding:6px 14px;
+}
+.g-kicker .dot{width:7px; height:7px; border-radius:50%; background:var(--sd-ok); flex:none}
+.g-head h2{
+  font-size:clamp(23px,3.2vw,31px); line-height:1.22; font-weight:700;
+  letter-spacing:-.02em; color:var(--sd-text); margin:16px 0 14px; text-wrap:balance;
+}
+.g-lede{font-size:15.5px; line-height:1.72; color:var(--sd-muted); margin:0}
+.g-lede + .g-lede{margin-top:13px}
+.g-lede strong{color:var(--sd-text); font-weight:600}
+
+.g-grid{display:grid; gap:18px; grid-template-columns:1fr; margin-top:18px}
+@media(min-width:760px){.g-grid{grid-template-columns:1fr 1fr}}
+.g-card{
+  background:var(--sd-card); border:1px solid var(--sd-line); border-radius:20px;
+  padding:26px 26px 24px; box-shadow:var(--sd-shadow-sm); min-width:0;
+}
+.g-wide{grid-column:1/-1}
+.g-card h3{
+  display:flex; align-items:baseline; gap:11px;
+  font-size:17px; font-weight:700; letter-spacing:-.01em; line-height:1.35;
+  color:var(--sd-text); margin:0 0 12px;
+}
+.g-card h3 .num{
+  flex:none; font-size:11px; font-weight:700; letter-spacing:.12em;
+  color:var(--sd-accent-text); font-variant-numeric:tabular-nums;
+}
+.g-card h4{
+  font-size:15px; font-weight:700; letter-spacing:-.005em; line-height:1.45;
+  color:var(--sd-text); margin:20px 0 7px;
+}
+.g-card h4:first-of-type{margin-top:4px}
+.g-card p{font-size:14.5px; line-height:1.72; color:var(--sd-text); margin:0 0 12px}
+.g-card p:last-child{margin-bottom:0}
+.g-card .g-intro{color:var(--sd-muted); margin-bottom:6px}
+.g-card strong{font-weight:700; color:var(--sd-text)}
+.g-card ul,.g-card ol{margin:0 0 12px; padding-left:21px}
+.g-card li{font-size:14.5px; line-height:1.72; color:var(--sd-text); margin:0 0 9px}
+.g-card li:last-child{margin-bottom:0}
+.g-card li strong{font-weight:700}
+.g-card code,.guide code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:.9em; font-weight:600; color:var(--sd-text);
+  background:var(--sd-card-2); border:1px solid var(--sd-line);
+  border-radius:7px; padding:1px 6px; overflow-wrap:anywhere;
+}
+.g-facts{display:grid; grid-template-columns:1fr; gap:16px 28px; margin:2px 0 0}
+@media(min-width:560px){.g-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.g-facts > div{min-width:0}
+.g-facts dt{
+  font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--sd-muted); margin-bottom:4px;
+}
+.g-facts dd{margin:0; font-size:14.5px; font-weight:600; line-height:1.55; color:var(--sd-text)}
 </style>
 <script src="/theme-boot.js"></script>
 <style id="nav-hamburger">
@@ -346,11 +428,11 @@ nav.bar .menu-btn:hover{border-color:var(--sd-accent)}
 </span>
       <div class="links" id="nav-links">
         <a class="nav" href="/">Home</a>
-        <a class="nav" href="/store.html">Store</a>
+        
         <a class="nav" href="/index.html#features">Features</a>
         <a class="nav" href="/faq.html">FAQ</a>
         <a class="nav" href="/team.html">Team</a>
-        <a class="nav" href="/plans">Plans</a>
+        <a class="nav" href="/plans">Plans</a><a class="nav" href="/store.html">Store</a>
         <a class="nav" href="/download.html">Download</a>
       </div>
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">&#9776;</button>
@@ -427,6 +509,121 @@ nav.bar .menu-btn:hover{border-color:var(--sd-accent)}
         <span><span style="color:var(--sd-accent);font-weight:600">yourname.isolateclient.in</span> &mdash; ready to share with players.</span>
       </div>
     </div>
+
+    <!-- ═══════════ GUIDE · long-form explainer ═══════════
+         Kept inside #view-form (the view that is visible on load) so
+         crawlers and AdSense reviewers read it without interacting
+         with the claim flow. -->
+    <section class="guide" id="subdomain-guide" aria-labelledby="guide-title">
+      <div class="g-head">
+        <span class="g-kicker"><span class="dot" aria-hidden="true"></span>Guide</span>
+        <h2 id="guide-title">Free Minecraft subdomains on <code>isolateclient.in</code>, explained</h2>
+        <p class="g-lede">This guide covers everything the form above does &mdash; and everything it does not. It explains what a subdomain actually is, exactly which DNS records get written when you claim a name, the rules a name has to follow, how the thirty-day lease works, and what to check when a player says they cannot connect.</p>
+        <p class="g-lede">It is written for server owners setting up a public address for the first time. You do not need any DNS experience: every value the form asks for is something you already know about your own server, and everything below the surface happens for you the moment you press claim.</p>
+      </div>
+
+      <div class="g-grid">
+
+        <div class="g-card g-wide">
+          <h3>Quick facts</h3>
+          <dl class="g-facts">
+            <div><dt>Domain</dt><dd>isolateclient.in</dd></div>
+            <div><dt>Name length</dt><dd>3&ndash;63 characters</dd></div>
+            <div><dt>Allowed characters</dt><dd>a&ndash;z, 0&ndash;9 and dashes</dd></div>
+            <div><dt>Lease</dt><dd>30 days, free to re-claim</dd></div>
+            <div><dt>DNS TTL</dt><dd>300 seconds on every record</dd></div>
+            <div><dt>Ad window</dt><dd>2 minutes before claiming</dd></div>
+            <div><dt>Port range</dt><dd>1&ndash;65535 (25565 is the default)</dd></div>
+            <div><dt>Edition</dt><dd>Minecraft Java Edition only</dd></div>
+          </dl>
+        </div>
+
+        <article class="g-card">
+          <h3><span class="num" aria-hidden="true">01</span>What a subdomain actually is</h3>
+          <p>A subdomain is a name placed in front of a domain you already know. <code>docs.example.com</code> is a subdomain of <code>example.com</code>, and <code>play.yourserver.net</code> is a subdomain of <code>yourserver.net</code>. It is a second address for a place that already exists, not a second website.</p>
+          <p>Claiming a name here gives you a hostname of the form <code>yourname.isolateclient.in</code>. You hand that hostname to players instead of a string of numbers, and the records we publish translate it back into the address of your Minecraft server. Your server software, your port, your world and your settings stay exactly as they are &mdash; a subdomain is an alias, not a host, not a proxy, and not a rewrite of anything.</p>
+        </article>
+
+        <article class="g-card">
+          <h3><span class="num" aria-hidden="true">02</span>How a claim works, step by step</h3>
+          <p>The whole flow is one form and one confirmation. This is what happens between typing a name and a record that answers on the public internet:</p>
+          <ol>
+            <li>You enter your server&rsquo;s IPv4 address, the port it listens on (1 to 65535), an email address, and the name you want. The name field lowercases whatever you type and strips out anything that is not a letter, number or dash, so the formatting takes care of itself.</li>
+            <li>While you type, the page asks the registry whether that name is free. The check is debounced, so you find out before you commit rather than after. A name whose lease has already expired reads as free immediately, because availability is calculated from the expiry date rather than from whether a cleanup job has run.</li>
+            <li>Submitting starts a two-minute countdown. That wait is the only cost of the tool: there is no payment step, no card and no paid tier, and the short ad window is what covers the DNS and the hosting behind it. The countdown runs on its own, so it still finishes if your ad blocker removes the ads.</li>
+            <li>When the countdown reaches zero you press the claim button. The server stores your record, writes the DNS entries, and returns your hostname together with its expiry date. Copy it from the success screen and share it with your players.</li>
+          </ol>
+        </article>
+
+        <article class="g-card g-wide">
+          <h3><span class="num" aria-hidden="true">03</span>The DNS records we write</h3>
+          <p>Up to two records are published for your name on the isolateclient.in DNS zone, and both carry a TTL of 300 seconds:</p>
+          <ul>
+            <li><strong>A record</strong> &mdash; <code>yourname.isolateclient.in</code> resolves to the address you supplied. Cloudflare&rsquo;s proxy is deliberately switched off for it. That proxy accelerates HTTP traffic, and Minecraft does not speak HTTP, so the game connection travels straight to your server instead of being routed through a web cache.</li>
+            <li><strong>SRV record</strong> &mdash; <code>_minecraft._tcp.yourname.isolateclient.in</code> points at <code>yourname.isolateclient.in</code> on your port, with priority 0 and weight 5. This is what lets a player leave the port out of the address. It is only written when your port is not 25565, the Minecraft default, because a client that supplies an explicit port never consults SRV.</li>
+          </ul>
+          <p>The success screen reports the outcome. <strong>DNS live &middot; resolves now</strong> means both records were written. <strong>Saved &middot; DNS provisioning</strong> means Cloudflare is not yet configured on the project &mdash; your claim is stored either way, and the records appear as soon as the credentials are in place. <strong>Saved &middot; DNS pending</strong> means a record was rejected, which usually means the address field did not hold a plain IPv4 address.</p>
+        </article>
+
+        <article class="g-card">
+          <h3><span class="num" aria-hidden="true">04</span>Naming rules</h3>
+          <p>Names are first come, first served, and a short set of rules keeps the namespace usable for everyone:</p>
+          <ul>
+            <li><strong>Three to 63 characters</strong>, using letters a&ndash;z, digits and dashes. The field does the lowercasing and the stripping for you.</li>
+            <li><strong>No leading or trailing dashes</strong>, and no spaces, underscores or dots anywhere in the name.</li>
+            <li><strong>Roughly fifty names are reserved</strong> because the site itself already uses them: www, mail, api, admin, account, login, plans, download, team, faq, contact, privacy, terms, minecraft, server, status, localhost, test and demo among them. Reserved names are rejected with a clear message rather than silently reassigned.</li>
+            <li><strong>Taken means taken.</strong> If the name sits on an active lease the server answers 409 and you pick another. There is no queue and no waiting list.</li>
+          </ul>
+        </article>
+
+        <article class="g-card">
+          <h3><span class="num" aria-hidden="true">05</span>Your thirty-day lease</h3>
+          <p>Every name is a thirty-day lease, not a permanent purchase. The registry stores <code>createdAt</code> and <code>expiresAt</code> alongside your record, and availability is derived from <code>expiresAt</code>: the moment the lease lapses the name reads as free and can be claimed again by anyone, including you.</p>
+          <p>Expired names are released lazily rather than in an instant. Each new registration sweeps up to twenty stale entries in the background, deleting their DNS records and clearing the registry, which stops the zone filling up with abandoned names without ever blocking the claim in front of you.</p>
+          <p>Nothing renews automatically and nothing is billed. The expiry date is shown to you up front, and the name simply returns to the pool when the lease ends.</p>
+        </article>
+
+        <article class="g-card g-wide">
+          <h3><span class="num" aria-hidden="true">06</span>When a player cannot connect</h3>
+          <p>Work through this list before assuming the subdomain itself is broken:</p>
+          <ul>
+            <li><strong>Give it a few minutes.</strong> Both records are written with a 300-second TTL, and resolvers and clients cache what they already hold. A lookup straight after a claim can easily lag behind the second one.</li>
+            <li><strong>Share the full hostname.</strong> Always give players <code>yourname.isolateclient.in</code>. A bare <code>yourname</code> has nothing to resolve against and will not work on its own.</li>
+            <li><strong>Check what you claimed.</strong> The record points at the IP and port you entered, and records are written once, at claim time &mdash; there is no edit form. If your server moves, the record keeps pointing at the address you originally supplied until the name is released and claimed again.</li>
+            <li><strong>Check the server is reachable.</strong> This is a DNS alias, not a VPN and not a proxy: the connection goes directly to your server, so port forwarding, your public address and the listening port all still have to be correct.</li>
+            <li><strong>Java Edition only.</strong> The discovery record published here is an SRV <code>_minecraft._tcp</code> record, which is the Java client&rsquo;s mechanism. Bedrock, cross-play and console setups are outside what this tool does.</li>
+            <li><strong>Enter a plain IPv4 address.</strong> The field will accept something that looks like a hostname, but an A record has to contain an address rather than a name, and a hostname leaves your claim saved with DNS still pending.</li>
+          </ul>
+        </article>
+
+        <div class="g-card g-wide">
+          <h3>Questions owners ask</h3>
+          <p class="g-intro">Short answers to the things that most often hold up a first claim.</p>
+
+          <h4>Is it really free?</h4>
+          <p>Yes. There is no payment step anywhere in this flow, no card, no trial and no upgrade path &mdash; the two-minute ad window before each claim is the entire price, and it is what pays for the DNS zone and the hosting. When a lease ends you simply claim the name again for free, and nothing turns into a paid plan in between.</p>
+
+          <h4>Do I need to understand DNS to use it?</h4>
+          <p>No. The A record, the SRV record where one is needed and the TTL are all created for you, and the form only asks for values you already know: the address your server listens on and the port it uses. If you have never opened a DNS panel in your life, that is fine &mdash; you can stop at the success screen.</p>
+
+          <h4>Can I point my own domain at this instead?</h4>
+          <p>Not through this tool. It only issues names under isolateclient.in, the domain this project operates. If you already own a domain, set the equivalent records at your own registrar or DNS host instead; that is an ordinary DNS change and it does not involve this page or its thirty-day lease.</p>
+
+          <h4>What is my email address used for?</h4>
+          <p>It is stored with the record so a name can be traced back to the person who claimed it and so expiry can be handled with its owner. It is never returned by the availability lookup and never shown to other visitors. A lookup reports only whether a name is free and, when it is taken, the IP, port and expiry its holder published &mdash; the same details DNS would publish anyway.</p>
+
+          <h4>Can I change my IP or port after claiming?</h4>
+          <p>Not on this page. Records are written once, at claim time, and there is no edit form, so a change of address means the current lease has to end and the name be claimed again with the new details. If your host hands out addresses that change often, it is worth knowing that before you print the name on a banner or a server list.</p>
+
+          <h4>What can players type?</h4>
+          <p>The full hostname always works: <code>yourname.isolateclient.in</code>. When your port is not 25565 the SRV record supplies it automatically, so players never have to remember it. When your port is 25565 &mdash; the default &mdash; no SRV record is written and the client simply connects on that port. Always share the full hostname rather than the bare name.</p>
+
+          <h4>Is this an official Minecraft service?</h4>
+          <p>No. isolateclient.in is an independent project and is not affiliated with, endorsed by or sponsored by Mojang, Microsoft or Minecraft. It publishes DNS records for server owners and touches nothing else: not your account, not your world, not your server software and not your saves.</p>
+        </div>
+
+      </div>
+    </section>
   </section>
 
   <!-- ═══════════ VIEW 2 · ad gate ═══════════ -->
@@ -473,8 +670,8 @@ nav.bar .menu-btn:hover{border-color:var(--sd-accent)}
 </main>
 <footer class="foot">
   <div class="wrap">
-    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by Shayan &amp; <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
-    <span class="foot-links"><a href="/">Home</a> &middot; <a href="/store.html">Store</a> &middot; <a href="/index.html#features">Features</a> &middot; <a href="/index.html#performance">Performance</a> &middot; <a href="/index.html#screenshots">Screenshots</a> &middot; <a href="/faq.html">FAQ</a> &middot; <a href="/subdomains">Subdomains</a> &middot; <a href="/team.html">Team</a> &middot; <a href="/plans">Plans</a> &middot; <a href="/download.html">Download</a> &middot; <a href="/contact.html">Contact</a> &middot; <a href="/track.html">Track</a> &middot; <a href="/uninstall.html">Uninstall</a> &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="https://isolateclient.in/account">My account</a> &middot; <a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a> &middot; <a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a> &middot; <a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a> &middot; <a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
+    <span class="foot-meta">&copy; Isolate Client &mdash; free forever, open builds. &middot; An isolated client by <a href="/team.html">Raghuwinder</a>, built for performance. &middot; Not affiliated with Mojang or Microsoft.</span>
+    <span class="foot-links"><a href="/">Home</a><a href="/index.html#features">Features</a><a href="/index.html#performance">Performance</a><a href="/index.html#screenshots">Screenshots</a><a href="/faq.html">FAQ</a><a href="/subdomains">Subdomains</a><a href="/team.html">Team</a><a href="/plans">Plans</a><a href="/store.html">Store</a><a href="/download.html">Download</a><a href="/contact.html">Contact</a><a href="/track.html">Track</a><a href="/uninstall.html">Uninstall</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://isolateclient.in/account">My account</a><a href="https://discord.gg/TV2ypJF6TF" target="_blank" rel="noopener noreferrer">Discord</a><a href="https://www.instagram.com/oyeraghuwinder/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@oyeraghuwinder" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://github.com/EscapeXMc/isolate-client" target="_blank" rel="noopener noreferrer">GitHub</a></span>
   </div>
 </footer>
 <script>
@@ -486,7 +683,7 @@ nav.bar .menu-btn:hover{border-color:var(--sd-accent)}
    the flow still completes, so the page never breaks on a fresh
    AdSense account.
    ═══════════════════════════════════════════════════════════════ */
-var AD_SLOTS = { ad1: "", ad2: "", ad3: "" };   // e.g. ad1: "1234567890"
+var AD_SLOTS = { ad1: "6156895870", ad2: "2820673137", ad3: "3321180675" };
 var AD_SIZE  = { ad1: [728, 90], ad2: [300, 250], ad3: [300, 600] };
 var AD_CLIENT = "ca-pub-2088322830733233";
 var WAIT_SECONDS = 120;                          // 2 minute ad wait
@@ -844,13 +1041,19 @@ html[data-theme="dark"] body main .suffix{
   border-color:var(--sd-line) !important;
 }
 html body main .dns-state.pend{color:var(--sd-accent-text) !important}
-/* clay paints primary buttons #D84B7E with #fff text in dark (4.02:1)
-   and lightens the hover to #E05A8C (3.5:1); ink restores AA on both
-   states (4.78 / 5.48) — the same ink-on-accent language fast uses
-   for these buttons in light. */
+/* specsflow-override.css paints primary buttons #f57c00 (dark) with
+   dark ink text (#160d06 — 6.9:1). Re-pin ink here so no earlier
+   layer's white lands on the orange. */
 html[data-theme="dark"] body .clay-btn-primary,
 html[data-theme="dark"] body .cta-button,
-html[data-theme="dark"] body .download-btn{color:#160D06 !important}
+html[data-theme="dark"] body .download-btn{color:#160d06 !important}
+/* — guide — long-form copy keeps its secondary tone in BOTH schemes.
+   specsflow's dark `html body main p` pin (0,0,4)+imp and
+   `html[data-theme="dark"] p` (0,1,1)+imp would otherwise flatten
+   .g-lede / .g-intro to the primary text colour and kill the tonal
+   step between them and the card body. (0,1,3)+imp outranks both. */
+html body main .g-lede,
+html body main .g-intro{color:var(--sd-muted) !important}
 </style>
 </body>
 </html>
