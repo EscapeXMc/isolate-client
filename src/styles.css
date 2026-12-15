@@ -7222,7 +7222,9 @@ select {
   display: grid;
   place-items: center;
 }
-/* full-bleed Scarf Run canvas — clipped to the panel, behind everything */
+/* full-bleed cabin room canvas — clipped to the panel, behind everything.
+   The stage above must NOT swallow pointer events or the scene could never
+   see them (drag-to-look); its one interactive child re-enables them. */
 .ph-scene {
   position: absolute;
   inset: 0;
@@ -7230,6 +7232,119 @@ select {
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
+}
+.ph-scene > canvas {
+  pointer-events: auto; /* child re-enables what the host disables */
+  cursor: grab;
+  touch-action: none;
+}
+.ph-scene > canvas:active {
+  cursor: grabbing;
+}
+/* ── hero account slots ────────────────────────────────────────────────
+   One pinned slot per floor position: a skinview3d model (or a "+" tile
+   for an empty position). The slot itself takes clicks for the account
+   switch; drags still reach the room because CabinRoom shares one set of
+   pointer handlers between the canvas and every slot. */
+.cr-av {
+  position: absolute;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.cr-av canvas {
+  display: block;
+  width: 100% !important; /* skinview3d writes inline px sizes */
+  height: 100% !important;
+  image-rendering: pixelated;
+}
+.cr-av:not(.cr-empty):hover {
+  filter: brightness(1.14);
+}
+.cr-av.cr-empty {
+  cursor: default;
+}
+/* account name under the model's feet */
+.cr-label {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.cr-av.cr-active .cr-label {
+  color: #ffce8a;
+}
+/* warm floor glow marks the account the game will launch as */
+.cr-av.cr-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  transform: translateX(-50%);
+  width: 135%;
+  height: 30px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(245, 124, 0, 0.45),
+    transparent 68%
+  );
+  pointer-events: none;
+}
+/* the "+" tile for an empty position → account creation */
+.cr-plus {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px dashed rgba(255, 255, 255, 0.32);
+  border-radius: 16px;
+  background: rgba(18, 10, 6, 0.45);
+  color: rgba(255, 255, 255, 0.72);
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
+  animation: cr-plus-breathe 3.4s ease-in-out infinite;
+}
+@keyframes cr-plus-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 124, 0, 0);
+  }
+  50% {
+    box-shadow: 0 0 18px 2px rgba(245, 124, 0, 0.28);
+  }
+}
+.cr-plus:hover {
+  border-color: var(--accent);
+  background: rgba(245, 124, 0, 0.18);
+  color: #fff;
+  transform: translateX(-50%) translateY(-3px);
+  animation: none;
+}
+.cr-plus:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-plus {
+    animation: none;
+  }
 }
 /* legibility only — dark at the top for the nameplate and at the bottom for
    the launch button, transparent through the middle so the scene stays visible */
@@ -7253,6 +7368,7 @@ select {
 .ph-stage {
   position: relative;
   z-index: 2;
+  pointer-events: none; /* lets drags reach the cabin scene underneath */
   /* stretch over the hero: nameplate top, launch CTA bottom, runner between */
   align-self: stretch;
   justify-self: stretch;
@@ -7271,6 +7387,7 @@ select {
 .ph-cta {
   position: relative; /* anchors .launch-menu */
   width: 296px;
+  pointer-events: auto; /* the only clickable thing in the (now inert) stage */
 }
 .ph-chip {
   display: flex;

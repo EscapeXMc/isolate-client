@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { useApp } from "../stores/app";
+import { useAccounts } from "../stores/accounts";
 import { api } from "../lib/tauri";
 import { playInstance, stopGame } from "../lib/actions";
 import { HeadAvatar } from "./Chat";
 import { useChat } from "../stores/chat";
 import { OWNER_UID } from "../lib/owner";
 import RightHub from "./RightHub";
-import ScarfRun from "./ScarfRun";
+import CabinRoom from "./CabinRoom";
+import type { CabinSlot } from "./CabinRoom";
 import type { MultiplayerServer, NewsItem, ServerPing } from "../lib/types";
 
 /* Play page — 1:1 with the UI preview's #play grid:
@@ -60,6 +62,84 @@ export default function Home() {
 
   const account = settings.ms_account;
   const playerName = account?.username ?? settings.offline_username ?? "Player";
+
+  // ── hero account slots ──────────────────────────────────────────────
+  // The three floor positions under the hero. Fill order is centre first
+  // (the reference composition), then left, then right; positions are
+  // STABLE — switching accounts moves the active ring, never the models.
+  const accounts = useAccounts((s) => s.accounts);
+  const activeAccountId = useAccounts((s) => s.activeAccountId);
+  const setActive = useAccounts((s) => s.setActive);
+  const setPendingStep = useAccounts((s) => s.setPendingStep);
+  const patchSettings = useApp((s) => s.patchSettings);
+  const notify = useApp((s) => s.notify);
+
+  const slots = useMemo<CabinSlot[]>(() => {
+    const fill = [1, 0, 2]; // account#0 → centre, #1 → left, #2 → right
+    const out: CabinSlot[] = [
+      { kind: "empty" },
+      { kind: "empty" },
+      { kind: "empty" },
+    ];
+    if (accounts.length > 0) {
+      accounts.slice(0, 3).forEach((a, n) => {
+        out[fill[n]] = {
+          kind: "account",
+          id: a.id,
+          username: a.username,
+          type: a.type,
+          active: a.id === activeAccountId,
+        };
+      });
+    } else {
+      // fresh install — the store seeds on the Accounts page's first visit,
+      // but the hero must still show the signed-in identity from settings
+      out[1] = {
+        kind: "account",
+        id: "identity",
+        username: playerName,
+        type: settings.ms_account ? "microsoft" : "local",
+        active: true,
+      };
+    }
+    return out;
+  }, [accounts, activeAccountId, playerName, settings.ms_account]);
+
+  /** Click a model → switch instantly; click a "+" → create an account. */
+  const onPickSlot = useCallback(
+    (i: number) => {
+      const s = slots[i];
+      if (!s) return;
+      if (s.kind === "empty") {
+        setPendingStep("type"); // one-shot: flow lands on "Add an account"
+        setPage("accountmgr");
+        return;
+      }
+      if (s.active) {
+        notify("ok", `${s.username} is already active`);
+        return;
+      }
+      setActive(s.id);
+      // A local account really changes the launch identity (the Settings
+      // page saves the same field); a Microsoft token already lives in
+      // settings. patchSettings toasts its own failure, so only confirm
+      // here when the save actually landed.
+      if (s.type === "local") {
+        void patchSettings({ offline_username: s.username }).then((ok) => {
+          if (ok) notify("ok", `Switched to ${s.username}`);
+        });
+      } else {
+        notify("ok", `Switched to ${s.username}`);
+      }
+    },
+    [slots, setActive, setPendingStep, setPage, patchSettings, notify],
+  );
+
+  // nameplate follows the ACTIVE account (falls back to settings identity)
+  const activeName = useMemo(() => {
+    const s = slots.find((x) => x.kind === "account" && x.active);
+    return s && s.kind === "account" ? s.username : playerName;
+  }, [slots, playerName]);
 
   // News for the bottom-right banner — fetched once, failures are silent.
   const [news, setNews] = useState<NewsItem[]>([]);
@@ -167,11 +247,20 @@ export default function Home() {
     <div className="ph">
       {/* ================= HERO ================= */}
       <section className="panel ph-hero">
-        {/* full-bleed voxel runner — real 1.21.11 block textures; this IS the
-            hero art and the 3D model now (replaces wallpaper + skin preview) */}
-        <ScarfRun className="ph-scene" />
+        {/* cabin room + the 3D player models — ported from
+            minecraft_launcher_grounded_in_room.html; this IS the hero art
+            and the 3D model (replaces the Scarf Run runner). The three
+            floor positions are account slots: click a model to switch,
+            click a "+" to create an account. */}
+        <CabinRoom
+          className="ph-scene"
+          name={playerName}
+          offlineName={settings.offline_username}
+          slots={slots}
+          onPick={onPickSlot}
+        />
         <div className="ph-stage">
-          <div className="ph-tag">{playerName}</div>
+          <div className="ph-tag">{activeName}</div>
 
           <div className="ph-cta">
             <div className="ph-chip">

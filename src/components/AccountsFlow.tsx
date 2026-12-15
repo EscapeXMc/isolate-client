@@ -219,9 +219,12 @@ export default function AccountsFlow() {
   const msUsername = settings.ms_account?.username;
   const offlineName = settings.offline_username;
 
-  // entering the flow always starts at Screen A
+  // entering the flow normally starts at Screen A; a caller that asked for a
+  // specific step before mount (the hero's "+" tile → create) wins. The
+  // request is NOT consumed here — StrictMode runs this effect twice and the
+  // second run would force Screen A; TypeStep consumes it when it shows.
   useEffect(() => {
-    setStep("list");
+    setStep(useAccounts.getState().pendingStep ?? "list");
     return () => setMenu(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -588,6 +591,13 @@ function TypeStep({ back }: { back: () => void }) {
   const msStart = useApp((s) => s.msStart);
   const msReset = useApp((s) => s.msReset);
   const setStep = useAccounts((s) => s.setStep);
+
+  // the hero "+" asked for this exact screen — consume the one-shot request
+  // here (idempotent, so StrictMode's double mount is harmless)
+  useEffect(() => {
+    const st = useAccounts.getState();
+    if (st.pendingStep) st.setPendingStep(null);
+  }, []);
 
   return (
     <div className="sx-panel af-flow">

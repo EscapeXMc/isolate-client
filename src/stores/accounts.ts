@@ -81,8 +81,12 @@ function save(s: Persisted) {
 interface AccountsState extends Persisted {
   searchQuery: string;
   step: AccountsStep;
+  /** one-shot step requested by a caller BEFORE the flow mounts (the hero
+   *  "+" tile) — the mount effect would otherwise force Screen A */
+  pendingStep: AccountsStep | null;
   setSearchQuery: (q: string) => void;
   setStep: (step: AccountsStep) => void;
+  setPendingStep: (step: AccountsStep | null) => void;
   /** picking the same key flips the direction, a new key starts ascending */
   setSort: (k: SortKey) => void;
   toggleSortDir: () => void;
@@ -115,9 +119,12 @@ export const useAccounts = create<AccountsState>((set, get) => {
     ...initial,
     searchQuery: "",
     step: "list",
+    pendingStep: null,
 
     setSearchQuery: (searchQuery) => set({ searchQuery }),
     setStep: (step) => set({ step }),
+    // plain set (not commit): a navigation intent, never persisted
+    setPendingStep: (pendingStep) => set({ pendingStep }),
 
     setSort: (k) => {
       const st = get();
