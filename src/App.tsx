@@ -22,7 +22,7 @@ import AnnouncementBanner from "./components/AnnouncementBanner";
 import WhatsNew from "./components/WhatsNew";
 import { announcementIsCurrent, markAnnouncementSeen } from "./lib/announce";
 import ToastHost from "./components/Toast";
-import LaunchRocket from "./components/LaunchRocket";
+import LaunchCinematic from "./components/LaunchCinematic";
 import Splash from "./components/Splash";
 import { useApp } from "./stores/app";
 import { api, onEvent } from "./lib/tauri";
@@ -381,8 +381,8 @@ export default function App() {
       {justUpdated && (
         <WhatsNew version={justUpdated} onClose={() => setJustUpdated(null)} />
       )}
-      {/* Play → rocket launch sequence while Minecraft spins up */}
-      <LaunchRocket />
+      {/* Play → voxel launch cinematic while Minecraft spins up */}
+      <LaunchCinematic />
       {/* spec TOAST — top-center, overlapping the titlebar, above everything */}
       <ToastHost />
     </div>

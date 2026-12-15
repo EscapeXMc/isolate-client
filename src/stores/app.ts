@@ -29,7 +29,7 @@ interface AppStore {
   gameOutput: string[];
   gameRunning: boolean;
   playingInstance: string | null;
-  // Rocket-launch overlay: instance currently being launched (null = hidden).
+  // Launch cinematic overlay: instance currently being launched (null = hidden).
   launching: string | null;
   installing: Record<string, InstallProgress>;
   banner: { kind: "ok" | "err"; text: string } | null;

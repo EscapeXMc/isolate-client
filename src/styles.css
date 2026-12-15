@@ -3150,24 +3150,15 @@ label.field > span {
      indeterminate bar reads as "broken", not "calm". */
   .spin,
   .splash-spin::before,
-  .upd-fill-indeterminate,
-  .lr-dots i {
+  .upd-fill-indeterminate {
     animation-duration: 1.4s !important;
     animation-iteration-count: infinite !important;
   }
   /* Decorative ambience goes still on its final frame, no replay. */
   .upd-fill::after,
   .ann-dot,
-  .lr-specks i,
-  .lr-ring-orbit,
-  .lr-particles i,
-  .lr-trail,
   .ai-orbs i {
     animation: none !important;
-  }
-  /* specks have no base opacity — park them mid-range instead of full */
-  .lr-specks i {
-    opacity: 0.35;
   }
 }
 
@@ -5075,293 +5066,143 @@ label.field > span {
   display: block;
 }
 
-/* ---------- LAUNCH ROCKET OVERLAY --------------------------------
-   Play → full-screen launch sequence, modelled on FastClient:
-   dimmed backdrop (app visible but very dark), glowing orbit ring,
-   white rocket rising with an orange flame trail, floating particles,
-   "Launching Minecraft / Preparing game" + loading dots.
-   Pure CSS — no JS animation loop. Transient overlay only, so the
-   app-shell perf rules (no infinite keyframes) stay intact elsewhere. */
-.lr-overlay {
+/* ---------- LAUNCH CINEMATIC OVERLAY --------------------------------
+   Replaces the rocket sequence: the "Minecraft Launch Cinematic" —
+   fullscreen voxel world on a Three.js canvas (camera flies into the
+   terrain while Minecraft boots), MINECRAFT / WORLD INITIALIZATION
+   header, live status line, glowing green progress bar, permanently
+   disabled STARTING chip and the A NEW WORLD AWAITS hint. Transient
+   overlay only, so the app-shell perf rules stay intact elsewhere. */
+.lc-overlay {
   position: fixed;
   inset: 0;
   z-index: 500;
-  /* dimmed backdrop — the app shows through, heavily darkened */
-  background: rgba(2, 3, 5, 0.88);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: #080d16;
   overflow: hidden;
   opacity: 1;
-  transition: opacity var(--dur-enter), transform var(--dur-enter);
+  transition: opacity 0.6s ease;
   /* no fill mode: `both` would pin opacity to the keyframe's end value and
      permanently override the .out fade */
-  animation: lr-in 0.35s ease;
+  animation: lc-in 0.35s ease;
 }
-.lr-overlay.out {
+.lc-overlay.out {
   opacity: 0;
-  transform: scale(1.05);
   pointer-events: none;
 }
-@keyframes lr-in {
+@keyframes lc-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-
-/* faint specks drifting across the dimmed backdrop */
-.lr-specks {
+.lc-canvas {
   position: absolute;
   inset: 0;
-  pointer-events: none;
 }
-.lr-specks i {
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: rgba(7, 9, 13, 0.4);
-  animation: lr-twinkle 3.4s ease-in-out infinite;
-}
-@keyframes lr-twinkle {
-  0%, 100% { opacity: 0.1; }
-  50% { opacity: 0.6; }
-}
-
-/* --- stage (ring + rocket + text) --- */
-.lr-stage {
-  position: relative;
-  width: min(92vw, 560px);
-  height: 470px;
-  pointer-events: none;
-}
-
-/* --- real 3D launch scene (Three.js canvas fills the overlay) --- */
-.lr-canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.lr-canvas canvas {
+.lc-canvas canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
-.lr-stage {
-  z-index: 1;
-}
-
-/* --- floating particles around the ring --- */
-.lr-particles {
+/* gradient scrim + bottom-anchored panel; only the button/close take input */
+.lc-ui {
   position: absolute;
-  left: 50%;
-  top: 160px;
-  width: 540px;
-  height: 340px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-.lr-particles i {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-  opacity: 0;
-  animation: lr-drift 6s ease-in-out infinite;
-}
-.lr-particles i.sq {
-  border-radius: 1px;
-}
-.lr-particles i.amber {
-  background: rgba(245, 158, 11, 0.85);
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
-}
-@keyframes lr-drift {
-  0%, 100% {
-    opacity: 0;
-    transform: translateY(8px) rotate(0deg);
-  }
-  25% { opacity: 0.9; }
-  50% {
-    opacity: 0.75;
-    transform: translateY(-14px) rotate(45deg);
-  }
-  75% { opacity: 0.9; }
-}
-
-/* --- glowing orbit ring --- */
-.lr-ring {
-  position: absolute;
-  left: 50%;
-  top: 55px;
-  width: 210px;
-  height: 210px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  background:
-    radial-gradient(circle at 50% 55%, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.035) 45%, rgba(255, 255, 255, 0.02) 72%, transparent 78%);
-  box-shadow:
-    inset 0 0 44px rgba(245, 158, 11, 0.07),
-    0 0 34px -8px rgba(245, 158, 11, 0.22);
-}
-/* slightly larger dashed orbit, slow rotation */
-.lr-ring-orbit {
-  position: absolute;
-  inset: -16px;
-  border-radius: 50%;
-  border: 1px dashed rgba(255, 255, 255, 0.15);
-  animation: lr-orbit 16s linear infinite;
-}
-@keyframes lr-orbit {
-  to { transform: rotate(360deg); }
-}
-/* accent glow inside the ring — grows as the rocket climbs */
-.lr-ring-glow {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.5) 0%, rgba(249, 115, 22, 0.22) 42%, rgba(245, 158, 11, 0) 72%);
-  opacity: 0.45;
-  transform: translate(-50%, -50%) scale(0.45);
-  animation: lr-glow-grow 5.6s var(--ease-ambient) forwards;
-}
-@keyframes lr-glow-grow {
-  0% {
-    opacity: 0.4;
-    transform: translate(-50%, -50%) scale(0.45);
-  }
-  100% {
-    opacity: 0.95;
-    transform: translate(-50%, -50%) scale(1.15);
-  }
-}
-
-/* --- rocket ascent + orange flame trail --- */
-.lr-ascent {
-  position: absolute;
-  left: 50%;
-  top: 145px; /* ring centre (55 + 105), rocket sits just above it */
-  transform: translate(-50%, -50%);
+  inset: 0;
+  z-index: 5;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
-  animation: lr-rise 5.6s var(--ease-ambient) forwards;
-}
-.lr-rocket {
-  width: 46px;
-  height: 46px;
-  color: var(--text);
-  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.45))
-    drop-shadow(0 0 22px rgba(245, 158, 11, 0.4));
-}
-/* trail anchored under the rocket; height grows in sync with the rise so
-   its foot stays put at the ring centre while the rocket climbs */
-.lr-trail {
-  position: absolute;
-  top: calc(100% - 2px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: 5px;
-  height: 34px;
-  border-radius: 3px;
+  padding: 65px 25px;
+  pointer-events: none;
   background: linear-gradient(
-    to bottom,
-    rgba(251, 191, 36, 0.95) 0%,
-    rgba(249, 115, 22, 0.8) 30%,
-    rgba(245, 158, 11, 0.4) 65%,
-    rgba(245, 158, 11, 0) 100%
+    transparent 35%,
+    rgba(0, 0, 0, 0.15) 65%,
+    rgba(0, 0, 0, 0.75)
   );
-  box-shadow: 0 0 10px rgba(249, 115, 22, 0.75),
-    0 0 24px rgba(245, 158, 11, 0.4);
-  animation:
-    lr-trail-grow 5.6s var(--ease-ambient) forwards,
-    lr-flick 0.16s 0.6s ease-in-out infinite;
+  transition: opacity 1.5s;
 }
-@keyframes lr-rise {
-  0% { transform: translate(-50%, -50%); }
-  100% { transform: translate(-50%, calc(-50% - 190px)); }
+/* game up → the panel fades, the world stays visible until unmount */
+.lc-overlay.started .lc-ui {
+  opacity: 0;
 }
-@keyframes lr-trail-grow {
-  0% { height: 34px; }
-  100% { height: 224px; }
-}
-@keyframes lr-flick {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.72; }
-}
-
-/* --- status text --- */
-.lr-text {
+.lc-logo {
   position: absolute;
-  top: 370px;
+  top: 12%;
   left: 0;
   right: 0;
   text-align: center;
-  z-index: 5;
-  pointer-events: none;
+  font-weight: 1000;
+  font-size: clamp(35px, 7vw, 75px);
+  letter-spacing: -4px;
+  text-shadow: 0 5px 0 #273b29, 0 9px 25px #000;
+  animation: lc-appear 1.5s ease both;
 }
-.lr-title {
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--text);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.468);
+.lc-logo span {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 7px;
+  color: #c7d9c2;
+  margin-top: 12px;
 }
-.lr-sub {
-  margin-top: 8px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.72);
+@keyframes lc-appear {
+  from { opacity: 0; transform: translateY(25px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-/* loading dots — staggered fade */
-.lr-dots {
-  display: flex;
-  justify-content: center;
-  gap: 7px;
-  margin-top: 14px;
+.lc-panel {
+  width: min(460px, 90vw);
+  text-align: center;
 }
-.lr-dots i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-  animation: lr-dot 1.2s ease-in-out infinite;
+.lc-status {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: #d5e8d2;
+  margin-bottom: 15px;
+  text-transform: uppercase;
 }
-.lr-dots i:nth-child(2) { animation-delay: 0.2s; }
-.lr-dots i:nth-child(3) { animation-delay: 0.4s; }
-@keyframes lr-dot {
-  0%, 100% { opacity: 0.25; transform: translateY(0); }
-  50% { opacity: 1; transform: translateY(-3px); }
+.lc-track {
+  height: 7px;
+  background: #ffffff25;
+  border: 1px solid #ffffff40;
+  overflow: hidden;
+  border-radius: 2px;
 }
-/* check circle once the game is up */
-.lr-check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  margin-top: 14px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
-  animation: lr-check-pop 0.35s var(--ease-spring) both;
+.lc-progress {
+  width: 0%;
+  height: 100%;
+  background: #a5e78d;
+  box-shadow: 0 0 15px #9af77c;
+  transition: width 0.25s;
 }
-@keyframes lr-check-pop {
-  from { opacity: 0; transform: scale(0.4); }
-  to { opacity: 1; transform: scale(1); }
+/* one-click flow: the launch is already in flight — status chip only */
+.lc-launch {
+  margin-top: 25px;
+  padding: 15px 55px;
+  border: 2px solid #c3e6ae;
+  background: #548d43;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  cursor: default;
+  opacity: 0.5;
+  box-shadow: 0 5px 0 #294d24;
 }
-
-/* --- close button (subtle glass chip; FastClient shows none) --- */
-.lr-close {
+.lc-hint {
+  font-size: 10px;
+  color: #ffffff80;
+  letter-spacing: 2px;
+  margin-top: 17px;
+}
+/* --- close chip (carried over from the rocket overlay) --- */
+.lc-close {
   position: absolute;
   top: 22px;
   right: 24px;
   z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   background: rgba(255, 255, 255, 0.06);
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
   padding: 9px 18px;
@@ -5371,15 +5212,15 @@ label.field > span {
   cursor: var(--cur-hand);
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
-.lr-close:hover {
+.lc-close:hover {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.3);
   color: #fffdf9;
 }
-/* Close state — red while the game is up (same exception as the main CTA).
+/* Close state — red while the game is up (same exception as before).
    Declared after :hover so it wins on hover too. */
-.lr-close.running,
-.lr-close.running:hover {
+.lc-close.running,
+.lc-close.running:hover {
   background: var(--stop);
   border-color: var(--stop);
   color: #fffdf9;

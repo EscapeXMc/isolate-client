@@ -23,7 +23,7 @@ export async function playInstance(inst: Instance) {
     st.setPage("instances");
     return;
   }
-  // Rocket-launch overlay stays up until the game is actually alive.
+  // Launch cinematic overlay stays up until the game is actually alive.
   st.setLaunching(inst.name);
   let r: { error?: string; message?: string } = {};
   try {
