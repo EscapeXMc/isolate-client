@@ -1,0 +1,27 @@
+# fast-anything workload config — general scan of the launcher build.
+# `ignore_lines` drops vite's per-run elapsed line so stdout stays
+# byte-identical between baseline and candidate runs.
+
+[[workload]]
+name = "build"
+run = ["npm", "run", "build"]
+warmup = 1
+timeout = "300s"
+ignore_lines = [
+  # vite's per-run elapsed line (varies every run)
+  '^\s*✓ built in [0-9.]+m?s$',
+  # npm's `> pkg@ver build` / `> <script>` echo — the script line changes
+  # when the build command itself is what's being compared
+  '^> ',
+]
+
+[checks]
+# No test suite in this project — the build itself is the check:
+# a trial must still typecheck + bundle cleanly.
+test = ["npx", "tsc", "--noEmit"]
+
+[proof]
+runs = 5
+max_runs = 15
+min_gain = "5%"
+max_memory_growth = "15%"

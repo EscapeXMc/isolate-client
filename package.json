@@ -1,11 +1,11 @@
 {
   "name": "isolate-client",
   "private": true,
-  "version": "3.0.3",
+  "version": "3.0.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "node scripts/build-parallel.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
     "build:linux": "bash scripts/build-linux.sh",

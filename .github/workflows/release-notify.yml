@@ -20,7 +20,7 @@ on:
       message:
         description: "Announcement line shown in-app (falls back to the default below when empty)"
         required: false
-        default: "Lunar-style UI, rebuilt Accounts page and a Wayland click fix. Update in Settings."
+        default: "Voxel launch cinematic, clickable cabin accounts and a What's New overlay. Update in Settings."
 
 jobs:
   push-firebase:
