@@ -70,6 +70,8 @@ export const api = {
     invoke<{ success?: boolean; error?: string }>("delete_instance", { name }),
   renameInstance: (name: string, newName: string) =>
     invoke<{ success?: boolean; error?: string }>("rename_instance", { name, newName }),
+  duplicateInstance: (name: string) =>
+    invoke<{ success?: boolean; name?: string; error?: string }>("duplicate_instance", { name }),
   getInstanceSettings: (name: string) =>
     invoke<Record<string, unknown>>("get_instance_settings", { name }),
   saveInstanceSettings: (name: string, settings: Record<string, unknown>) =>
@@ -83,8 +85,13 @@ export const api = {
     invoke<{ versions?: VersionGroup[]; error?: string }>("get_minecraft_versions", {
       includeSnapshots,
     }),
-  getLoaderVersions: (loader: Loader) =>
-    invoke<{ versions?: string[]; error?: string }>("get_loader_versions", { loader }),
+  getLoaderVersions: (loader: Loader, mcVersion?: string) =>
+    invoke<{ versions?: string[]; error?: string }>("get_loader_versions", {
+      loader,
+      // NeoForge publishes one build per MC version — pass it so the list
+      // only contains coordinates that actually match the picked version.
+      mcVersion: mcVersion || null,
+    }),
   getSupportedLoaders: () =>
     invoke<{ id: Loader; label: string; min_version?: string }[]>("get_supported_loaders"),
 

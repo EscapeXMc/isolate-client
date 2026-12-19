@@ -8,6 +8,7 @@ import type {
   Announcement,
   AppInfo,
   Instance,
+  InstallFileLog,
   InstallProgress,
   JavaInstall,
   LauncherConfig,
@@ -72,6 +73,10 @@ interface AppStore {
   refreshJava: (rescan?: boolean) => Promise<void>;
   patchSettings: (partial: Partial<Settings>) => Promise<boolean>;
   setInstalling: (p: InstallProgress) => void;
+  /** Fold a file-level activity snapshot into the matching install row. */
+  setInstallLog: (l: InstallFileLog) => void;
+  /** Drop an install row immediately (error dismiss). */
+  dismissInstall: (instance: string) => void;
   setLaunching: (n: string | null) => void;
   pushLog: (line: string) => void;
   pushGameLine: (line: string) => void;
@@ -279,15 +284,31 @@ export const useApp = create<AppStore>((set, get) => ({
   setInstalling: (p) => {
     set((s) => {
       const next = { ...s.installing };
+      const prev = next[p.instance];
+      // A stage update must not wipe the file log we've already collected.
+      const merged: InstallProgress = prev
+        ? { ...prev, ...p, lines: p.lines ?? prev.lines, seq: p.seq ?? prev.seq, current: p.current ?? prev.current }
+        : p;
       if (p.done) {
         if (p.error) {
           // keep it visible for a moment so the user can read it
-          next[p.instance] = p;
+          next[p.instance] = merged;
         } else {
-          delete next[p.instance];
+          // Hold the finished row briefly so the trailing "✓ …" line and the
+          // final file list are actually readable before it slides away.
+          next[p.instance] = { ...merged, done: true };
+          const key = p.instance;
+          window.setTimeout(() => {
+            const cur = get().installing[key];
+            if (cur && cur.done && !cur.error) {
+              const n = { ...get().installing };
+              delete n[key];
+              set({ installing: n });
+            }
+          }, 2600);
         }
       } else {
-        next[p.instance] = p;
+        next[p.instance] = merged;
       }
       return { installing: next };
     });
@@ -309,6 +330,37 @@ export const useApp = create<AppStore>((set, get) => ({
       }, 6000);
     }
   },
+
+  setInstallLog: (l) =>
+    set((s) => {
+      const cur = s.installing[l.instance];
+      // Rows are born from `install-progress`. A log line that arrives after
+      // the row has been dismissed is a straggler — drop it rather than
+      // resurrecting a bar that nothing will ever clear.
+      if (!cur || cur.error) return s;
+      return {
+        installing: {
+          ...s.installing,
+          [l.instance]: {
+            ...cur,
+            // The backend sends the whole rolling tail each snapshot, so a
+            // seq change simply means "new task — trust the incoming list".
+            seq: l.seq,
+            lines: l.lines,
+            current: l.current ?? null,
+            finished: l.finished ?? false,
+          },
+        },
+      };
+    }),
+
+  dismissInstall: (instance) =>
+    set((s) => {
+      if (!s.installing[instance]) return s;
+      const next = { ...s.installing };
+      delete next[instance];
+      return { installing: next };
+    }),
 
   setLaunching: (n) => set({ launching: n }),
 

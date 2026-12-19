@@ -9,7 +9,7 @@
   },
   "package": {
     "productName": "Isolate Client",
-    "version": "3.0.4"
+    "version": "3.0.5"
   },
   "tauri": {
     "allowlist": {
@@ -43,7 +43,12 @@
     },
     "bundle": {
       "active": true,
-      "targets": ["deb", "appimage", "msi", "nsis"],
+      "targets": [
+        "deb",
+        "appimage",
+        "msi",
+        "nsis"
+      ],
       "identifier": "dev.isolate.client",
       "icon": [
         "icons/32x32.png",

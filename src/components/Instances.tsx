@@ -7,62 +7,43 @@ import {
   playInstance,
   stopGame,
 } from "../lib/actions";
-import type { Instance, Loader, VersionGroup } from "../lib/types";
-import IsolateLogo from "./IsolateLogo";
+import type { Instance, Loader, TemplateInfo, VersionGroup } from "../lib/types";
 import { HeaderRow, PageShell, SearchField } from "./PageShell";
+import ProfileCard from "./profiles/ProfileCard";
+import VersionCard from "./profiles/VersionCard";
+import LoaderTabs from "./profiles/LoaderTabs";
+import VersionDetail from "./profiles/VersionDetail";
 import {
-  ArrowUp,
-  Check,
-  Download,
-  FolderOpen,
-  LayoutGrid,
-  List,
-  MoreHorizontal,
-  Play,
-  Plus,
-  Settings2,
-  Trash2,
-  X,
-} from "lucide-react";
+  ISOLATE_TARGETS,
+  MODPACK_COVER,
+  TABS,
+  pic,
+  type GridItem,
+  type TabId,
+} from "./profiles/shared";
+import { ArrowLeft, ArrowUp, Check, LayoutGrid, List, Play, Plus, X } from "lucide-react";
+import IsolateLogo from "./IsolateLogo";
 
-const LOADERS: { id: Loader; label: string }[] = [
-  { id: "vanilla", label: "Vanilla" },
-  { id: "fabric", label: "Fabric" },
-  { id: "quilt", label: "Quilt" },
-  { id: "forge", label: "Forge" },
-];
+const PAGE_SIZE = 60;
 
-/**
- * The two (version, loader) pairs IsolateClientMod ships for — mirrored from
- * `ISOLATE_MOD_TARGETS` in src-tauri/src/lib.rs. The "Isolate Mod Support"
- * cards on the create screen build exactly these.
- */
-const ISOLATE_TARGETS: { version: string; loader: Loader; note: string }[] = [
-  { version: "1.21.11", loader: "fabric", note: "Latest Isolate client" },
-  { version: "1.8.9", loader: "forge", note: "Classic Isolate" },
-];
-
-/** Mirrors loader_supports() in the backend — which loaders accept which MC versions. */
-function loaderSupports(loader: Loader, ver: string): boolean {
-  const p = ver.split(".").map((n) => Number.parseInt(n, 10) || 0);
-  const v: [number, number, number] = [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0];
-  if (loader === "vanilla") return true;
-  if (loader === "fabric" || loader === "quilt")
-    return v[0] > 1 || (v[0] === 1 && (v[1] > 14 || (v[1] === 14 && v[2] >= 0)));
-  if (loader === "forge") return v[0] === 1 && v[1] === 8 && v[2] === 9;
-  return false;
-}
-
-/** Mirrors isolate_mod_supports() — does this combo actually get the mod? */
-function isolateReady(loader: Loader, ver: string): boolean {
-  return ISOLATE_TARGETS.some((t) => t.loader === loader && t.version === ver);
-}
+const LOADER_LABEL: Record<string, string> = {
+  vanilla: "Vanilla",
+  fabric: "Fabric",
+  quilt: "Quilt",
+  forge: "Forge",
+  neoforge: "NeoForge",
+};
 
 /**
- * Profiles page (UI spec §1) — single big page panel with a header row
- * (title + search + view toggle | sort box) over a 3-column card grid.
- * The selected card is global state (spec §5): it drives the Play page's
- * version chip and Launch button.
+ * Profiles page — two views behind the same route:
+ *
+ *  • "Your Profiles" (default): the profile card grid — select, explore,
+ *    manage, and a `Version ↗` button that opens…
+ *  • "Versions": the FastClient-style browser — cover-art version grid,
+ *    floating loader tabs, and the right-side Create Profile panel.
+ *
+ * The selected profile stays global state (spec §5): it drives the Play
+ * page's version chip and Launch button.
  */
 export default function Instances() {
   const instances = useApp((s) => s.instances);
@@ -73,21 +54,70 @@ export default function Instances() {
   const refreshInstances = useApp((s) => s.refreshInstances);
   const notify = useApp((s) => s.notify);
   const setPage = useApp((s) => s.setPage);
-  const config = useApp((s) => s.config);
   const selectedInstance = useApp((s) => s.selectedInstance);
   const setSelectedInstance = useApp((s) => s.setSelectedInstance);
 
-  const [creating, setCreating] = useState(false);
+  // view: profiles (default) ↔ versions
+  const [view, setView] = useState<"profiles" | "versions">("profiles");
+  const [q, setQ] = useState("");
+  const [listMode, setListMode] = useState<"grid" | "list">("grid");
+  const [menu, setMenu] = useState<string | null>(null);
+
+  // versions view state
+  const [tab, setTab] = useState<TabId>("fast");
+  const [sel, setSel] = useState<string | null>(null);
+  // Loader picked in the full-screen detail view (overrides the tab default).
+  const [manualLoader, setManualLoader] = useState<Loader | null>(null);
+  const [groups, setGroups] = useState<VersionGroup[]>([]);
+  const [catalogErr, setCatalogErr] = useState<string | null>(null);
+  const [templates, setTemplates] = useState<TemplateInfo[]>([]);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [pname, setPname] = useState("");
+  const [perfOn, setPerfOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [boosting, setBoosting] = useState<string | null>(null);
+
+  // modals
   const [editing, setEditing] = useState<Instance | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [q, setQ] = useState("");
-  const [sortAsc, setSortAsc] = useState(true);
-  const [menu, setMenu] = useState<string | null>(null);
-  const [view, setView] = useState<"grid" | "list">("grid");
+
+  const tabDef = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const term = q.trim().toLowerCase();
 
   useEffect(() => {
     void refreshInstances();
   }, [refreshInstances]);
+
+  // Version catalog (release versions, grouped newest-first).
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const r = await api.getMinecraftVersions(false);
+      if (!alive) return;
+      if (r.error || !r.versions?.length) {
+        setCatalogErr(r.error ?? "Could not load the Minecraft version list.");
+        return;
+      }
+      setGroups(r.versions);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Modpack templates — fetched once, shown on the Modpacks tab.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const r = await api.getTemplates();
+      if (!alive) return;
+      if (r.templates?.length) setTemplates(r.templates);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Seed the global selection with the most recently played profile (spec §5:
   // selection drives the Play page — it must never be empty when profiles exist).
@@ -101,8 +131,9 @@ export default function Instances() {
     setSelectedInstance(best.name);
   }, [instances, selectedInstance, setSelectedInstance]);
 
-  const shown = useMemo(() => {
-    const term = q.trim().toLowerCase();
+  /* ---------------- data: Your Profiles view ---------------- */
+
+  const shownInstances = useMemo(() => {
     const list = instances.filter(
       (i) =>
         !term ||
@@ -112,14 +143,124 @@ export default function Instances() {
     );
     const cmp = (x: string, y: string) =>
       x.localeCompare(y, undefined, { numeric: true });
-    return [...list].sort((a, b) =>
-      sortAsc ? cmp(a.version, b.version) : cmp(b.version, a.version),
+    return [...list].sort((a, b) => cmp(a.version, b.version));
+  }, [instances, term]);
+
+  /* ---------------- data: Versions view ---------------- */
+
+  /** Loader for the selected card (FastClient picks vary per card). */
+  function loaderFor(key: string): Loader | null {
+    if (tab === "fast")
+      return ISOLATE_TARGETS.find((t) => t.version === key)?.loader ?? null;
+    return tabDef.loader;
+  }
+
+  /** Every selectable cell on the current tab, ignoring the search box. */
+  const baseItems = useMemo<GridItem[]>(() => {
+    if (tab === "mods") {
+      return templates.map((t) => ({
+        key: t.id,
+        title: t.name,
+        loader: (t.loader as Loader) || null,
+        art: MODPACK_COVER,
+        sub: t.category ? `${t.category} · ${t.mod_count ?? "?"} mods` : "Modpack",
+        template: t,
+      }));
+    }
+
+    if (tab === "fast") {
+      return ISOLATE_TARGETS.map((t) => ({
+        key: t.version,
+        title: `Minecraft ${t.version}`,
+        loader: t.loader,
+        art: pic(t.version),
+        sub: t.note,
+      }));
+    }
+
+    const loader = tabDef.loader!;
+    // Every catalog version is offered for every loader tab — the backend
+    // validates the pair at create time (loader_supports()).
+    const fromCatalog = groups.flatMap((g) => g.versions);
+    // Union any existing profile's version (keeps profiles reachable offline
+    // or when the catalog is stale), deduped, newest-first as the catalog is.
+    const fromProfiles = instances
+      .filter((i) => i.loader === loader)
+      .map((i) => i.version);
+    const seen = new Set<string>();
+    const versions = [...fromCatalog, ...fromProfiles].filter((v) => {
+      if (seen.has(v)) return false;
+      seen.add(v);
+      return true;
+    });
+    return versions.map((v) => ({
+      key: v,
+      title: `Minecraft ${v}`,
+      loader,
+      art: pic(v),
+      sub: instances.some((i) => i.version === v && i.loader === loader)
+        ? "Profile exists"
+        : undefined,
+    }));
+  }, [tab, tabDef, groups, instances]);
+
+  const items = useMemo(() => {
+    if (!term) return baseItems;
+    return baseItems.filter(
+      (it) =>
+        it.title.toLowerCase().includes(term) ||
+        it.key.toLowerCase().includes(term) ||
+        (it.sub ?? "").toLowerCase().includes(term) ||
+        // A profile whose NAME matches brings its version card forward.
+        instances.some(
+          (p) =>
+            p.version === it.key &&
+            p.name.toLowerCase().includes(term),
+        ),
     );
-  }, [instances, q, sortAsc]);
+  }, [baseItems, term, instances]);
 
-  const clientName = config.name || "Isolate Client";
+  const shown = useMemo(() => items.slice(0, limit), [items, limit]);
 
-  /** Shared play/stop behaviour, lifted from the old card buttons. */
+  const selItem = items.find((i) => i.key === sel) ?? null;
+  const selLoader = sel
+    ? (manualLoader ?? loaderFor(sel))
+    : null;
+  const selTemplate = tab === "mods" ? templates.find((t) => t.id === sel) ?? null : null;
+
+  /** Profiles that belong to the selected (version, loader) cell. */
+  const selProfiles = useMemo(() => {
+    if (!sel || tab === "mods") return [];
+    return instances.filter((i) => i.version === sel && i.loader === selLoader);
+  }, [instances, sel, selLoader, tab]);
+
+  const versionOptions = useMemo(() => {
+    if (tab === "mods") return selTemplate ? [selTemplate.mc_version] : [];
+    return baseItems.map((i) => i.key);
+  }, [tab, selTemplate, baseItems]);
+
+  // Default the name + pack toggle whenever the selection changes
+  // (reference naming: "26.4-Isolate", "1.21.11-Fabric", …).
+  useEffect(() => {
+    if (!sel) {
+      setPname("");
+      return;
+    }
+    setErr(null);
+    if (tab === "mods") {
+      setPname(selTemplate?.name ?? sel);
+      setPerfOn(true);
+      return;
+    }
+    const label =
+      tab === "fast" ? "Isolate" : tabDef.name;
+    setPname(`${sel}-${label}`);
+    setPerfOn(tab === "fast");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, tab]);
+
+  /* ---------------- actions ---------------- */
+
   function togglePlay(i: Instance) {
     const active =
       launching === i.name || (gameRunning && playingInstance === i.name);
@@ -134,7 +275,97 @@ export default function Instances() {
     }
   }
 
-  const header = (
+  /** Max FPS: the backend's 60+ mod performance pack (Sodium, Lithium, …). */
+  async function boost(i: Instance) {
+    setBoosting(i.name);
+    try {
+      const r = await api.installPerfMods(i.name, i.version, i.loader);
+      const msg = (r as { message?: string }).message;
+      if ((r as { error?: string }).error)
+        notify("err", String((r as { error: string }).error));
+      else notify("ok", msg ?? "Performance pack installed");
+      await refreshInstances();
+    } finally {
+      setBoosting(null);
+    }
+  }
+
+  async function createProfile() {
+    if (!sel) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      if (tab === "mods") {
+        const name = pname.trim() || selTemplate?.name || "Modpack";
+        const r = await api.createFromTemplate(name, sel);
+        if ((r as { error?: string }).error) {
+          setErr(String((r as { error: string }).error));
+          return;
+        }
+        await refreshInstances();
+        setSelectedInstance(name);
+        notify("ok", `Created "${name}"`);
+        return;
+      }
+
+      const loader = selLoader;
+      if (!loader) return setErr("This version has no loader.");
+      const name = pname.trim() || `${sel}-${tabDef.name}`;
+      let loaderVersion = "";
+      if (loader !== "vanilla") {
+        const r = await api.getLoaderVersions(loader, sel);
+        loaderVersion = r.versions?.[0] ?? "";
+        if (!loaderVersion) {
+          setErr(
+            loader === "neoforge"
+              ? "Couldn't reach the NeoForge maven — try again."
+              : "Couldn't reach the loader meta service — try again.",
+          );
+          return;
+        }
+      }
+      const e = await createInstance(name, sel, loader, loaderVersion);
+      if (e) return setErr(e);
+      await refreshInstances();
+      setSelectedInstance(name);
+      notify("ok", `Created "${name}"`);
+      // The Performance+ Pack installs right after creation when the
+      // PROFILE card is checked (always on for the FastClient tab).
+      if (perfOn) void boost({ name, version: sel, loader } as Instance);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function switchTab(id: TabId) {
+    setTab(id);
+    setSel(null);
+    setManualLoader(null);
+    setQ("");
+    setLimit(PAGE_SIZE);
+    setErr(null);
+  }
+
+  function goVersions() {
+    setView("versions");
+    setQ("");
+    setSel(null);
+    setManualLoader(null);
+    setErr(null);
+    setMenu(null);
+  }
+
+  function goProfiles() {
+    setView("profiles");
+    setQ("");
+    setMenu(null);
+  }
+
+  const clientName = useApp((s) => s.config.name) || "Isolate Client";
+
+  /* ---------------- headers ---------------- */
+
+  const profilesHeader = (
     <HeaderRow
       title="Your Profiles"
       search={
@@ -142,37 +373,63 @@ export default function Instances() {
           value={q}
           onChange={setQ}
           noun="profiles"
-          count={shown.length}
+          count={shownInstances.length}
         />
       }
       tail={
         <button
-          className={`sx-view${view === "grid" ? " on" : ""}`}
-          title={view === "grid" ? "Switch to list view" : "Switch to grid view"}
-          onClick={() => setView((v) => (v === "grid" ? "list" : "grid"))}
+          className={`sx-view${listMode === "grid" ? " on" : ""}`}
+          title={listMode === "grid" ? "Switch to list view" : "Switch to grid view"}
+          onClick={() => setListMode((v) => (v === "grid" ? "list" : "grid"))}
         >
-          {view === "grid" ? <LayoutGrid size={16} /> : <List size={16} />}
+          {listMode === "grid" ? <LayoutGrid size={16} /> : <List size={16} />}
         </button>
       }
       right={
-        <div className="sx-hb-box" style={{ width: 180 }}>
-          <button
-            className="sx-sort"
-            title="Sort by version"
-            onClick={() => setSortAsc((v) => !v)}
-          >
-            <ArrowUp size={15} className={sortAsc ? "" : "flip"} aria-hidden />
-            Version
-          </button>
-        </div>
+        <button className="pf-sort" title="Browse versions" onClick={goVersions}>
+          Version <ArrowUp size={15} aria-hidden />
+        </button>
       }
     />
   );
 
-  const body =
-    view === "grid" ? (
-      <div className="sx-grid">
-        {shown.map((i) => (
+  const versionsHeader = (
+    <HeaderRow
+      title="Versions"
+      search={
+        sel ? undefined : (
+          <SearchField
+            value={q}
+            onChange={setQ}
+            noun="versions"
+            count={items.length}
+          />
+        )
+      }
+      right={
+        sel ? (
+          <button
+            className="pf-sort"
+            title="Back to Versions"
+            onClick={() => setSel(null)}
+          >
+            <ArrowLeft size={15} aria-hidden /> Back to Versions
+          </button>
+        ) : (
+          <button className="pf-sort" title="Back to your profiles" onClick={goProfiles}>
+            <ArrowLeft size={15} aria-hidden /> Profiles
+          </button>
+        )
+      }
+    />
+  );
+
+  /* ---------------- bodies ---------------- */
+
+  const profilesBody =
+    listMode === "grid" ? (
+      <div className="pf-grid">
+        {shownInstances.map((i) => (
           <ProfileCard
             key={i.name}
             instance={i}
@@ -203,16 +460,34 @@ export default function Instances() {
               setMenu(null);
               togglePlay(i);
             }}
+            onRenamed={() => void refreshInstances()}
+            onDuplicate={() => {
+              setMenu(null);
+              void (async () => {
+                const r = await api.duplicateInstance(i.name);
+                if (r.error) notify("err", r.error);
+                else {
+                  await refreshInstances();
+                  if (r.name) setSelectedInstance(r.name);
+                  notify("ok", `Duplicated to "${r.name}"`);
+                }
+              })();
+            }}
           />
         ))}
-        <CreateTile onClick={() => setCreating(true)} />
+        <button className="pf-create" onClick={goVersions}>
+          <Plus size={26} strokeWidth={1.6} aria-hidden />
+          Create Profile
+        </button>
       </div>
     ) : (
       <div className="sx-list">
-        {shown.map((i) => {
-          const loaderLabel =
-            LOADERS.find((l) => l.id === i.loader)?.label ?? i.loader;
+        {shownInstances.map((i) => {
+          const loaderLabel = LOADER_LABEL[i.loader] ?? i.loader;
           const isSel = selectedInstance === i.name;
+          const prog = installing[i.name];
+          const active =
+            launching === i.name || (gameRunning && playingInstance === i.name);
           return (
             <div
               key={i.name}
@@ -253,84 +528,162 @@ export default function Instances() {
               </button>
               <button
                 className="sx-cta sm icon"
-                title="More actions"
+                title={i.installed ? (active ? "Close game" : "Play") : "Install"}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setMenu(menu === i.name ? null : i.name);
+                  if (i.installed) togglePlay(i);
+                  else if (!prog) void installInstance(i.name);
                 }}
               >
-                <MoreHorizontal size={15} />
+                {i.installed ? <X size={15} /> : <Play size={15} />}
               </button>
-              {menu === i.name && (
-                <>
-                  <div className="menu-back" onClick={() => setMenu(null)} />
-                  <div className="sx-menu">
-                    <ProfileMenuItems
-                      instance={i}
-                      installing={!!installing[i.name]}
-                      onInstall={() => {
-                        setMenu(null);
-                        void installInstance(i.name);
-                      }}
-                      onPlay={() => {
-                        setMenu(null);
-                        togglePlay(i);
-                      }}
-                      onFolder={() => {
-                        setMenu(null);
-                        void api.openInstanceFolder(i.name);
-                      }}
-                      onEdit={() => {
-                        setMenu(null);
-                        setEditing(i);
-                      }}
-                      onDelete={() => {
-                        setMenu(null);
-                        setConfirming(i.name);
-                      }}
-                    />
-                  </div>
-                </>
-              )}
             </div>
           );
         })}
-        <button
-          className="sx-create row"
-          onClick={() => setCreating(true)}
-        >
-          <Plus size={20} strokeWidth={1.5} />
+        <button className="sx-create row" onClick={goVersions}>
+          <Plus size={20} strokeWidth={1.5} aria-hidden />
           <span>Create Profile</span>
         </button>
       </div>
     );
 
+  const pack =
+    tab === "mods" && selTemplate
+      ? {
+          title: selTemplate.name,
+          desc: selTemplate.description ?? "Curated modpack",
+          on: true,
+          toggle: () => undefined,
+        }
+      : {
+          title: "Performance+ Pack",
+          desc: perfOn
+            ? "Maximum performance with additional optimizations"
+            : `Off — plain ${tabDef.name} profile`,
+          on: perfOn,
+          toggle: () => setPerfOn((v) => !v),
+        };
+
+  const selLoaderLabel = selLoader ? (LOADER_LABEL[selLoader] ?? selLoader) : "";
+  const selTitle = selTemplate ? selTemplate.name : (sel ?? "");
+
+  const tags =
+    tab === "mods" ? (
+      <>
+        {selTemplate?.loader ?? "modpack"} · {selTemplate?.mod_count ?? "?"} mods
+      </>
+    ) : tab === "fast" ? (
+      <>
+        Full HUD support • <b>{selLoaderLabel}</b>
+        {perfOn ? " • Performance+ Pack" : ""}
+      </>
+    ) : (
+      <>
+        <b>{selLoaderLabel}</b> •{" "}
+        {selProfiles.length > 0
+          ? `${selProfiles.length} profile${selProfiles.length > 1 ? "s" : ""} exists`
+          : "no profile yet"}
+        {perfOn ? " • Performance+ Pack" : ""}
+      </>
+    );
+
+  const versionsBody = sel ? (
+    /* full-screen version view — grid + floating pill are hidden */
+    <div className="vf-layout vd-wrap">
+      <VersionDetail
+        heading={selTemplate ? selTemplate.name : `Minecraft ${sel}`}
+        title={selTitle}
+        hero={selTemplate ? MODPACK_COVER : pic(sel)}
+        showLoader={tab !== "mods"}
+        loader={selLoader}
+        onLoader={(l) => {
+          setManualLoader(l);
+          setErr(null);
+        }}
+        profiles={selProfiles}
+        installing={installing}
+        launching={launching}
+        gameRunning={gameRunning}
+        playingInstance={playingInstance}
+        pack={pack}
+        name={pname}
+        onName={setPname}
+        version={sel}
+        onVersion={(v) => {
+          setSel(v);
+          setErr(null);
+        }}
+        versionOptions={versionOptions}
+        tags={tags}
+        error={err}
+        busy={busy}
+        onCreate={() => void createProfile()}
+        onPlay={togglePlay}
+        onInstall={(i) => void installInstance(i.name)}
+        onEdit={(i) => setEditing(i)}
+        onDelete={(i) => setConfirming(i.name)}
+        onFolder={(i) => void api.openInstanceFolder(i.name)}
+        onBoost={(i) => void boost(i)}
+        boosting={boosting}
+      />
+    </div>
+  ) : (
+    <div className="pf-layout vf-layout">
+      <div className="pf-col vf-col">
+        <div className="vf-grid" aria-live="polite">
+          {tab !== "mods" && catalogErr && groups.length === 0 && (
+            <p className="vf-hint">
+              Version list unavailable ({catalogErr}) — showing your existing
+              profile versions only.
+            </p>
+          )}
+          {shown.length === 0 && (
+            <p className="vf-hint">
+              No versions match your search. Clear it or switch tabs.
+            </p>
+          )}
+          {shown.map((it) => (
+            <VersionCard
+              key={it.key}
+              item={it}
+              selected={sel === it.key}
+              onClick={() => {
+                setSel(it.key);
+                setManualLoader(null);
+                setMenu(null);
+              }}
+            />
+          ))}
+          {items.length > shown.length && (
+            <button
+              className="vf-more"
+              onClick={() => setLimit((n) => n + PAGE_SIZE)}
+            >
+              <Plus size={15} aria-hidden /> Show more ({items.length - shown.length} left)
+            </button>
+          )}
+        </div>
+        <LoaderTabs tab={tab} onChange={switchTab} />
+      </div>
+    </div>
+  );
+
   return (
     <div className="sx-wrap">
       <PageShell>
-        {header}
-        <div className="sx-body">
-          {body}
-          {instances.length > 0 && shown.length === 0 && (
-            <div className="empty">
-              <div className="big">No profiles match</div>
-              Nothing found for “{q}”.
-            </div>
-          )}
+        {view === "profiles" ? profilesHeader : versionsHeader}
+        <div className={view === "versions" ? "sx-body sx-locked" : "sx-body"}>
+          {view === "profiles" ? profilesBody : versionsBody}
+          {view === "profiles" &&
+            instances.length > 0 &&
+            shownInstances.length === 0 && (
+              <div className="empty">
+                <div className="big">No profiles match</div>
+                Nothing found for “{q}”.
+              </div>
+            )}
         </div>
       </PageShell>
-
-      {creating && (
-        <CreateModal
-          close={() => setCreating(false)}
-          onCreated={async (name) => {
-            setCreating(false);
-            await refreshInstances();
-            setSelectedInstance(name);
-            notify("ok", `Created "${name}"`);
-          }}
-        />
-      )}
 
       {editing && (
         <InstanceSettingsModal
@@ -371,6 +724,7 @@ export default function Instances() {
                   setConfirming(null);
                   if (r.error) notify("err", r.error);
                   else {
+                    if (selectedInstance === confirming) setSelectedInstance(null);
                     await refreshInstances();
                     notify("ok", "Instance deleted");
                   }
@@ -382,541 +736,6 @@ export default function Instances() {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-/* ---------------- profile card (UI spec §1.3) ---------------- */
-
-function ProfileCard({
-  instance: i,
-  clientName,
-  selected,
-  prog,
-  menuOpen,
-  onSelect,
-  onMenu,
-  onCloseMenu,
-  onExplore,
-  onEdit,
-  onDelete,
-  onInstall,
-  onPlay,
-}: {
-  instance: Instance;
-  clientName: string;
-  selected: boolean;
-  prog?: { pct: number; message?: string; error?: string | null; done?: boolean };
-  menuOpen: boolean;
-  onSelect: () => void;
-  onMenu: () => void;
-  onCloseMenu: () => void;
-  onExplore: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-  onInstall: () => void;
-  onPlay: () => void;
-}) {
-  const launching = useApp((s) => s.launching);
-  const gameRunning = useApp((s) => s.gameRunning);
-  const playingInstance = useApp((s) => s.playingInstance);
-
-  const loaderLabel = LOADERS.find((l) => l.id === i.loader)?.label ?? i.loader;
-  const active =
-    launching === i.name || (gameRunning && playingInstance === i.name);
-
-  return (
-    <div className={`sx-card${selected ? " sel" : ""}`} onClick={onSelect}>
-      {selected && (
-        <span className="sx-check" aria-hidden>
-          <Check size={14} strokeWidth={3} />
-        </span>
-      )}
-
-      <div className="sx-card-head">
-        <span className="sx-card-ico" aria-hidden>
-          <IsolateLogo size={48} color="var(--accent)" />
-        </span>
-        <div className="sx-card-meta">
-          <div className="sx-card-name">{i.name}</div>
-          <div className="sx-card-sub">
-            {clientName} + {loaderLabel} {i.version}
-          </div>
-        </div>
-      </div>
-
-      <div className="sx-card-sep" aria-hidden />
-
-      {prog && (
-        <div className="sx-prog">
-          <div className="bar">
-            <i style={{ width: `${Math.max(2, prog.pct)}%` }} />
-          </div>
-          <span className="faint">{prog.error ?? prog.message}</span>
-        </div>
-      )}
-
-      <div className="sx-acts">
-        <button
-          className="sx-cta"
-          title="Mods and resources for this profile"
-          onClick={(e) => {
-            e.stopPropagation();
-            onExplore();
-          }}
-        >
-          Explore
-        </button>
-        <button
-          className="sx-cta"
-          title="Profile settings"
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit();
-          }}
-        >
-          Settings
-        </button>
-        <button
-          className="sx-cta icon"
-          title="More actions"
-          aria-expanded={menuOpen}
-          onClick={(e) => {
-            e.stopPropagation();
-            onMenu();
-          }}
-        >
-          <MoreHorizontal size={16} />
-        </button>
-      </div>
-
-      {menuOpen && (
-        <>
-          <div className="menu-back" onClick={onCloseMenu} />
-          <div className="sx-menu">
-            <ProfileMenuItems
-              instance={i}
-              installing={!!prog}
-              onInstall={onInstall}
-              onPlay={onPlay}
-              onFolder={() => {
-                onCloseMenu();
-                void api.openInstanceFolder(i.name);
-              }}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/** Context menu shared by the grid card and the list row (spec §1.3: "⋯"). */
-function ProfileMenuItems({
-  instance: i,
-  installing,
-  onInstall,
-  onPlay,
-  onFolder,
-  onEdit,
-  onDelete,
-}: {
-  instance: Instance;
-  installing: boolean;
-  onInstall: () => void;
-  onPlay: () => void;
-  onFolder: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const gameRunning = useApp((s) => s.gameRunning);
-  const launching = useApp((s) => s.launching);
-  const playingInstance = useApp((s) => s.playingInstance);
-  const active =
-    launching === i.name || (gameRunning && playingInstance === i.name);
-
-  return (
-    <>
-      {i.installed ? (
-        <button onClick={onPlay}>
-          {active ? (
-            <>
-              <X size={14} aria-hidden /> Close game
-            </>
-          ) : (
-            <>
-              <Play size={14} aria-hidden /> Play
-            </>
-          )}
-        </button>
-      ) : (
-        <button onClick={onInstall} disabled={installing}>
-          <Download size={14} aria-hidden />
-          {installing ? "Installing…" : "Install"}
-        </button>
-      )}
-      <button onClick={onFolder}>
-        <FolderOpen size={14} aria-hidden /> Open Folder
-      </button>
-      <button onClick={onEdit}>
-        <Settings2 size={14} aria-hidden /> Profile Settings
-      </button>
-      <button className="danger" onClick={onDelete}>
-        <Trash2 size={14} aria-hidden /> Delete
-      </button>
-    </>
-  );
-}
-
-/** Spec §1.4 — always the last grid cell. */
-function CreateTile({ onClick }: { onClick: () => void }) {
-  return (
-    <button className="sx-create" onClick={onClick}>
-      <Plus size={28} strokeWidth={1.5} aria-hidden />
-      <span>Create Profile</span>
-    </button>
-  );
-}
-
-/* ---------------- create modal ---------------- */
-
-function CreateModal({
-  close,
-  onCreated,
-}: {
-  close: () => void;
-  onCreated: (name: string) => void | Promise<void>;
-}) {
-  const [name, setName] = useState("");
-  const [loader, setLoader] = useState<Loader>("vanilla");
-  const [groups, setGroups] = useState<VersionGroup[]>([]);
-  const [group, setGroup] = useState("");
-  const [version, setVersion] = useState("");
-  const [loaderVersions, setLoaderVersions] = useState<string[]>([]);
-  const [loaderVersion, setLoaderVersion] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [vq, setVq] = useState("");
-
-  // Load the version catalog once.
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      const r = await api.getMinecraftVersions(false);
-      if (!alive) return;
-      setLoading(false);
-      if (r.error || !r.versions?.length) {
-        setErr(r.error ?? "Could not load the Minecraft version list.");
-        return;
-      }
-      setGroups(r.versions);
-      const g = r.versions[0]?.group ?? "";
-      setGroup(g);
-      const v = r.versions[0]?.versions[0] ?? "";
-      setVersion(v);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  // Load loader versions when the loader changes.
-  useEffect(() => {
-    if (loader === "vanilla") {
-      setLoaderVersions([]);
-      setLoaderVersion("");
-      return;
-    }
-    let alive = true;
-    void (async () => {
-      const r = await api.getLoaderVersions(loader);
-      if (!alive) return;
-      const list = r.versions ?? [];
-      setLoaderVersions(list);
-      setLoaderVersion(list[0] ?? "");
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [loader]);
-
-  const q = vq.trim().toLowerCase();
-  // Versions the selected loader actually accepts (loaderSupports mirrors the
-  // backend), narrowed further by the search box. Empty groups disappear.
-  const visibleGroups = useMemo(
-    () =>
-      groups
-        .map((g) => ({
-          ...g,
-          versions: g.versions.filter(
-            (v) => loaderSupports(loader, v) && (!q || v.toLowerCase().includes(q)),
-          ),
-        }))
-        .filter((g) => g.versions.length > 0),
-    [groups, loader, q],
-  );
-
-  const currentGroup = useMemo(
-    () => visibleGroups.find((g) => g.group === group) ?? visibleGroups[0],
-    [visibleGroups, group],
-  );
-
-  // The loader/search can invalidate the current pick — snap back to the
-  // first visible version so Create never submits an unsupported combo.
-  useEffect(() => {
-    if (!visibleGroups.length) return;
-    const flat = visibleGroups.flatMap((g) => g.versions);
-    if (flat.includes(version)) return;
-    const first = flat[0] ?? "";
-    setVersion(first);
-    const owner = visibleGroups.find((g) => g.versions.includes(first));
-    if (owner) setGroup(owner.group);
-  }, [visibleGroups, version]);
-
-  /** One-click path behind the Isolate Mod Support cards. */
-  async function quickCreate(t: (typeof ISOLATE_TARGETS)[number]) {
-    const instName = name.trim() || `Isolate ${t.version}`;
-    setBusy(true);
-    setErr(null);
-    // Fabric needs an explicit loader version; Forge falls back to the
-    // known-good build inside the backend when left empty.
-    let lv = "";
-    if (t.loader !== "vanilla") {
-      const r = await api.getLoaderVersions(t.loader);
-      lv = r.versions?.[0] ?? "";
-      if (t.loader === "fabric" && !lv) {
-        setBusy(false);
-        setErr("Couldn't reach the Fabric meta service — try again.");
-        return;
-      }
-    }
-    const e = await createInstance(instName, t.version, t.loader, lv);
-    setBusy(false);
-    if (e) return setErr(e);
-    await onCreated(instName);
-  }
-
-  async function submit() {
-    if (!name.trim()) return setErr("Give the instance a name.");
-    if (!version) return setErr("Pick a Minecraft version.");
-    if (loader !== "vanilla" && !loaderVersion)
-      return setErr("Pick a loader version.");
-    setBusy(true);
-    setErr(null);
-    const e = await createInstance(
-      name.trim(),
-      version,
-      loader,
-      loaderVersion || "",
-    );
-    setBusy(false);
-    if (e) return setErr(e);
-    await onCreated(name.trim());
-  }
-
-  return (
-    <div className="overlay" onClick={close}>
-      <div className="modal wide" onClick={(e) => e.stopPropagation()}>
-        <header>
-          <h2>New instance</h2>
-          <button className="iconbtn" onClick={close} aria-label="Close">
-            <X size={16} aria-hidden />
-          </button>
-        </header>
-
-        <div className="body">
-          {/* Isolate Mod Support — one-click creation for the only two combos
-              the companion mod ships for (mirrors ISOLATE_MOD_TARGETS). */}
-          <div className="iso-card">
-            <div className="iso-head">
-              <span className="iso-title">Isolate Mod Support</span>
-              <span className="iso-sub">One-click setup · mod installs itself</span>
-            </div>
-            <div className="iso-grid">
-              {ISOLATE_TARGETS.map((t) => (
-                <button
-                  key={`${t.version}-${t.loader}`}
-                  className="iso-tile"
-                  disabled={busy}
-                  onClick={() => void quickCreate(t)}
-                >
-                  <span className="iso-ver">{t.version}</span>
-                  <span className="iso-meta">
-                    {t.loader} · {t.note}
-                  </span>
-                  <span className="iso-go">
-                    {busy ? "Working…" : "Create instance"}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <label className="field">
-            <span>Name</span>
-            <input
-              type="text"
-              value={name}
-              placeholder="My Pack"
-              autoFocus
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-
-          <label className="field">
-            <span>Mod loader</span>
-            <select
-              value={loader}
-              onChange={(e) => setLoader(e.target.value as Loader)}
-            >
-              {LOADERS.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="field">
-            <span
-              style={{
-                display: "block",
-                fontSize: 12,
-                fontWeight: 600,
-                color: "var(--muted)",
-                marginBottom: 6,
-              }}
-            >
-              Version
-            </span>
-
-            {loading ? (
-              <div className="picker">
-                <div
-                  className="col"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "var(--faint)",
-                  }}
-                >
-                  Loading versions…
-                </div>
-              </div>
-            ) : groups.length === 0 ? (
-              <div className="hint">
-                Version list unavailable — check your connection.
-              </div>
-            ) : visibleGroups.length === 0 ? (
-              <div className="hint">
-                No {loader !== "vanilla" ? `${loader} ` : ""}versions
-                {q ? ` matching “${vq}”` : ""} — try another search.
-              </div>
-            ) : (
-              <>
-                <input
-                  type="text"
-                  className="vsearch"
-                  value={vq}
-                  placeholder="Search versions…"
-                  onChange={(e) => setVq(e.target.value)}
-                />
-                <div className="picker">
-                  <div className="col" style={{ maxWidth: 130 }}>
-                    {visibleGroups.map((g) => (
-                      <div
-                        key={g.group}
-                        className={`item ${g.group === group ? "on" : ""}`}
-                        onClick={() => {
-                          setGroup(g.group);
-                          setVersion(g.versions[0] ?? "");
-                        }}
-                      >
-                        {g.group}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="col">
-                    {(currentGroup?.versions ?? []).map((v) => (
-                      <div
-                        key={v}
-                        className={`item ${v === version ? "on" : ""}`}
-                        onClick={() => setVersion(v)}
-                      >
-                        {v}
-                        {isolateReady(loader, v) && (
-                          <span
-                            className="iso-mark"
-                            title="Isolate mod supported"
-                          >
-                            ISO
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  {loader !== "vanilla" && (
-                    <div className="col" style={{ maxWidth: 150 }}>
-                      <div className="head">{loader} version</div>
-                      {loaderVersions.map((v) => (
-                        <div
-                          key={v}
-                          className={`item ${v === loaderVersion ? "on" : ""}`}
-                          onClick={() => setLoaderVersion(v)}
-                        >
-                          {v}
-                        </div>
-                      ))}
-                      {loaderVersions.length === 0 && (
-                        <div className="faint" style={{ padding: 9 }}>
-                          None available
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-
-            <div className="hint">
-              {version
-                ? `Minecraft ${version}${
-                    loader !== "vanilla"
-                      ? ` · ${loader} ${loaderVersion || "—"}`
-                      : ""
-                  }${
-                    isolateReady(loader, version)
-                      ? " · Isolate mod auto-installs"
-                      : ""
-                  }`
-                : "Select a version"}
-            </div>
-          </div>
-
-          {err && (
-            <div style={{ color: "var(--danger)", fontSize: 13, marginTop: 4 }}>
-              {err}
-            </div>
-          )}
-        </div>
-
-        <footer>
-          <button className="btn ghost" onClick={close}>
-            Cancel
-          </button>
-          <button
-            className="btn primary"
-            disabled={busy}
-            onClick={() => void submit()}
-          >
-            {busy ? "Creating…" : "Create"}
-          </button>
-        </footer>
-      </div>
     </div>
   );
 }

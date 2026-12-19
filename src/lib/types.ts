@@ -1,6 +1,6 @@
 // Isolate Client — shared types.
 
-export type Loader = "vanilla" | "fabric" | "quilt" | "forge";
+export type Loader = "vanilla" | "fabric" | "quilt" | "forge" | "neoforge";
 
 export interface Instance {
   name: string;
@@ -105,6 +105,23 @@ export interface InstallProgress {
   message: string;
   done: boolean;
   error?: string | null;
+  /** Rolling file-level activity log (exact files in flight). */
+  lines?: string[];
+  /** Log generation — changes when a new install starts for this instance. */
+  seq?: number;
+  /** The file currently being written, if any. */
+  current?: string | null;
+  /** True once this activity log has received its terminal line. */
+  finished?: boolean;
+}
+
+/** Payload of the `install-file` event — a full snapshot of one task's log. */
+export interface InstallFileLog {
+  instance: string;
+  seq: number;
+  lines: string[];
+  current?: string | null;
+  finished?: boolean;
 }
 
 export interface SystemInfo {

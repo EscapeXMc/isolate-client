@@ -26,7 +26,7 @@ import LaunchCinematic from "./components/LaunchCinematic";
 import Splash from "./components/Splash";
 import { useApp } from "./stores/app";
 import { api, onEvent } from "./lib/tauri";
-import type { InstallProgress, UpdateInfo } from "./lib/types";
+import type { InstallFileLog, InstallProgress, UpdateInfo } from "./lib/types";
 
 export default function App() {
   const booted = useApp((s) => s.booted);
@@ -100,6 +100,11 @@ export default function App() {
     Promise.all([
       onEvent<InstallProgress>("install-progress", (p) =>
         useApp.getState().setInstalling(p),
+      ),
+      // Exact file-level activity (assets / jars / mods / natives) that goes
+      // with each progress bar above.
+      onEvent<InstallFileLog>("install-file", (l) =>
+        useApp.getState().setInstallLog(l),
       ),
       onEvent<{ line: string }>("game-output", (p) =>
         useApp.getState().pushGameLine(p.line),
@@ -299,7 +304,10 @@ export default function App() {
     );
   }
 
-  const active = Object.values(installing).filter((p) => !p.done || p.error);
+  // Everything left in the map is either running, just finished (the store
+  // holds a success for ~2.6s so the trailing "✓" line is readable) or an
+  // error waiting to be dismissed.
+  const active = Object.values(installing);
 
   return (
     <div className="app">
@@ -338,29 +346,55 @@ export default function App() {
       <ResizeHandles />
 
       {active.length > 0 && (
-        <div className="installbar">
-          {active.map((p) => (
-            <div key={p.instance} className="row" style={{ marginBottom: 8 }}>
-              <strong style={{ fontSize: 13, minWidth: 130 }}>{p.instance}</strong>
-              <div className="bar">
-                <i style={{ width: `${Math.max(2, p.pct)}%` }} />
+        <div className="installbar" role="status" aria-live="polite">
+          {active.map((p) => {
+            const pct = Math.max(0, Math.min(100, Math.round(p.pct)));
+            const lines = p.lines ?? [];
+            const tail = lines.slice(-6);
+            const state = p.error ? "err" : p.done ? "ok" : "run";
+            return (
+              <div key={p.instance} className={`ib-row ${state}`}>
+                <div className="ib-head">
+                  <span className="ib-name">{p.instance}</span>
+                  <span className="ib-msg" title={p.error ?? p.message}>
+                    {p.error ?? p.message}
+                  </span>
+                  {p.error ? (
+                    <button
+                      className="btn sm ib-x"
+                      onClick={() => useApp.getState().dismissInstall(p.instance)}
+                    >
+                      Dismiss
+                    </button>
+                  ) : (
+                    <span className="ib-pct">{pct}%</span>
+                  )}
+                </div>
+
+                <div className="bar ib-bar">
+                  <i style={{ width: `${Math.max(2, pct)}%` }} />
+                </div>
+
+                {tail.length > 0 && (
+                  <div className="ib-log">
+                    {tail.map((line, i) => {
+                      const last = i === tail.length - 1;
+                      const live = last && !p.finished && !p.done && !p.error;
+                      return (
+                        <div
+                          key={`${p.seq ?? 0}-${i}-${line}`}
+                          className={`ib-line${live ? " cur" : ""}`}
+                        >
+                          {live && <span className="ib-dot" aria-hidden />}
+                          <span className="ib-txt">{line}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-              <span
-                className="faint"
-                style={{ minWidth: 220, textAlign: "right", color: p.error ? "var(--danger)" : undefined }}
-              >
-                {p.error ?? p.message}
-              </span>
-              {p.error && (
-                <button
-                  className="btn sm"
-                  onClick={() => useApp.getState().setInstalling({ ...p, done: true, error: null })}
-                >
-                  Dismiss
-                </button>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

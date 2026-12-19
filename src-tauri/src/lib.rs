@@ -11,11 +11,11 @@
 use base64::Engine as _;
 use md5::{Digest, Md5};
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::Manager;
@@ -46,6 +46,8 @@ const QUILT_GAME: &str = "https://meta.quiltmc.org/v3/versions/game";
 const FORGE_MAVEN: &str = "https://maven.minecraftforge.net/";
 const FORGE_MAVEN_META: &str =
     "https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml";
+/// NeoForge lives on its own maven since the 1.20.2 split from Forge.
+const NEOFORGE_MAVEN: &str = "https://maven.neoforged.net/releases/";
 /// Final recommended Forge build for 1.8.9 — the fallback when an instance
 /// doesn't pin a loader version (or the maven metadata is unreachable).
 const FORGE_189_DEFAULT: &str = "11.15.1.2318-1.8.9";
@@ -614,9 +616,12 @@ fn loader_supports(loader: &str, ver: &str) -> bool {
     match loader {
         "vanilla" => true,
         "fabric" | "quilt" => v >= (1, 14, 0),
-        // Forge is offered only for the version IsolateClientMod ships for
-        // (see ISOLATE_MOD_TARGETS) — other Forge versions can't run our mod.
-        "forge" => v == (1, 8, 9),
+        // Forge ships a build for (nearly) every MC version; the installer
+        // extraction path handles both old-style (≤1.12) and new-style (1.13+)
+        // profiles. (IsolateClientMod itself stays gated by isolate_mod_supports.)
+        "forge" => true,
+        // NeoForge split off Forge at 1.20.2 and tracks every release since.
+        "neoforge" => v >= (1, 20, 2),
         _ => false,
     }
 }
@@ -686,6 +691,14 @@ struct AppState {
     server_stopping: Mutex<HashSet<String>>,
     /// Active AI workspace — `{kind: "server"|"instance", name}` or `None`.
     ai_context: Mutex<Option<Value>>,
+    /// Live file-level install activity, keyed by instance name. Written by
+    /// `file_progress` on the thread doing the download, read when
+    /// broadcasting the rolling tail to the webview.
+    file_tasks: Mutex<HashMap<String, FileTask>>,
+    /// The running app handle, set once in `run()`. Lets plain `&AppState`
+    /// call sites (mod installs, perf pack, templates) report file activity
+    /// without threading an `AppHandle` through eleven functions.
+    app_handle: Mutex<Option<tauri::AppHandle>>,
 }
 
 /// A running self-hosted Minecraft server plus its stdin handle.
@@ -742,6 +755,8 @@ impl AppState {
             server_logs: Mutex::new(HashMap::new()),
             server_stopping: Mutex::new(HashSet::new()),
             ai_context: Mutex::new(None),
+            file_tasks: Mutex::new(HashMap::new()),
+            app_handle: Mutex::new(None),
         }
     }
 }
@@ -1102,6 +1117,50 @@ fn rename_instance(app: tauri::State<AppState>, name: String, new_name: String) 
 }
 
 #[tauri::command]
+fn duplicate_instance(app: tauri::State<AppState>, name: String) -> Value {
+    let src = sanitize_name(&name);
+    let mut list = load_instances_raw(&app);
+    let rec = list
+        .iter()
+        .find(|r| r.get("name").and_then(|n| n.as_str()) == Some(src.as_str()))
+        .cloned();
+    let Some(mut rec) = rec else {
+        return json!({ "error": "Instance not found." });
+    };
+
+    // First free "<name> copy / copy 2 / copy 3 …" name.
+    let mut new = format!("{} copy", src);
+    let mut n = 2;
+    while list
+        .iter()
+        .any(|r| r.get("name").and_then(|x| x.as_str()) == Some(new.as_str()))
+    {
+        new = format!("{} copy {}", src, n);
+        n += 1;
+    }
+
+    rec["name"] = json!(new);
+    rec["created"] = json!(chrono::Local::now().to_rfc3339());
+    rec["last_played"] = Value::Null;
+    list.push(rec);
+    save_instances(&app, &list);
+
+    // Deep-copy the folder (saves, mods, config, options) alongside.
+    let src_dir = instance_dir(&src);
+    let dst_dir = instance_dir(&new);
+    if src_dir.exists() && !dst_dir.exists() {
+        if let Err(e) = copy_dir(&src_dir, &dst_dir) {
+            // roll the registration back so the list never points at a missing folder
+            list.pop();
+            save_instances(&app, &list);
+            return json!({ "error": format!("Could not copy folder: {}", e) });
+        }
+    }
+    log_msg(&app, &format!("[Instance] Duplicated '{}' → '{}'", src, new));
+    json!({ "success": true, "name": new })
+}
+
+#[tauri::command]
 fn get_instance_settings(app: tauri::State<AppState>, name: String) -> Value {
     let per = load_instance_settings(&app);
     per.get(&sanitize_name(&name)).cloned().unwrap_or(json!({}))
@@ -1185,29 +1244,85 @@ fn get_minecraft_versions(app: tauri::State<AppState>, include_snapshots: bool) 
 }
 
 #[tauri::command]
-fn get_loader_versions(_app: tauri::State<AppState>, loader: String) -> Value {
+fn get_loader_versions(
+    _app: tauri::State<AppState>,
+    loader: String,
+    mc_version: Option<String>,
+) -> Value {
     // Forge publishes one maven artifact per build across *every* MC version
-    // as a single XML metadata file — parse it and keep only the coordinate
-    // this client supports (Forge is offered for 1.8.9 only, mirroring
-    // loader_supports()).
+    // as a single XML metadata file — parse it and keep the builds for the
+    // picked MC version (`1.8.9-11.15.1.2318-1.8.9` → `11.15.1.2318-1.8.9`,
+    // since install_inner prefixes the MC version itself).
     if loader == "forge" {
+        let mc = mc_version.as_deref().unwrap_or("").to_string();
+        let prefix = if mc.is_empty() {
+            "1.8.9-".to_string()
+        } else {
+            format!("{}-", mc)
+        };
         let mut out: Vec<String> = Vec::new();
         if let Ok(xml) = http_get_text(FORGE_MAVEN_META) {
             out = xml
                 .split("<version>")
                 .skip(1)
                 .filter_map(|s| s.split("</version>").next())
-                .filter(|v| v.starts_with("1.8.9-"))
-                // Metadata lists full coords (`1.8.9-11.15.1.2318-1.8.9`);
-                // install_inner prefixes the MC version itself, so hand back
-                // just the build (`11.15.1.2318-1.8.9`) like FORGE_189_DEFAULT.
-                .map(|v| v.trim().trim_start_matches("1.8.9-").to_string())
+                .map(|v| v.trim())
+                .filter(|v| v.starts_with(prefix.as_str()))
+                .filter_map(|v| v.strip_prefix(prefix.as_str()).map(|b| b.to_string()))
+                .map(|b| b.to_string())
                 .collect();
-            out.reverse(); // metadata lists oldest → newest; show newest first
-        }
-        if out.is_empty() {
-            // Offline / metadata hiccup — the known-good build still resolves.
+            // Lexicographic order puts `47.9.0` after `47.10.0` — compare the
+            // digit runs descending so the newest build comes first.
+            out.sort_by(|a, b| {
+                let rank = |s: &str| -> Vec<u64> {
+                    s.split(|c: char| !c.is_ascii_digit())
+                        .filter(|p| !p.is_empty())
+                        .map(|p| p.parse::<u64>().unwrap_or(0))
+                        .collect()
+                };
+                rank(b).cmp(&rank(a))
+            });
+        } else if mc.is_empty() || mc == "1.8.9" {
+            // Offline / metadata hiccup — the known-good 1.8.9 build resolves.
             out.push(FORGE_189_DEFAULT.to_string());
+        }
+        return json!({ "versions": out });
+    }
+    // NeoForge publishes every build in one metadata file; keep only the
+    // coordinate that matches the picked MC version (`1.21.1` → `21.1.*`,
+    // `26.4` → `26.4.*`).
+    if loader == "neoforge" {
+        let prefix = match mc_version.as_deref() {
+            Some(m) => m.strip_prefix("1.").unwrap_or(m).to_string(),
+            None => String::new(),
+        };
+        let mut out: Vec<String> = Vec::new();
+        if let Ok(xml) = http_get_text(&format!(
+            "{}net/neoforged/neoforge/maven-metadata.xml",
+            NEOFORGE_MAVEN
+        )) {
+            for s in xml.split("<version>").skip(1) {
+                let Some(v) = s.split("</version>").next() else {
+                    continue;
+                };
+                let v = v.trim();
+                if v.is_empty() || v.contains('-') {
+                    continue; // skip -beta / -rc builds
+                }
+                if prefix.is_empty() || v.starts_with(&format!("{}.", prefix)) {
+                    out.push(v.to_string());
+                }
+            }
+            // Metadata is lexicographic — `21.1.99` sorts after `21.1.100`.
+            // Compare numeric chunks descending so the newest build is first.
+            out.sort_by(|a, b| {
+                let rank = |s: &str| -> Vec<u64> {
+                    s.split('.')
+                        .map(|p| p.parse::<u64>().unwrap_or(0))
+                        .collect()
+                };
+                rank(b).cmp(&rank(a))
+            });
         }
         return json!({ "versions": out });
     }
@@ -1245,7 +1360,8 @@ fn get_supported_loaders() -> Value {
         { "id": "vanilla", "label": "Vanilla", "supports_version": "" },
         { "id": "fabric", "label": "Fabric", "min_version": "1.14.0" },
         { "id": "quilt", "label": "Quilt", "min_version": "1.14.0" },
-        { "id": "forge", "label": "Forge", "min_version": "1.8.9", "max_version": "1.8.9" }
+        { "id": "forge", "label": "Forge", "min_version": "1.8.9", "max_version": "1.8.9" },
+        { "id": "neoforge", "label": "NeoForge", "min_version": "1.20.2" }
     ])
 }
 
@@ -1913,6 +2029,17 @@ fn download_many(
     workers: usize,
     tick: &(dyn Fn(usize, usize) + Sync),
 ) -> usize {
+    download_many_tracked(items, workers, tick, &|_| {})
+}
+
+/// `download_many` plus a per-item hook (`on_file(index)`) fired right before
+/// that item is fetched — used to surface the exact file in flight.
+fn download_many_tracked(
+    items: Vec<(String, PathBuf)>,
+    workers: usize,
+    tick: &(dyn Fn(usize, usize) + Sync),
+    on_file: &(dyn Fn(usize) + Sync),
+) -> usize {
     let total = items.len();
     if total == 0 {
         return 0;
@@ -1929,6 +2056,7 @@ fn download_many(
                     if i >= total {
                         break;
                     }
+                    on_file(i);
                     let (url, dest) = &items[i];
                     // `payload_ok` also catches poisoned files already on
                     // disk (HTML saved as .jar) so they get re-fetched.
@@ -2245,59 +2373,108 @@ fn extract_archive(src: &Path, dest: &Path, zip_format: bool) -> Result<(), Stri
 /// Download and unpack a Temurin JDK into `~/.isolate/java/`.
 #[tauri::command]
 async fn install_java(handle: tauri::AppHandle, major: u32) -> Value {
+    // Java installs get their own row in the install bar, with the same
+    // file-level log as instance installs.
+    const JAVA_KEY: &str = "Java";
     let app = handle.state::<AppState>();
     log_msg(&app, &format!("[Java] Downloading Temurin JDK {}…", major));
     drop(app);
 
+    progress(&handle, JAVA_KEY, 0, "Preparing JDK download", false, None);
+    file_tick(
+        &handle,
+        JAVA_KEY,
+        "step",
+        &format!("Fetching Temurin JDK {} metadata", major),
+        "",
+    );
+
+    match install_java_body(&handle, major) {
+        Ok(v) => v,
+        Err(e) => {
+            // Every early return must close the row, otherwise the install bar
+            // would sit at its last percentage forever.
+            file_tick(&handle, JAVA_KEY, "error", "Java install", &e);
+            progress(&handle, JAVA_KEY, 0, &e, true, Some(e.clone()));
+            json!({ "error": e })
+        }
+    }
+}
+
+fn install_java_body(handle: &tauri::AppHandle, major: u32) -> Result<Value, String> {
+    const JAVA_KEY: &str = "Java";
     let url = adoptium_url(major);
     let zip_format = cfg!(target_os = "windows");
-    let staging = match tempfile::tempdir() {
-        Ok(d) => d,
-        Err(e) => return json!({ "error": e.to_string() }),
-    };
+    let staging = tempfile::tempdir().map_err(|e| e.to_string())?;
     let archive = staging.path().join(if zip_format { "jdk.zip" } else { "jdk.tar.gz" });
 
-    let dl = {
-        let h = handle.clone();
-        let msg = format!("Downloading JDK {}…", major);
-        let _ = &h;
-        let _ = &msg;
-        download_file(&url, &archive)
-    };
-    if let Err(e) = dl {
-        return json!({ "error": format!("Download failed: {}", e) });
-    }
+    let archive_name = url.rsplit('/').next().unwrap_or("jdk.tar.gz").to_string();
+    file_tick(handle, JAVA_KEY, "start", &archive_name, "");
+    let dl = download_file_progress(&url, &archive, |done, total| {
+        if let Some(t) = total {
+            if t > 0 {
+                let pct = ((done as f64 / t as f64) * 100.0).round() as u32;
+                progress(
+                    handle,
+                    JAVA_KEY,
+                    pct.min(99),
+                    &format!(
+                        "Downloading JDK {} — {:.0} / {:.0} MB",
+                        major,
+                        done as f64 / 1_048_576.0,
+                        t as f64 / 1_048_576.0
+                    ),
+                    false,
+                    None,
+                );
+            }
+        }
+    });
+    dl.map_err(|e| format!("Download failed: {}", e))?;
+    file_tick(handle, JAVA_KEY, "done", &archive_name, "download complete");
 
     let out_root = java_dir().join(format!("temurin-{}", major));
     if out_root.exists() {
         let _ = std::fs::remove_dir_all(&out_root);
     }
-    if let Err(e) = extract_archive(&archive, &staging.path().join("x"), zip_format) {
-        return json!({ "error": format!("Extract failed: {}", e) });
-    }
-    let home = match find_java_home(&staging.path().join("x")) {
-        Some(h) => h,
-        None => return json!({ "error": "No java binary found in the downloaded archive." }),
-    };
+    file_tick(
+        handle,
+        JAVA_KEY,
+        "step",
+        &format!("Extracting JDK {}…", major),
+        "",
+    );
+    progress(handle, JAVA_KEY, 96, "Extracting JDK", false, None);
+    extract_archive(&archive, &staging.path().join("x"), zip_format)
+        .map_err(|e| format!("Extract failed: {}", e))?;
+    let home = find_java_home(&staging.path().join("x"))
+        .ok_or_else(|| "No java binary found in the downloaded archive.".to_string())?;
     if let Err(e) = std::fs::rename(&home, &out_root) {
         // Cross-device rename can fail — fall back to a copy.
-        if let Err(e2) = copy_dir(&home, &out_root) {
-            return json!({ "error": format!("Could not install JDK: {} / {}", e, e2) });
-        }
+        copy_dir(&home, &out_root).map_err(|e2| format!("Could not install JDK: {} / {}", e, e2))?;
     }
     let bin = java_bin_from_home(&out_root);
-    let record = match java_record(&out_root) {
-        Some(r) => r,
-        None => return json!({ "error": "Installed JDK did not pass `java -version`." }),
-    };
+    let record = java_record(&out_root)
+        .ok_or_else(|| "Installed JDK did not pass `java -version`.".to_string())?;
 
     let app = handle.state::<AppState>();
     {
         let mut cache = app.java_cache.lock().unwrap();
         *cache = None;
     }
-    log_msg(&app, &format!("[Java] Installed {} → {}", record, bin.to_string_lossy()));
-    json!({ "success": true, "java": record })
+    log_msg(
+        &app,
+        &format!("[Java] Installed {} → {}", record, bin.to_string_lossy()),
+    );
+    file_tick(
+        handle,
+        JAVA_KEY,
+        "done",
+        &format!("Java {}", major),
+        record.as_str().unwrap_or("installed"),
+    );
+    progress(handle, JAVA_KEY, 100, "Java installed", true, None);
+    Ok(json!({ "success": true, "java": record }))
 }
 
 fn copy_dir(src: &Path, dst: &Path) -> Result<(), String> {
@@ -2337,6 +2514,203 @@ fn progress(
             "error": error,
         }),
     );
+    // Mirror every stage into the file-level activity log so the panel can
+    // show "Fetching version manifest" / "Downloading game jar" / "Extracting
+    // natives" as real lines instead of one opaque percentage.
+    let action = if error.is_some() {
+        "error"
+    } else if done {
+        "done"
+    } else {
+        "step"
+    };
+    file_tick(handle, instance, action, message, message);
+}
+
+// ============================================================
+// FILE-LEVEL ACTIVITY LOG — what exactly is being installed right now
+// ============================================================
+
+/// One running install's activity: a rolling tail of the exact files being
+/// downloaded / extracted / installed, broadcast to the UI as it happens.
+struct FileTask {
+    /// Monotonic id — lets the frontend tell a fresh task apart from a
+    /// continuation of the previous one (it resets its local copy on change).
+    seq: u64,
+    lines: VecDeque<String>,
+    current: Option<String>,
+    last_emit: Instant,
+    started: Instant,
+    finished: bool,
+}
+
+impl FileTask {
+    fn new() -> Self {
+        Self {
+            seq: FILE_SEQ.fetch_add(1, Ordering::Relaxed),
+            lines: VecDeque::new(),
+            current: None,
+            last_emit: Instant::now(),
+            started: Instant::now(),
+            finished: false,
+        }
+    }
+}
+
+static FILE_SEQ: AtomicU64 = AtomicU64::new(1);
+/// Lines kept (and sent) per task — the panel renders the tail.
+const FILE_LOG_MAX: usize = 80;
+/// Never keep more than this many tasks around.
+const FILE_TASK_MAX: usize = 8;
+/// Minimum gap between broadcasts for the same task (a 2 000-file asset loop
+/// would otherwise flood the IPC bridge with hundreds of events a second).
+const FILE_EMIT_MS: u128 = 100;
+
+/// Consume one activity record, append it to the task's rolling log and
+/// broadcast the tail to the webview as `install-file`. Called straight from
+/// `file_tick` on whatever thread is doing the download.
+fn file_progress(handle: &tauri::AppHandle, raw: &str) {
+    let Ok(p) = serde_json::from_str::<Value>(raw) else {
+        return;
+    };
+    let instance = p
+        .get("instance")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    if instance.is_empty() {
+        return;
+    }
+    let action = p.get("action").and_then(|v| v.as_str()).unwrap_or("log");
+    let file = p.get("file").and_then(|v| v.as_str()).unwrap_or("");
+    let note = p.get("message").and_then(|v| v.as_str()).unwrap_or("");
+
+    let st = handle.state::<AppState>();
+    let mut tasks = st.file_tasks.lock().unwrap();
+    let Some(payload) = rollup_log(&mut tasks, &instance, action, file, note, Instant::now())
+    else {
+        return;
+    };
+    drop(tasks);
+    emit(handle, "install-file", payload);
+}
+
+/// Fold one activity record into the task map and build the snapshot to
+/// broadcast. Returns `None` when the record says nothing new (unknown
+/// action) or the throttle suppressed it — the map is still updated either
+/// way, so the next broadcast always carries the true tail.
+fn rollup_log(
+    tasks: &mut HashMap<String, FileTask>,
+    instance: &str,
+    action: &str,
+    file: &str,
+    note: &str,
+    now: Instant,
+) -> Option<Value> {
+    if instance.is_empty() {
+        return None;
+    }
+
+    let terminal = action == "done" || action == "error";
+    // Resolve the line first so an unknown action never creates a phantom
+    // task that nothing would ever close.
+    let line = match action {
+        "start" => format!("↓ {}", file),
+        "step" | "log" => file.to_string(),
+        "done" => format!("✓ {}", if note.is_empty() { file } else { note }),
+        "error" => format!("✕ {}", if note.is_empty() { file } else { note }),
+        _ => return None,
+    };
+
+    // Bound the map: evict the oldest task (finished ones first) so a long
+    // session with many installs never grows past FILE_TASK_MAX.
+    if tasks.len() >= FILE_TASK_MAX && !tasks.contains_key(instance) {
+        let mut keys: Vec<(String, bool, Instant)> = tasks
+            .iter()
+            .map(|(k, t)| (k.clone(), t.finished, t.started))
+            .collect();
+        // finished first, then oldest
+        keys.sort_by_key(|(_, fin, at)| (!*fin, *at));
+        if let Some((k, _, _)) = keys.first() {
+            tasks.remove(k);
+        }
+    }
+
+    let t = tasks.entry(instance.to_string()).or_insert_with(FileTask::new);
+    match action {
+        "start" => t.current = Some(file.to_string()),
+        "done" | "error" => {
+            t.current = None;
+            t.finished = true;
+        }
+        _ => {}
+    }
+
+    t.lines.push_back(line);
+    while t.lines.len() > FILE_LOG_MAX {
+        t.lines.pop_front();
+    }
+
+    // Throttle the non-terminal lines; always ship the last word. The first
+    // line of a task goes out immediately so the panel never starts blank.
+    if !terminal
+        && t.lines.len() > 1
+        && now.duration_since(t.last_emit).as_millis() < FILE_EMIT_MS
+    {
+        return None;
+    }
+    t.last_emit = now;
+
+    Some(json!({
+        "instance": instance,
+        "seq": t.seq,
+        "lines": t.lines.iter().cloned().collect::<Vec<_>>(),
+        "current": t.current,
+        "finished": t.finished,
+    }))
+}
+
+/// Emit one raw activity record. `action` is `start` (a file is now in
+/// flight), `step` (a stage note), `done` or `error`.
+///
+/// The record is rolled up synchronously (see `file_progress`) rather than
+/// bounced through a Rust event: `emit_all` only ever reaches the webview,
+/// so a `listen_global` receiver would never have fired.
+fn file_tick(handle: &tauri::AppHandle, instance: &str, action: &str, file: &str, note: &str) {
+    if instance.is_empty() {
+        return;
+    }
+    let payload = json!({
+        "instance": instance,
+        "action": action,
+        "file": file,
+        "message": note,
+    });
+    file_progress(handle, &payload.to_string());
+}
+
+/// `file_tick` for call sites that only hold `&AppState` (mod installs, the
+/// performance pack, templates). No-op before `run()` has stored the handle.
+fn state_tick(app: &AppState, instance: &str, action: &str, file: &str, note: &str) {
+    let h = app.app_handle.lock().unwrap().clone();
+    if let Some(h) = h.as_ref() {
+        file_tick(h, instance, action, file, note);
+    }
+}
+
+/// `progress` for call sites that only hold `&AppState`.
+fn state_progress(
+    app: &AppState,
+    instance: &str,
+    pct: u32,
+    message: &str,
+    done: bool,
+    error: Option<String>,
+) {
+    let h = app.app_handle.lock().unwrap().clone();
+    if let Some(h) = h.as_ref() {
+        progress(h, instance, pct, message, done, error);
+    }
 }
 
 /// Fire-and-forget: returns `{status:"started"}` immediately, streams
@@ -2531,7 +2905,15 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
         .ok_or("Version metadata URL missing.")?
         .to_string();
     let vjson_path = dir.join(format!("{}.json", mc));
+    file_tick(
+        handle,
+        name,
+        "start",
+        &format!("{}.json", mc),
+        "",
+    );
     download_file(&vurl, &vjson_path)?;
+    file_tick(handle, name, "done", &format!("{}.json", mc), "");
     let vjson = load_json(&vjson_path);
     if vjson.is_null() {
         let e = "Version JSON is invalid.".to_string();
@@ -2557,13 +2939,23 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
         && client_jar.metadata().map(|m| m.len() > 1000).unwrap_or(false)
         && payload_ok(&client_jar, &client_jar))
     {
-        download_file(&client_url, &client_jar)?;
+        file_tick(handle, name, "start", "client.jar", "");
+        match download_file(&client_url, &client_jar) {
+            Ok(()) => file_tick(handle, name, "done", "client.jar", "client.jar ready"),
+            Err(e) => {
+                file_tick(handle, name, "error", "client.jar", &e);
+                return Err(e);
+            }
+        }
+    } else {
+        file_tick(handle, name, "step", "client.jar already on disk", "");
     }
 
     // ---- 3. assets ------------------------------------------------------
     progress(handle, name, 35, "Downloading assets", false, None);
     install_log(&format!("[{}] step assets", name));
     let mut asset_items: Vec<(String, PathBuf)> = Vec::new();
+    let mut asset_names: Vec<String> = Vec::new();
     if let Some(idx) = vjson.get("assetIndex") {
         let idx_id = idx
             .get("id")
@@ -2577,11 +2969,13 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
             .to_string();
         let idx_path = assets_dir().join("indexes").join(format!("{}.json", idx_id));
         if !idx_path.exists() || !payload_ok(&idx_path, &idx_path) {
+            file_tick(handle, name, "start", &format!("assets index {}", idx_id), "");
             download_file(&idx_url, &idx_path)?;
+            file_tick(handle, name, "done", &format!("assets index {}", idx_id), "");
         }
         let index = load_json(&idx_path);
         if let Some(objs) = index.get("objects").and_then(|o| o.as_object()) {
-            for (_asset_name, meta) in objs {
+            for (asset_name, meta) in objs {
                 let hash = meta.get("hash").and_then(|h| h.as_str()).unwrap_or("");
                 if hash.len() < 2 {
                     continue;
@@ -2595,6 +2989,7 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
                 }
                 let url = format!("{}/{}/{}", RESOURCES_BASE, &hash[..2], hash);
                 asset_items.push((url, dest));
+                asset_names.push(asset_name.clone());
             }
         }
     }
@@ -2603,19 +2998,27 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
     let span_pct = 30.0f64;
     let h = handle.clone();
     let n2 = name.to_string();
-    let asset_fails = download_many(asset_items, 8, &(move |d: usize, t: usize| {
-        if d == t || d % 25 == 0 {
-            let pct = base_pct + span_pct * (d as f64 / t as f64);
-            progress(
-                &h,
-                &n2,
-                pct.round() as u32,
-                &format!("Downloading assets {}/{}", d, t),
-                false,
-                None,
-            );
-        }
-    }));
+    let h2 = handle.clone();
+    let n2b = name.to_string();
+    let an = asset_names;
+    let asset_fails =
+        download_many_tracked(asset_items, 8, &(move |d: usize, t: usize| {
+            if d == t || d % 25 == 0 {
+                let pct = base_pct + span_pct * (d as f64 / t as f64);
+                progress(
+                    &h,
+                    &n2,
+                    pct.round() as u32,
+                    &format!("Downloading assets {}/{}", d, t),
+                    false,
+                    None,
+                );
+            }
+        }), &(move |i: usize| {
+            if let Some(nm) = an.get(i) {
+                file_tick(&h2, &n2b, "start", nm, "");
+            }
+        }));
 
     // Real Minecraft icon for the profile card — copied from the asset objects
     // we just downloaded, so no extra network round-trip.
@@ -2631,6 +3034,13 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
 
     // Loader profile (Fabric / Quilt).
     if loader == "fabric" {
+        file_tick(
+            handle,
+            name,
+            "step",
+            &format!("Installing Fabric loader {}…", loader_ver),
+            "",
+        );
         let url = format!(
             "https://meta.fabricmc.net/v2/versions/loader/{}/{}/profile/json",
             mc, loader_ver
@@ -2642,6 +3052,13 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
             merged_libs.extend(arr.iter().cloned());
         }
     } else if loader == "quilt" {
+        file_tick(
+            handle,
+            name,
+            "step",
+            &format!("Installing Quilt loader {}…", loader_ver),
+            "",
+        );
         let url = format!(
             "https://meta.quiltmc.org/v3/versions/loader/{}/{}/profile/json",
             mc, loader_ver
@@ -2670,14 +3087,29 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
             format!("{}-{}", mc, fv)
         };
         install_log(&format!("[{}] step forge profile ({})", name, coord));
+        file_tick(
+            handle,
+            name,
+            "step",
+            &format!("Installing Forge {}…", coord),
+            "",
+        );
         let installer_url = format!(
             "{}net/minecraftforge/forge/{}/forge-{}-installer.jar",
             FORGE_MAVEN, coord, coord
         );
         let installer = dir.join("forge-installer.jar");
+        file_tick(
+            handle,
+            name,
+            "start",
+            &format!("forge-{}-installer.jar", coord),
+            "",
+        );
         let failed = download_many(vec![(installer_url, installer.clone())], 1, &|_, _| {});
         if failed > 0 || !installer.exists() {
             let _ = std::fs::remove_file(&installer);
+            file_tick(handle, name, "error", "forge-installer.jar", "download failed");
             return Err(format!(
                 "Forge {} installer could not be downloaded (maven.minecraftforge.net unreachable?).",
                 coord
@@ -2686,10 +3118,58 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
         let prof = forge_version_json_from_installer(&installer)
             .map_err(|e| {
                 let _ = std::fs::remove_file(&installer);
+                file_tick(handle, name, "error", "forge-installer.jar", &e);
                 e
             })?;
         let _ = std::fs::remove_file(&installer);
+        file_tick(handle, name, "done", "forge-installer.jar", "Forge profile read");
         save_json(&dir.join("forge-profile.json"), &prof);
+        if let Some(arr) = prof.get("libraries").and_then(|l| l.as_array()) {
+            merged_libs.extend(arr.iter().cloned());
+        }
+    } else if loader == "neoforge" {
+        // Same installer-jar trick as Forge, on the NeoForged maven: pull the
+        // installer, extract its version profile, layer the libraries on top.
+        let fv = loader_ver.trim();
+        if fv.is_empty() {
+            return Err("NeoForge loader version is missing.".into());
+        }
+        install_log(&format!("[{}] step neoforge profile ({})", name, fv));
+        file_tick(
+            handle,
+            name,
+            "step",
+            &format!("Installing NeoForge {}…", fv),
+            "",
+        );
+        let installer_url = format!(
+            "{}net/neoforged/neoforge/{}/neoforge-{}-installer.jar",
+            NEOFORGE_MAVEN, fv, fv
+        );
+        let installer = dir.join("neoforge-installer.jar");
+        file_tick(
+            handle,
+            name,
+            "start",
+            &format!("neoforge-{}-installer.jar", fv),
+            "",
+        );
+        let failed = download_many(vec![(installer_url, installer.clone())], 1, &|_, _| {});
+        if failed > 0 || !installer.exists() {
+            let _ = std::fs::remove_file(&installer);
+            file_tick(handle, name, "error", "neoforge-installer.jar", "download failed");
+            return Err(format!(
+                "NeoForge {} installer could not be downloaded (maven.neoforged.net unreachable?).",
+                fv
+            ));
+        }
+        let prof = forge_version_json_from_installer(&installer)
+            .map_err(|e| {
+                let _ = std::fs::remove_file(&installer);
+                e
+            })?;
+        let _ = std::fs::remove_file(&installer);
+        save_json(&dir.join("neoforge-profile.json"), &prof);
         if let Some(arr) = prof.get("libraries").and_then(|l| l.as_array()) {
             merged_libs.extend(arr.iter().cloned());
         }
@@ -2701,6 +3181,8 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
     let mut lib_items: Vec<(String, PathBuf)> = Vec::new();
     let mut native_items: Vec<(String, PathBuf)> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
+    let mut lib_names: Vec<String> = Vec::new();
+    let mut native_names: Vec<String> = Vec::new();
     for lib in &merged_libs {
         if !is_lib_allowed(lib) {
             continue;
@@ -2708,6 +3190,7 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
         if let Some((rel, url)) = lib_artifact(lib, &loader) {
             if seen.insert(rel.clone()) {
                 lib_items.push((url, libraries_dir().join(&rel)));
+                lib_names.push(rel);
             }
         }
         // Legacy `natives{}` classifiers, or modern `:natives-<os>` artifacts.
@@ -2716,6 +3199,7 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
         if let Some((rel, url)) = native_artifact(lib) {
             if seen.insert(rel.clone()) {
                 native_items.push((url, libraries_dir().join(&rel)));
+                native_names.push(rel);
             }
         }
     }
@@ -2723,10 +3207,14 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
         .into_iter()
         .chain(native_items.into_iter())
         .collect();
+    let all_names: Vec<String> = lib_names.into_iter().chain(native_names).collect();
     let total_libs = all_libs.len();
     let h = handle.clone();
     let n3 = name.to_string();
-    let lib_fails = download_many(all_libs, 8, &(move |d: usize, t: usize| {
+    let h3 = handle.clone();
+    let n3b = name.to_string();
+    let ln = all_names;
+    let lib_fails = download_many_tracked(all_libs, 8, &(move |d: usize, t: usize| {
         if d == t || d % 5 == 0 {
             let pct = 68.0 + 22.0 * (d as f64 / t as f64);
             progress(
@@ -2737,6 +3225,10 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
                 false,
                 None,
             );
+        }
+    }), &(move |i: usize| {
+        if let Some(nm) = ln.get(i) {
+            file_tick(&h3, &n3b, "start", nm, "");
         }
     }));
     let _ = total_libs;
@@ -2751,7 +3243,18 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
             let jar = libraries_dir().join(&rel);
             if jar.exists() {
                 match extract_natives(&jar, &natives_dir) {
-                    Ok(c) => natives_extracted += c,
+                    Ok(c) => {
+                        natives_extracted += c;
+                        if c > 0 {
+                            file_tick(
+                                handle,
+                                name,
+                                "step",
+                                &format!("Unpacked {} native lib(s) from {}", c, rel),
+                                "",
+                            );
+                        }
+                    }
                     Err(e) => eprintln!("[Isolate] natives {}: {}", rel, e),
                 }
             }
@@ -2760,6 +3263,16 @@ fn install_inner(handle: &tauri::AppHandle, name: &str) -> Result<String, String
 
     // ---- 5. finish ------------------------------------------------------
     let fails = asset_fails + lib_fails;
+    file_tick(
+        handle,
+        name,
+        "step",
+        &format!(
+            "Verifying {} assets · {} libraries · {} natives",
+            total_assets, total_libs, natives_extracted
+        ),
+        "",
+    );
     let app = handle.state::<AppState>();
     log_msg(
         &app,
@@ -3093,7 +3606,7 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
         .and_then(|m| m.as_str())
         .unwrap_or("net.minecraft.client.main.Main")
         .to_string();
-    if loader == "fabric" || loader == "quilt" || loader == "forge" {
+    if loader == "fabric" || loader == "quilt" || loader == "forge" || loader == "neoforge" {
         let prof = load_json(&dir.join(format!("{}-profile.json", loader)));
         if let Some(m) = prof.get("mainClass").and_then(|m| m.as_str()) {
             main_class = m.to_string();
@@ -3159,9 +3672,11 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
         jvm_args.push(format!("-Xms{}M", xms));
     }
     jvm_args.extend(extra_jvm);
-    // Windows optimization suite — version-aware GC flags (spec Phase 3).
+    // Version-aware GC flags on every platform (spec Phase 3, once Windows-only).
     // MC 1.20.5+ (Java 21) → Generational ZGC; older → Aikar's G1GC.
-    if cfg!(windows) && !jvm_args.iter().any(|a| a.contains("UseZGC") || a.contains("UseG1GC")) {
+    // Still skipped when the user's own args already pick a collector, so a
+    // hand-tuned profile is never overridden.
+    if !jvm_args.iter().any(|a| a.contains("UseZGC") || a.contains("UseG1GC")) {
         let flags = win_opt::gc_flags_for(&mc);
         for f in flags {
             jvm_args.push(f.to_string());
@@ -3208,7 +3723,7 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
         version_jvm.push("-cp".to_string());
         version_jvm.push(cp.clone());
     }
-    if loader == "fabric" || loader == "quilt" || loader == "forge" {
+    if loader == "fabric" || loader == "quilt" || loader == "forge" || loader == "neoforge" {
         let prof = load_json(&dir.join(format!("{}-profile.json", loader)));
         if let Some(arr) = prof.get("arguments").and_then(|a| a.get("jvm")).and_then(|a| a.as_array()) {
             version_jvm.extend(expand_arg_list(arr, &subs));
@@ -3226,7 +3741,7 @@ async fn launch_game(handle: tauri::AppHandle, name: String) -> Value {
         // and die with MalformedJsonException → instant exit code 1.
         game_args.extend(s.split_whitespace().map(|x| substitute(x, &subs)));
     }
-    if loader == "fabric" || loader == "quilt" || loader == "forge" {
+    if loader == "fabric" || loader == "quilt" || loader == "forge" || loader == "neoforge" {
         let prof = load_json(&dir.join(format!("{}-profile.json", loader)));
         if let Some(s) = prof.get("minecraftArguments").and_then(|a| a.as_str()) {
             // Forge's version JSON carries the *complete* legacy argument
@@ -4250,7 +4765,23 @@ fn install_mod_inner(
     .ok_or("No compatible version of this mod exists for your Minecraft version.")?;
 
     let (filename, url) = modrinth_primary_file(chosen).ok_or("That version has no file.")?;
-    let saved = put_file(&dir, sub, &filename, &url)?;
+    let display = format!(
+        "{} → {}/{}",
+        chosen.get("name").and_then(|v| v.as_str()).unwrap_or(slug),
+        sub,
+        filename
+    );
+    state_tick(app, instance, "start", &display, "");
+    let saved = match put_file(&dir, sub, &filename, &url) {
+        Ok(s) => {
+            state_tick(app, instance, "done", &display, "");
+            s
+        }
+        Err(e) => {
+            state_tick(app, instance, "error", &display, &e);
+            return Err(e);
+        }
+    };
 
     if sub == "mods" {
         let mut m = read_mod_manifest(&dir);
@@ -4334,12 +4865,24 @@ fn install_mod(
     slug: String,
     version_id: String,
 ) -> Value {
+    state_progress(
+        &app,
+        &instance,
+        0,
+        &format!("Installing {}…", slug),
+        false,
+        None,
+    );
     match install_mod_inner(&app, &instance, &slug, &version_id, "mods") {
         Ok(f) => {
             log_msg(&app, &format!("[Mods] Installed {} into {}", f, instance));
+            state_progress(&app, &instance, 100, &format!("Installed {}", f), true, None);
             json!({ "success": true, "file": f })
         }
-        Err(e) => json!({ "error": e }),
+        Err(e) => {
+            state_progress(&app, &instance, 0, &e, true, Some(e.clone()));
+            json!({ "error": e })
+        }
     }
 }
 
@@ -4350,9 +4893,23 @@ fn install_resourcepack(
     slug: String,
     version_id: String,
 ) -> Value {
+    state_progress(
+        &app,
+        &instance,
+        0,
+        &format!("Downloading resource pack {}…", slug),
+        false,
+        None,
+    );
     match install_mod_inner(&app, &instance, &slug, &version_id, "resourcepacks") {
-        Ok(f) => json!({ "success": true, "file": f }),
-        Err(e) => json!({ "error": e }),
+        Ok(f) => {
+            state_progress(&app, &instance, 100, &format!("Installed {}", f), true, None);
+            json!({ "success": true, "file": f })
+        }
+        Err(e) => {
+            state_progress(&app, &instance, 0, &e, true, Some(e.clone()));
+            json!({ "error": e })
+        }
     }
 }
 
@@ -4671,7 +5228,16 @@ fn detect_mod_conflicts(app: tauri::State<AppState>, instance: String) -> Value 
 
 // ---------- .mrpack ----------
 
-fn apply_mrpack(dir: &Path, zip_path: &Path) -> Result<usize, String> {
+/// Apply an `.mrpack`: download everything the index lists, then unpack the
+/// `overrides/` tree on top. `handle`/`instance` are optional so tests can
+/// call it without a running app — when present, every file is reported on
+/// the install bar.
+fn apply_mrpack(
+    handle: Option<&tauri::AppHandle>,
+    instance: &str,
+    dir: &Path,
+    zip_path: &Path,
+) -> Result<usize, String> {
     let f = std::fs::File::open(zip_path).map_err(|e| e.to_string())?;
     let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
 
@@ -4704,8 +5270,67 @@ fn apply_mrpack(dir: &Path, zip_path: &Path) -> Result<usize, String> {
             items.push((url.to_string(), dir.join(rel)));
         }
         let total = items.len();
-        let fails = download_many(items, 6, &|_, _| {});
+        // Human-readable paths (`mods/sodium.jar`) rather than bare URLs.
+        let names: Vec<String> = items
+            .iter()
+            .map(|(_, p)| {
+                p.strip_prefix(dir)
+                    .map(|r| r.to_string_lossy().replace('\\', "/"))
+                    .unwrap_or_else(|_| {
+                        p.file_name()
+                            .map(|n| n.to_string_lossy().to_string())
+                            .unwrap_or_default()
+                    })
+            })
+            .collect();
+        if let Some(h) = handle {
+            progress(
+                h,
+                instance,
+                8,
+                &format!("Downloading {} pack files", total),
+                false,
+                None,
+            );
+            file_tick(
+                h,
+                instance,
+                "step",
+                &format!("Modpack — {} files listed in the index", total),
+                "",
+            );
+        }
+        let fails = download_many_tracked(
+            items,
+            6,
+            &|d: usize, t: usize| {
+                if let Some(h) = handle {
+                    if d == t || d % 5 == 0 {
+                        let pct = 8.0 + 74.0 * (d as f64 / t as f64);
+                        progress(
+                            h,
+                            instance,
+                            pct.round() as u32,
+                            &format!("Downloading pack files {}/{}", d, t),
+                            false,
+                            None,
+                        );
+                    }
+                }
+            },
+            &|i: usize| {
+                if let Some(h) = handle {
+                    if let Some(n) = names.get(i) {
+                        file_tick(h, instance, "start", n, "");
+                    }
+                }
+            },
+        );
         count = total.saturating_sub(fails);
+    }
+
+    if let Some(h) = handle {
+        file_tick(h, instance, "step", "Unpacking overrides…", "");
     }
 
     for i in 0..z.len() {
@@ -4729,6 +5354,16 @@ fn apply_mrpack(dir: &Path, zip_path: &Path) -> Result<usize, String> {
         std::io::copy(&mut e, &mut out).map_err(|e2| e2.to_string())?;
         count += 1;
     }
+    if let Some(h) = handle {
+        progress(
+            h,
+            instance,
+            100,
+            &format!("Modpack ready — {} files", count),
+            true,
+            None,
+        );
+    }
     Ok(count)
 }
 
@@ -4745,22 +5380,54 @@ async fn install_modpack(
     };
     drop(app);
 
-    let staging = match tempfile::tempdir() {
-        Ok(d) => d,
-        Err(e) => return json!({ "error": e.to_string() }),
-    };
-    let pack = staging.path().join("pack.mrpack");
-    if let Err(e) = download_file(&url, &pack) {
-        return json!({ "error": format!("Download failed: {}", e) });
-    }
-    match apply_mrpack(&dir, &pack) {
-        Ok(n) => {
-            let app = handle.state::<AppState>();
-            log_msg(&app, &format!("[Modpack] Applied {} files to {}", n, instance));
-            json!({ "success": true, "files": n })
+    progress(&handle, &instance, 0, "Fetching modpack…", false, None);
+    file_tick(&handle, &instance, "step", "Downloading modpack archive", "");
+    match install_modpack_body(&handle, &instance, &dir, &url) {
+        Ok(v) => v,
+        Err(e) => {
+            file_tick(&handle, &instance, "error", "Modpack install", &e);
+            progress(&handle, &instance, 0, &e, true, Some(e.clone()));
+            json!({ "error": e })
         }
-        Err(e) => json!({ "error": e }),
     }
+}
+
+fn install_modpack_body(
+    handle: &tauri::AppHandle,
+    instance: &str,
+    dir: &Path,
+    url: &str,
+) -> Result<Value, String> {
+    let staging = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let pack = staging.path().join("pack.mrpack");
+    let archive_name = url.rsplit('/').next().unwrap_or("pack.mrpack").to_string();
+    file_tick(handle, instance, "start", &archive_name, "");
+    download_file_progress(url, &pack, |done, total| {
+        if let Some(t) = total {
+            if t > 0 {
+                let pct = ((done as f64 / t as f64) * 8.0).round() as u32;
+                progress(
+                    handle,
+                    instance,
+                    pct,
+                    &format!(
+                        "Fetching modpack — {:.0} / {:.0} MB",
+                        done as f64 / 1_048_576.0,
+                        t as f64 / 1_048_576.0
+                    ),
+                    false,
+                    None,
+                );
+            }
+        }
+    })
+    .map_err(|e| format!("Download failed: {}", e))?;
+    file_tick(handle, instance, "done", &archive_name, "pack downloaded");
+
+    let n = apply_mrpack(Some(handle), instance, dir, &pack)?;
+    let app = handle.state::<AppState>();
+    log_msg(&app, &format!("[Modpack] Applied {} files to {}", n, instance));
+    Ok(json!({ "success": true, "files": n }))
 }
 
 #[tauri::command]
@@ -4770,46 +5437,72 @@ async fn create_instance_from_modpack(
     url: String,
 ) -> Value {
     let clean = sanitize_name(&name);
-    let app = handle.state::<AppState>();
-    let mut list = load_instances_raw(&app);
-    if list
-        .iter()
-        .any(|r| r.get("name").and_then(|n| n.as_str()) == Some(clean.as_str()))
+    // Duplicate-name check happens before any bar appears — nothing to show.
     {
-        return json!({ "error": format!("An instance named '{}' already exists.", clean) });
+        let app = handle.state::<AppState>();
+        if load_instances_raw(&app)
+            .iter()
+            .any(|r| r.get("name").and_then(|n| n.as_str()) == Some(clean.as_str()))
+        {
+            return json!({ "error": format!("An instance named '{}' already exists.", clean) });
+        }
     }
 
-    // Peek at the pack to learn its Minecraft version + loader.
-    let staging = match tempfile::tempdir() {
-        Ok(d) => d,
-        Err(e) => return json!({ "error": e.to_string() }),
-    };
-    let pack = staging.path().join("pack.mrpack");
-    if let Err(e) = download_file(&url, &pack) {
-        return json!({ "error": format!("Download failed: {}", e) });
-    }
-    let (mc, loader, loader_ver) = {
-        let f = match std::fs::File::open(&pack) {
-            Ok(f) => f,
-            Err(e) => return json!({ "error": e.to_string() }),
-        };
-        let mut z = match zip::ZipArchive::new(f) {
-            Ok(z) => z,
-            Err(e) => return json!({ "error": e.to_string() }),
-        };
-        let mut s = String::new();
-        let mut entry = match z.by_name("modrinth.index.json") {
-            Ok(e) => e,
-            Err(_) => return json!({ "error": "Not a valid .mrpack." }),
-        };
-        if let Err(e) = entry.read_to_string(&mut s) {
-            return json!({ "error": e.to_string() });
+    progress(&handle, &clean, 0, "Fetching modpack metadata…", false, None);
+    file_tick(&handle, &clean, "step", "Reading modpack index", "");
+    match create_instance_from_modpack_body(&handle, &clean, &url) {
+        Ok(v) => v,
+        Err(e) => {
+            // Every early return funnels here so the bar can never strand.
+            file_tick(&handle, &clean, "error", "Modpack install", &e);
+            progress(&handle, &clean, 0, &e, true, Some(e.clone()));
+            json!({ "error": e })
         }
+    }
+}
+
+fn create_instance_from_modpack_body(
+    handle: &tauri::AppHandle,
+    clean: &str,
+    url: &str,
+) -> Result<Value, String> {
+    // Peek at the pack to learn its Minecraft version + loader.
+    let staging = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let pack = staging.path().join("pack.mrpack");
+    let archive_name = url.rsplit('/').next().unwrap_or("pack.mrpack").to_string();
+    file_tick(handle, clean, "start", &archive_name, "");
+    download_file_progress(url, &pack, |done, total| {
+        if let Some(t) = total {
+            if t > 0 {
+                let pct = ((done as f64 / t as f64) * 8.0).round() as u32;
+                progress(
+                    handle,
+                    clean,
+                    pct,
+                    &format!(
+                        "Fetching modpack — {:.0} / {:.0} MB",
+                        done as f64 / 1_048_576.0,
+                        t as f64 / 1_048_576.0
+                    ),
+                    false,
+                    None,
+                );
+            }
+        }
+    })
+    .map_err(|e| format!("Download failed: {}", e))?;
+    file_tick(handle, clean, "done", &archive_name, "pack downloaded");
+
+    let (mc, loader, loader_ver) = {
+        let f = std::fs::File::open(&pack).map_err(|e| e.to_string())?;
+        let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
+        let mut s = String::new();
+        let mut entry = z
+            .by_name("modrinth.index.json")
+            .map_err(|_| "Not a valid .mrpack.")?;
+        entry.read_to_string(&mut s).map_err(|e| e.to_string())?;
         drop(entry);
-        let idx: Value = match serde_json::from_str(&s) {
-            Ok(v) => v,
-            Err(e) => return json!({ "error": e.to_string() }),
-        };
+        let idx: Value = serde_json::from_str(&s).map_err(|e| e.to_string())?;
         let deps = idx.get("dependencies").cloned().unwrap_or(json!({}));
         let mc = deps
             .get("minecraft")
@@ -4831,7 +5524,7 @@ async fn create_instance_from_modpack(
     };
 
     if !loader_supports(&loader, &mc) {
-        return json!({ "error": format!("{} modpacks aren't supported by this build yet.", loader) });
+        return Err(format!("{} modpacks aren't supported by this build yet.", loader));
     }
 
     let rec = json!({
@@ -4842,16 +5535,17 @@ async fn create_instance_from_modpack(
         "created": chrono::Local::now().to_rfc3339(),
         "last_played": Value::Null,
     });
-    list.push(rec.clone());
-    save_instances(&app, &list);
-    let dir = instance_dir(&clean);
-    let _ = std::fs::create_dir_all(&dir);
-    drop(app);
-
-    if let Err(e) = apply_mrpack(&dir, &pack) {
-        return json!({ "error": e });
+    {
+        let app = handle.state::<AppState>();
+        let mut list = load_instances_raw(&app);
+        list.push(rec.clone());
+        save_instances(&app, &list);
     }
-    json!({ "success": true, "instance": rec })
+    let dir = instance_dir(clean);
+    let _ = std::fs::create_dir_all(&dir);
+
+    apply_mrpack(Some(handle), clean, &dir, &pack)?;
+    Ok(json!({ "success": true, "instance": rec }))
 }
 
 #[tauri::command]
@@ -5051,15 +5745,69 @@ async fn create_instance_from_template(
     let slugs: Vec<String> = t.mods.split(',').filter(|s| !s.is_empty()).map(|s| s.to_string()).collect();
     let mut installed = 0usize;
     let mut errors: Vec<Value> = Vec::new();
-    for slug in slugs {
+    {
+        let app = handle.state::<AppState>();
+        state_progress(
+            &app,
+            &clean,
+            0,
+            &format!("Modpack {} — {} mods", t.name, slugs.len()),
+            false,
+            None,
+        );
+        state_tick(
+            &app,
+            &clean,
+            "step",
+            &format!("Modpack {} — installing {} mods", t.name, slugs.len()),
+            "",
+        );
+    }
+    for (i, slug) in slugs.iter().enumerate() {
+        {
+            let app = handle.state::<AppState>();
+            let pct = if slugs.is_empty() {
+                50
+            } else {
+                ((i as f64 / slugs.len() as f64) * 92.0) as u32
+            };
+            state_progress(
+                &app,
+                &clean,
+                pct,
+                &format!("Installing {} ({}/{})", slug, i + 1, slugs.len()),
+                false,
+                None,
+            );
+            state_tick(
+                &app,
+                &clean,
+                "step",
+                &format!("[{}/{}] {}", i + 1, slugs.len(), slug),
+                "",
+            );
+        }
         let r = {
             let app = handle.state::<AppState>();
-            install_mod_inner(&app, &clean, &slug, "", "mods")
+            install_mod_inner(&app, &clean, slug, "", "mods")
         };
         match r {
             Ok(_) => installed += 1,
             Err(e) => errors.push(json!({ "slug": slug, "error": e })),
         }
+    }
+    {
+        let app = handle.state::<AppState>();
+        let msg = if errors.is_empty() {
+            format!("Modpack ready — {} mods installed", installed)
+        } else {
+            format!(
+                "Modpack ready — {} installed, {} failed",
+                installed,
+                errors.len()
+            )
+        };
+        state_progress(&app, &clean, 100, &msg, true, None);
     }
     emit(&handle, "template-progress", json!({
         "template_name": t.name,
@@ -5211,6 +5959,29 @@ fn install_perf_mods_impl(
     let mut skipped = 0usize;
     let mut errors: Vec<Value> = Vec::new();
 
+    // One install-bar row for the whole pack (this fn backs the Boost button,
+    // the install_performance_mods command and the AI tool alike).
+    state_progress(
+        app,
+        &instance,
+        0,
+        &format!("Performance pack — {} candidate mods", list.len()),
+        false,
+        None,
+    );
+    state_tick(
+        app,
+        &instance,
+        "step",
+        &format!(
+            "Performance pack — {} candidate mods for {} {}",
+            list.len(),
+            mc_version,
+            loader
+        ),
+        "",
+    );
+
     if loader == "fabric" {
         if mods_dir_has_prefix(&dir.join("mods"), "fabric-api") {
             skipped += 1;
@@ -5231,7 +6002,9 @@ fn install_perf_mods_impl(
         }
     };
 
+    let mut tried = 0usize;
     for (slug, _name) in list {
+        tried += 1;
         // coarse min-version gates, same as Xryloth
         let too_old = (*slug == "badoptimizations" && mc_major_minor < "1.19".to_string())
             || ((*slug == "noisium" || *slug == "nvidium") && mc_major_minor < "1.20".to_string());
@@ -5269,6 +6042,21 @@ fn install_perf_mods_impl(
             skipped += 1;
             continue;
         }
+        state_tick(
+            app,
+            &instance,
+            "step",
+            &format!("[{}/{}] {}", tried, list.len(), slug),
+            "",
+        );
+        state_progress(
+            app,
+            &instance,
+            ((tried as f64 / list.len() as f64) * 92.0) as u32,
+            &format!("Installing {} ({}/{})", slug, tried, list.len()),
+            false,
+            None,
+        );
         match install_mod_inner(app, &instance, slug, "", "mods") {
             Ok(_) => installed += 1,
             Err(_) => {
@@ -5297,6 +6085,7 @@ fn install_perf_mods_impl(
         installed, skipped
     );
     log_msg(app, &format!("[PerfMods] {}", msg));
+    state_progress(app, &instance, 100, &msg, true, None);
     json!({ "success": true, "installed": installed, "skipped": skipped, "errors": errors, "message": msg })
 }
 
@@ -13430,6 +14219,7 @@ pub fn run() {
             let _ = load_instances_raw(&state);
             let _ = load_instance_settings(&state);
             let _ = load_playtimes(&state);
+            *state.app_handle.lock().unwrap() = Some(app.handle().clone());
             log_msg(&state, "[Isolate] Ready.");
             if let Some(w) = app.get_window("main") {
                 let _ = w.set_title("Isolate Client");
@@ -13481,6 +14271,7 @@ pub fn run() {
             create_instance,
             delete_instance,
             rename_instance,
+            duplicate_instance,
             get_instance_settings,
             save_instance_settings,
             open_instance_folder,
@@ -14563,13 +15354,21 @@ mod step6_modprov_tests {
     }
 
     #[test]
-    fn loader_supports_covers_isolate_targets_only() {
+    fn loader_supports_covers_the_catalog() {
         // The two combos IsolateClientMod ships for must be creatable…
         assert!(loader_supports("fabric", "1.21.11"));
         assert!(loader_supports("forge", "1.8.9"));
-        // …and nothing else Forge, ever.
-        assert!(loader_supports("forge", "1.20.2") == false);
-        assert!(loader_supports("forge", "1.8.8") == false);
+        // …and so is every other version: Forge ships a build for (nearly)
+        // every MC release and the installer extraction handles both the old
+        // (≤1.12) and new (1.13+) profile styles.
+        assert!(loader_supports("forge", "1.20.2"));
+        assert!(loader_supports("forge", "1.8.8"));
+        assert!(loader_supports("vanilla", "1.8.9"));
+        assert!(loader_supports("quilt", "1.20.1"));
+        // NeoForge only exists from the 1.20.2 split onward.
+        assert!(loader_supports("neoforge", "1.21.11"));
+        assert!(!loader_supports("neoforge", "1.16.5"));
+        assert!(!loader_supports("nonsense", "1.21.11"));
         // isolate_mod_supports is the stricter, loader+version pairing.
         assert!(isolate_mod_supports("1.21.11", "fabric"));
         assert!(isolate_mod_supports("1.8.9", "forge"));
@@ -14874,5 +15673,154 @@ mod windows_no_console_tests {
                 i + 1
             );
         }
+    }
+}
+
+// ============================================================
+// FILE-LEVEL ACTIVITY LOG
+// ============================================================
+
+#[cfg(test)]
+mod activity_log_tests {
+    use super::*;
+
+    /// Start a record and assert what came back.
+    fn push(
+        tasks: &mut HashMap<String, FileTask>,
+        who: &str,
+        action: &str,
+        file: &str,
+        note: &str,
+        at: Instant,
+    ) -> Option<Value> {
+        rollup_log(tasks, who, action, file, note, at)
+    }
+
+    #[test]
+    fn first_line_ships_immediately_then_throttles() {
+        let t0 = Instant::now();
+        let mut tasks = HashMap::new();
+
+        let first = push(&mut tasks, "inst", "start", "client.jar", "", t0)
+            .expect("the first line of a task must never be throttled");
+        assert_eq!(first["seq"].as_u64(), Some(tasks["inst"].seq));
+        assert_eq!(first["lines"][0], "↓ client.jar");
+        assert_eq!(first["current"], "client.jar");
+
+        // Within the throttle window the map still grows, but nothing is sent.
+        assert!(push(&mut tasks, "inst", "start", "assets/stone.png", "", t0 + Duration::from_millis(40)).is_none());
+        assert_eq!(tasks["inst"].lines.len(), 2, "throttled line must still be recorded");
+
+        // Past the window the whole tail goes out at once.
+        let burst = push(
+            &mut tasks,
+            "inst",
+            "start",
+            "sodium.jar",
+            "",
+            t0 + Duration::from_millis(150),
+        )
+        .expect("past the window a line must ship");
+        let lines = burst["lines"].as_array().unwrap();
+        assert_eq!(lines.len(), 3, "burst must carry the missed lines: {lines:?}");
+        assert_eq!(lines[1], "↓ assets/stone.png");
+        assert_eq!(lines[2], "↓ sodium.jar");
+    }
+
+    #[test]
+    fn terminal_lines_always_ship() {
+        let t0 = Instant::now();
+        let mut tasks = HashMap::new();
+        push(&mut tasks, "inst", "start", "a.jar", "", t0);
+
+        // 1 ms later — deep inside the throttle window — but `done` is final.
+        let end = push(
+            &mut tasks,
+            "inst",
+            "done",
+            "a.jar",
+            "1.21.11 installed",
+            t0 + Duration::from_millis(1),
+        )
+        .expect("a terminal line must never be dropped");
+        assert_eq!(end["lines"][1], "✓ 1.21.11 installed");
+        assert_eq!(end["finished"], true);
+        assert_eq!(end["current"], Value::Null);
+
+        let fail = push(
+            &mut tasks,
+            "inst2",
+            "error",
+            "b.jar",
+            "maven unreachable",
+            t0 + Duration::from_millis(2),
+        )
+        .expect("an error line must never be dropped");
+        assert_eq!(fail["lines"][0], "✕ maven unreachable");
+    }
+
+    #[test]
+    fn tail_is_capped_at_file_log_max() {
+        let t0 = Instant::now();
+        let mut tasks = HashMap::new();
+        for i in 0..(FILE_LOG_MAX + 40) {
+            // One record per 100 ms so every one of them ships.
+            push(
+                &mut tasks,
+                "inst",
+                "start",
+                &format!("file-{i}.jar"),
+                "",
+                t0 + Duration::from_millis(100 * i as u64),
+            );
+        }
+        let t = &tasks["inst"];
+        assert_eq!(t.lines.len(), FILE_LOG_MAX, "log must not grow without bound");
+        assert_eq!(
+            t.lines.back().unwrap(),
+            &format!("↓ file-{}.jar", FILE_LOG_MAX + 39),
+            "the newest line must survive the cap",
+        );
+    }
+
+    #[test]
+    fn a_new_task_gets_a_new_seq_so_the_ui_can_reset() {
+        let t0 = Instant::now();
+        let mut tasks = HashMap::new();
+        let a = push(&mut tasks, "inst", "start", "one.jar", "", t0).unwrap();
+        let b = push(&mut tasks, "inst", "start", "two.jar", "", t0 + Duration::from_millis(200)).unwrap();
+        assert_eq!(a["seq"], b["seq"], "one install keeps one seq");
+
+        tasks.clear();
+        let c = push(&mut tasks, "inst", "start", "one.jar", "", t0 + Duration::from_millis(400)).unwrap();
+        assert_ne!(a["seq"], c["seq"], "a fresh install must change seq");
+    }
+
+    #[test]
+    fn task_map_stays_bounded() {
+        let t0 = Instant::now();
+        let mut tasks = HashMap::new();
+        for i in 0..(FILE_TASK_MAX + 5) {
+            push(
+                &mut tasks,
+                &format!("inst-{i}"),
+                "start",
+                "f.jar",
+                "",
+                t0 + Duration::from_millis(i as u64),
+            );
+        }
+        assert!(tasks.len() <= FILE_TASK_MAX, "map grew to {}", tasks.len());
+        assert!(!tasks.contains_key("inst-0"), "the oldest task must be evicted");
+        assert!(tasks.contains_key(&format!("inst-{}", FILE_TASK_MAX + 4)));
+    }
+
+    #[test]
+    fn blank_instance_and_unknown_action_are_ignored() {
+        let mut tasks = HashMap::new();
+        let t0 = Instant::now();
+        assert!(rollup_log(&mut tasks, "", "start", "x", "", t0).is_none());
+        assert!(rollup_log(&mut tasks, "inst", "wibble", "x", "", t0).is_none());
+        assert!(tasks.is_empty(), "nothing should have been recorded");
     }
 }

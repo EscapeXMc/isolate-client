@@ -2008,16 +2008,152 @@ label.field > span {
   left: 84px;
   right: 0;
   bottom: 0;
-  background: rgba(26,26,26,0.97);
-  border-top: 1px solid rgba(255,255,255,0.2);
-  padding: 12px 24px;
+  background: rgba(20, 20, 24, 0.97);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 12px 20px 14px;
   z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 46vh;
+  overflow-y: auto;
+  box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
 }
 .installbar .row {
   gap: 14px;
 }
-.installbar .bar {
+
+/* ---------- detailed install rows (ib-*) ---------- */
+.ib-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-3);
+  min-width: 0;
+}
+.ib-row.err {
+  border-color: rgba(255, 77, 79, 0.5);
+}
+.ib-row.ok {
+  border-color: rgba(120, 200, 130, 0.35);
+}
+.ib-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+.ib-name {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  flex: none;
+  max-width: 34%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ib-msg {
   flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ib-row.err .ib-msg {
+  color: var(--danger);
+}
+.ib-row.ok .ib-msg {
+  color: #8fd69a;
+}
+.ib-pct {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-2);
+  min-width: 40px;
+  text-align: right;
+}
+.ib-x {
+  flex: none;
+}
+.ib-bar {
+  flex: none;
+  height: 7px;
+}
+.ib-bar > i {
+  transition: width 0.3s ease;
+}
+.ib-row.ok .ib-bar > i {
+  background: linear-gradient(90deg, #6fcf7f, #8fd69a);
+}
+.ib-row.err .ib-bar > i {
+  background: linear-gradient(90deg, #ff4d4f, #ff8a8b);
+}
+
+/* live file log — exact assets / jars / mods in flight */
+.ib-log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  min-width: 0;
+}
+.ib-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(255, 255, 255, 0.5);
+  min-width: 0;
+}
+.ib-line .ib-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ib-line.cur {
+  color: var(--text);
+}
+.ib-line:first-child {
+  color: rgba(255, 255, 255, 0.32);
+}
+.ib-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  animation: ib-pulse 1s ease-in-out infinite;
+}
+@keyframes ib-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ib-dot {
+    animation: none;
+    opacity: 1;
+  }
 }
 /* ---------- logs ---------- */
 .tabs {
@@ -5777,6 +5913,14 @@ select {
 }
 .sx-body:not(.sx-chat-body) {
   overflow-y: auto;
+}
+/* Versions view: lock the shell — the grid is the only scroll container,
+   the header and any side column stay fixed in place. */
+.sx-body.sx-locked {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 .sx-soon {
   grid-row: 1 / -1;
@@ -10406,3 +10550,612 @@ select {
   }
   .wn-shine { display: none; }
 }
+
+
+/* ============================================================
+   FastClient-style VERSIONS page (vf-*) — cover-art grid, floating
+   loader tabs and the right-side create panel. Works on top of the
+   pf-* Profiles styles above (pf-layout / pf-col / pf-detail).
+   ============================================================ */
+.vf-layout {
+  height: 100%;
+}
+.vf-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.vf-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 16px 14px;
+  align-content: start;
+  /* keep the last row clear of the floating tab bar (pb-24) */
+  padding: 2px 2px 96px;
+}
+.vf-card {
+  position: relative;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: var(--cur-hand, pointer);
+  color: inherit;
+  font: inherit;
+}
+.vf-art {
+  aspect-ratio: 140 / 191;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+.vf-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vf-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.vf-card:hover .vf-art {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+.vf-card:focus-visible {
+  outline: none;
+}
+.vf-card:focus-visible .vf-art {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.vf-card.sel .vf-art {
+  border-color: var(--accent);
+}
+.vf-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.vf-card b {
+  display: block;
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vf-card small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vf-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.vf-hint button {
+  background: none;
+  border: 0;
+  color: var(--accent-2);
+  padding: 0;
+  text-decoration: underline;
+  cursor: var(--cur-hand, pointer);
+  font: inherit;
+}
+.vf-more {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: var(--cur-hand, pointer);
+}
+.vf-more:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* ---------- floating pill tab bar ---------- */
+.vf-tabs {
+  position: fixed;
+  bottom: 22px;
+  /* centred over the content area (76px rail on the left) */
+  left: calc(50% + 38px);
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.7), var(--shadow-card);
+  max-width: calc(100vw - 140px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vf-tabs::-webkit-scrollbar {
+  display: none;
+}
+.vf-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: 0;
+  padding: 9px 15px;
+  border-radius: 999px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: var(--cur-hand, pointer);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.vf-tabs button svg {
+  width: 15px;
+  height: 15px;
+}
+.vf-tabs button:hover {
+  color: var(--text);
+}
+.vf-tabs button.on {
+  background: var(--accent-btn);
+  color: var(--text-on-accent);
+}
+
+/* ---------- create panel ---------- */
+.vf-detail {
+  align-self: stretch;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.vf-hero {
+  position: relative;
+  height: 150px;
+  flex: none;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 14px;
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+}
+.vf-hero-art,
+.vf-hero-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vf-hero-art {
+  object-fit: cover;
+}
+.vf-hero-shade {
+  background: linear-gradient(0deg, rgba(16, 16, 19, 0.94), rgba(16, 16, 19, 0.12) 72%);
+}
+.vf-hero-num {
+  position: relative;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  text-shadow: 0 2px 10px #000;
+  max-width: calc(100% - 48px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vf-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: var(--cur-hand, pointer);
+}
+.vf-x:hover {
+  background: rgba(0, 0, 0, 0.7);
+}
+.vf-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-top: -2px;
+}
+.vf-pack {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-3);
+  cursor: var(--cur-hand, pointer);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.vf-pack:hover {
+  border-color: var(--border-strong);
+}
+.vf-pack.on {
+  border-color: rgba(245, 124, 0, 0.6);
+  background: rgba(245, 124, 0, 0.07);
+}
+.vf-pack-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(245, 124, 0, 0.15);
+  color: var(--accent-2);
+  flex: none;
+}
+.vf-pack-meta {
+  flex: 1;
+  min-width: 0;
+}
+.vf-pack-meta b {
+  display: block;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.vf-pack-meta small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 1px;
+  line-height: 1.4;
+}
+.vf-pack-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid var(--border-strong);
+  color: transparent;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.vf-pack.on .vf-pack-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+input.vf-name,
+select.vf-sel {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+select.vf-sel {
+  cursor: var(--cur-hand, pointer);
+}
+input.vf-name:focus,
+select.vf-sel:focus {
+  border-color: var(--accent);
+}
+input.vf-name::placeholder {
+  color: var(--faint);
+}
+select.vf-sel option {
+  background: var(--panel-3);
+  color: var(--text);
+}
+.vf-tags {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: -6px;
+  line-height: 1.5;
+}
+.vf-tags b {
+  color: var(--text);
+  font-weight: 700;
+}
+.vf-err {
+  color: var(--danger);
+  font-size: 12.5px;
+}
+.vf-profs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vf-prof {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-3);
+}
+.vf-prof-meta {
+  min-width: 0;
+}
+.vf-prof-meta b {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vf-prof-meta small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vf-prof-acts {
+  display: flex;
+  gap: 3px;
+  flex: none;
+}
+.vf-prof-acts .pf-act {
+  height: 30px;
+  width: 30px;
+  padding: 0;
+}
+.vf-prog {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 4px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.vf-prog i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+  transition: width 0.22s ease;
+}
+.pf-rename {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--panel-3);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  outline: none;
+}
+@media (max-width: 900px) {
+  .vf-layout {
+    height: auto;
+  }
+  .vf-grid {
+    max-height: 55vh;
+  }
+}
+
+/* Minecraft-style lettering on the version covers */
+.pf-mc {
+  font-family: "Arial Black", Impact, sans-serif;
+  font-weight: 900;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+/* ============================================================
+   Locked Versions shell + FULL-SCREEN version detail (vd-*).
+   The sx-locked body is a flex column: header stays put, the grid
+   (or the detail scroll area) is the only scroller, and the pinned
+   action bar can never clip against the viewport edge.
+   ============================================================ */
+.sx-body.sx-locked > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* .pf-layout defaults to align-items:flex-start — stretch so the
+   column fills the locked height and .vf-grid scrolls internally. */
+.vf-layout {
+  align-items: stretch;
+}
+
+/* ---------- full-screen detail page ---------- */
+.vd-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.vd-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 6px 16px;
+}
+
+/* hero banner */
+.vd-banner {
+  position: relative;
+  flex: none;
+  height: 200px;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+}
+.vd-hero {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vd-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(13, 13, 16, 0.96), rgba(13, 13, 16, 0.08) 74%);
+}
+.vd-banner-txt {
+  position: relative;
+  color: #fff;
+  min-width: 0;
+}
+.vd-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+.vd-banner-txt h2 {
+  margin: 5px 0 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  line-height: 1.1;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+}
+
+/* two breathing-room columns */
+.vd-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-content: start;
+}
+@media (max-width: 1100px) {
+  .vd-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.vd-col {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+
+/* loader chips */
+.vd-loaders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vd-loaders button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-3);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: var(--cur-hand, pointer);
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+.vd-loaders button:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.vd-loaders button.on {
+  border-color: rgba(245, 124, 0, 0.6);
+  background: rgba(245, 124, 0, 0.08);
+  color: var(--text);
+}
+
+/* pinned action bar — outside the scroller, so it never clips */
+.vd-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 6px 4px;
+  border-top: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(16, 16, 19, 0), rgba(16, 16, 19, 0.92) 45%);
+}
+.vd-foot .vf-err {
+  flex: 1;
+  min-width: 0;
+}
+/* detail wrapper inside the locked body: fill the row, stack vertically */
+.vd-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* hmr-liveness probe */
