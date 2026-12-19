@@ -21,6 +21,19 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: Record<string, WhatsNewEntry> = {
+  "3.0.5": {
+    headline: "Here's what changed",
+    added: [
+      "Your Profiles page is rebuilt — search, select and duplicate any profile in one click",
+      "The Versions page now shows real Minecraft cover art with a quick loader picker",
+      "Installing shows exactly what's happening: a live list of every file being downloaded, with a progress bar",
+      "Open any version for a full detail view with its loaders, options and a pinned action bar",
+    ],
+    fixed: [
+      "The install bar no longer covers the loader tabs or the version buttons",
+      "Java, mod packs and performance packs now report progress too — no bar gets stuck halfway",
+    ],
+  },
   "3.0.3": {
     headline: "Here's what changed",
     added: [
