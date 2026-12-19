@@ -10693,7 +10693,9 @@ select {
 /* ---------- floating pill tab bar ---------- */
 .vf-tabs {
   position: fixed;
-  bottom: 22px;
+  /* lift above the install tray while something is installing — the tray
+     publishes its height as --install-h (0px when closed) */
+  bottom: calc(22px + var(--install-h, 0px));
   /* centred over the content area (76px rail on the left) */
   left: calc(50% + 38px);
   transform: translateX(-50%);
@@ -11146,6 +11148,9 @@ select.vf-sel option {
   padding: 13px 6px 4px;
   border-top: 1px solid var(--border);
   background: linear-gradient(180deg, rgba(16, 16, 19, 0), rgba(16, 16, 19, 0.92) 45%);
+  /* pinned bar sits at the viewport bottom — clear the install tray there */
+  margin-bottom: var(--install-h, 0px);
+  transition: margin-bottom 0.18s ease;
 }
 .vd-foot .vf-err {
   flex: 1;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ban, Check, X } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import HeaderBar from "./components/HeaderBar";
@@ -34,6 +34,30 @@ export default function App() {
   const banner = useApp((s) => s.banner);
   const clearBanner = useApp((s) => s.clearBanner);
   const installing = useApp((s) => s.installing);
+
+  // The install tray is a fixed overlay, so publish its height as a CSS
+  // variable. The Versions pill and the version-detail action bar sit on
+  // top of it (`--install-h`) instead of being buried while something
+  // installs — which is exactly when you want to read them.
+  const trayOpen = Object.keys(installing).length > 0;
+  const trayRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = trayRef.current;
+    if (!el) {
+      root.style.setProperty("--install-h", "0px");
+      return;
+    }
+    const sync = () =>
+      root.style.setProperty("--install-h", `${Math.round(el.offsetHeight)}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.setProperty("--install-h", "0px");
+    };
+  }, [trayOpen]);
   const boot = useApp((s) => s.boot);
   const config = useApp((s) => s.config);
   const ban = useApp((s) => s.ban);
@@ -346,7 +370,7 @@ export default function App() {
       <ResizeHandles />
 
       {active.length > 0 && (
-        <div className="installbar" role="status" aria-live="polite">
+        <div ref={trayRef} className="installbar" role="status" aria-live="polite">
           {active.map((p) => {
             const pct = Math.max(0, Math.min(100, Math.round(p.pct)));
             const lines = p.lines ?? [];
