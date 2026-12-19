@@ -3,6 +3,7 @@ import type { KubeProfile } from "./kube/profiles";
 import {
   KubeFilter,
   supportsKubeBackdropFilter,
+  isLowPowerGlassHost,
   kubePropsFromLiquidGlass,
   LIQUID_GLASS_FILTER_ID,
   LIQUID_GLASS_FILTER_LITE_ID,
@@ -146,7 +147,7 @@ export function ThemeProvider({ children, defaultTheme = "dark" }: { children: R
   }, [mode]);
 
   useEffect(() => {
-    const supported = supportsKubeBackdropFilter();
+    const supported = supportsKubeBackdropFilter() && !isLowPowerGlassHost();
     document.documentElement.setAttribute(
       "data-liquid-glass-supported",
       supported ? "true" : "false"
@@ -191,7 +192,11 @@ export function ThemeProvider({ children, defaultTheme = "dark" }: { children: R
 
   const resetLiquidGlass = () => setLiquidGlassState(defaultLiquidGlass);
 
-  const kubeSupported = supportsKubeBackdropFilter();
+  // The SVG displacement pipeline is skipped on Windows WebView2 and
+  // low-spec hosts (ANGLE/DWM readbacks stall the compositor there) —
+  // `.glass-blur*` keeps its plain CSS backdrop-blur from styles.css.
+  const kubeSupported =
+    supportsKubeBackdropFilter() && !isLowPowerGlassHost();
 
   return (
     <ThemeContext.Provider

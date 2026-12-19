@@ -14,6 +14,7 @@ export { generateSpecularTexture } from "./specularTexture";
 export {
   KubeFilter,
   supportsKubeBackdropFilter,
+  isLowPowerGlassHost,
   useKubeFilterId,
   kubePropsFromLiquidGlass,
   LIQUID_GLASS_FILTER_ID,

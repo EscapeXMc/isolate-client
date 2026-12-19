@@ -647,9 +647,17 @@ export default function CabinRoom({
     let raf = 0;
     let last = 0;
     let running = true;
+    // Backgrounded (minimised, or another window focused): an unfocused
+    // launcher otherwise keeps rendering the room at full rate behind
+    // whatever the user is doing — the top idle-GPU cost on Windows.
+    let bg = document.hidden;
     const camTarget = new THREE.Vector3();
 
     const step = (now: number) => {
+      if (bg) {
+        raf = 0; // stop scheduling; resume restarts through start()
+        return;
+      }
       raf = requestAnimationFrame(step);
       if (!running) return;
       const dt = Math.min(0.05, (now - last) / 1000) || 0;
@@ -675,9 +683,7 @@ export default function CabinRoom({
     const io = new IntersectionObserver(
       ([e]) => {
         running = e.isIntersecting;
-        viewers.forEach((v) => {
-          if (!v.disposed) v.renderPaused = !running || reduced;
-        });
+        applyViewerPause();
         if (running && !reduced && !raf) start();
       },
       { threshold: 0.01 },
@@ -685,10 +691,30 @@ export default function CabinRoom({
     io.observe(el);
 
     const start = () => {
-      if (raf) return;
+      if (raf || bg) return;
       last = performance.now();
       raf = requestAnimationFrame(step);
     };
+
+    /* ── background pause: hidden window / focus lost → stop rendering ── */
+    const applyViewerPause = () => {
+      const paused = !running || bg || reduced;
+      viewers.forEach((v) => {
+        if (!v.disposed) v.renderPaused = paused;
+      });
+    };
+    const setBg = (next: boolean) => {
+      if (next === bg) return;
+      bg = next;
+      applyViewerPause();
+      if (!bg && running && !reduced && !raf) start();
+    };
+    const onVisChange = () => setBg(document.hidden || !document.hasFocus());
+    const onWinBlur = () => setBg(true);
+    const onWinFocus = () => setBg(document.hidden);
+    document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("blur", onWinBlur);
+    window.addEventListener("focus", onWinFocus);
 
     layout();
     if (reduced) {
@@ -711,6 +737,9 @@ export default function CabinRoom({
       if (raf) cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVisChange);
+      window.removeEventListener("blur", onWinBlur);
+      window.removeEventListener("focus", onWinFocus);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerenter", onEnter);
       canvas.removeEventListener("pointerleave", onLeave);
