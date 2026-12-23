@@ -485,7 +485,12 @@ fn normalize(raw: &Value) -> Vec<PartnerServer> {
 
 /// Hydrate the session from disk. `legacy_refresh` seeds the file once for
 /// installs that still keep the refresh token in webview localStorage.
-#[tauri::command]
+// Every command here does blocking HTTP (reqwest::blocking, already wrapped
+// in blocking()). As plain sync commands Tauri ran them INLINE on the
+// main/event-loop thread — the 3-10s pollers (wallet token, chat, partners,
+// config/ban/rank, admin) froze the whole webview repeatedly. `(async)`
+// moves them onto the async runtime's threadpool (see lib.rs note).
+#[tauri::command(async)]
 pub fn fb_boot(legacy_refresh: Option<String>) -> FbState {
     let mut s = load_session();
     if s.refresh_token.is_empty() && s.id_token.is_empty() {
@@ -497,27 +502,27 @@ pub fn fb_boot(legacy_refresh: Option<String>) -> FbState {
     state_of(&s)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_has_session() -> bool {
     state_of(&load_session()).has_session
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_email() -> Option<String> {
     state_of(&load_session()).email
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_ensure_token() -> FbState {
     ensure_token()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_sign_in(email: String, password: String) -> Result<FbState, String> {
     auth_endpoint("accounts:signInWithPassword", &email, &password, "Sign-in")
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_sign_up(email: String, password: String) -> Result<FbState, String> {
     auth_endpoint("accounts:signUp", &email, &password, "Sign-up")
 }
@@ -525,7 +530,7 @@ pub fn fb_sign_up(email: String, password: String) -> Result<FbState, String> {
 /// Send Firebase's password-reset email (`accounts:sendOobCode`).
 /// An unknown EMAIL_NOT_FOUND answers like success — we don't leak which
 /// addresses are registered.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_reset_password(email: String) -> Result<(), String> {
     let url = format!("{}/accounts:sendOobCode?key={}", IDP, API_KEY);
     let body = json!({ "requestType": "PASSWORD_RESET", "email": email });
@@ -547,7 +552,7 @@ pub fn fb_reset_password(email: String) -> Result<(), String> {
     Err("Couldn't send the reset email — try again.".into())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_sign_out() -> FbState {
     let _ = fs::remove_file(session_path());
     FbState::empty()
@@ -555,7 +560,7 @@ pub fn fb_sign_out() -> FbState {
 
 // ---- identity --------------------------------------------------------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_is_admin() -> bool {
     let s = load_session();
     if !state_of(&s).has_session {
@@ -593,7 +598,7 @@ fn admin_list_lower(raw: &Value) -> Vec<String> {
 // ---- partners --------------------------------------------------------
 
 /// `null` = unreachable (caller keeps the fallback list).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_fetch_partners() -> Option<Vec<PartnerServer>> {
     match db_get("partnerships") {
         Ok(Value::Null) => Some(Vec::new()),
@@ -603,7 +608,7 @@ pub fn fb_fetch_partners() -> Option<Vec<PartnerServer>> {
 }
 
 /// RTDB keys may not contain # . $ [ ] /
-#[tauri::command]
+#[tauri::command(async)]
 pub fn slug_id(name: String) -> String {
     let lower = name.to_lowercase();
     let mut out = String::new();
@@ -625,7 +630,7 @@ pub fn slug_id(name: String) -> String {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_save_partner(p: PartnerServer) -> Result<(), String> {
     let id = if p.id.is_empty() { p.name.clone() } else { p.id.clone() };
     let key = slug_id(id);
@@ -637,7 +642,7 @@ pub fn fb_save_partner(p: PartnerServer) -> Result<(), String> {
     db_write(&format!("partnerships/{}", key), "PUT", Some(&rest))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_delete_partner(id: String) -> Result<(), String> {
     db_write(&format!("partnerships/{}", slug_id(id)), "DELETE", None)
 }
@@ -645,7 +650,7 @@ pub fn fb_delete_partner(id: String) -> Result<(), String> {
 // ---- admin log -------------------------------------------------------
 
 /// Append one entry to `admin_log` (newest first on read).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_log_admin_action(action: String, target: String, by: String, detail: Option<String>) -> Result<(), String> {
     let at = now_ms();
     let mut entry = json!({ "at": at, "action": action, "target": target, "by": by });
@@ -667,7 +672,7 @@ fn rand_key() -> String {
 }
 
 /// Last 200 admin actions, newest first. Empty list when unreachable.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_fetch_admin_log() -> Vec<AdminLogEntry> {
     let v = match db_get("admin_log") {
         Ok(v) => v,
@@ -689,7 +694,7 @@ pub fn fb_fetch_admin_log() -> Vec<AdminLogEntry> {
 // ---- ranks -----------------------------------------------------------
 
 /// Same slug rule as site/api/verify.js — must stay in sync.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rank_slug(email: String) -> String {
     let lower = email.trim().to_lowercase();
     let mut out = String::new();
@@ -707,7 +712,7 @@ pub fn rank_slug(email: String) -> String {
 }
 
 /// Display label matching site/public/plans data-label values.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rank_label(plan: String) -> String {
     match plan.as_str() {
         "solute-plus" => "Solute+ · ₹191/mo".into(),
@@ -720,7 +725,7 @@ pub fn rank_label(plan: String) -> String {
 
 /// Paid rank written by the website after Razorpay verification.
 /// Public read. `null` = free / no rank / unreachable.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_fetch_rank(email: String) -> Option<Value> {
     if email.is_empty() {
         return None;
@@ -744,7 +749,7 @@ pub fn fb_fetch_rank(email: String) -> Option<Value> {
 // ---- config ----------------------------------------------------------
 
 /// `null` = unreachable; `{}` = no config node.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_fetch_config() -> Option<Value> {
     match db_get("config") {
         Ok(v) => {
@@ -758,7 +763,7 @@ pub fn fb_fetch_config() -> Option<Value> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_save_config(cfg: Value) -> Result<(), String> {
     db_write("config", "PUT", Some(&cfg))
 }
@@ -766,7 +771,7 @@ pub fn fb_save_config(cfg: Value) -> Result<(), String> {
 // ---- users / telemetry ----------------------------------------------
 
 /// `null` = unreachable; `{}` = no users node / wrong shape.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_fetch_users() -> Option<Value> {
     match db_get("users") {
         Ok(v) => {
@@ -782,12 +787,12 @@ pub fn fb_fetch_users() -> Option<Value> {
 
 /// Merge-patch the current device's user row (upsert). PATCH, never PUT —
 /// a replace would wipe sibling keys like ely_account / discord / banned*.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_upsert_user(uid: String, patch: Value) -> Result<(), String> {
     db_write_public(&format!("users/{}", uid), &patch, "PATCH")
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_fetch_user(uid: String) -> Option<Value> {
     match db_get(&format!("users/{}", uid)) {
         Ok(v) if v.is_object() => Some(v),
@@ -798,7 +803,7 @@ pub fn fb_fetch_user(uid: String) -> Option<Value> {
 
 /// Read one chat conversation (`messages/<pairKey>`) — admin moderation only.
 /// `null` = unreachable or empty; `{}` = no messages yet.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_fetch_chat(pair: String) -> Option<Value> {
     // pairKey is `uidA_uidB` — reject anything that could traverse the tree.
     if pair.is_empty() || pair.len() > 160 || pair.contains('/') || pair.contains('.') {
@@ -813,7 +818,7 @@ pub fn fb_fetch_chat(pair: String) -> Option<Value> {
 
 /// Every friendship row (`friendships/<pairKey>`) so the admin panel can find
 /// which conversations a user is actually in, without probing each pair.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_fetch_friendships() -> Option<Value> {
     match db_get("friendships") {
         Ok(v) if v.is_object() => Some(v),
@@ -823,7 +828,7 @@ pub fn fb_fetch_friendships() -> Option<Value> {
 }
 
 /// Permanently delete a user row (telemetry + mirrors + ban record).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_delete_user(uid: String) -> Result<(), String> {
     db_write(&format!("users/{}", uid), "DELETE", None)
 }
@@ -831,19 +836,19 @@ pub fn fb_delete_user(uid: String) -> Result<(), String> {
 // ---- moderation ------------------------------------------------------
 
 /// PATCH — banning must not erase hw/events/ely_account on the user row.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_set_ban(uid: String, patch: Value) -> Result<(), String> {
     db_write(&format!("users/{}", uid), "PATCH", Some(&patch))
 }
 
 // ---- admins list -----------------------------------------------------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_fetch_admin_emails() -> Result<Vec<String>, String> {
     Ok(admin_list(&db_get("admins")?))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_add_admin(email: String) -> Result<(), String> {
     let list = fb_fetch_admin_emails()?;
     let e = email.trim().to_lowercase();
@@ -856,7 +861,7 @@ pub fn fb_add_admin(email: String) -> Result<(), String> {
     db_write("admins", "PUT", Some(&Value::Array(arr)))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_remove_admin(email: String) -> Result<(), String> {
     let list = fb_fetch_admin_emails()?;
     let e = email.trim().to_lowercase();
@@ -870,12 +875,12 @@ pub fn fb_remove_admin(email: String) -> Result<(), String> {
 
 // ---- auth-provider mirrors (public, own device) ----------------------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_mirror_ely(uid: String, data: Value) -> Result<(), String> {
     db_write_public(&format!("users/{}/ely_account", uid), &data, "PUT")
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_mirror_discord(uid: String, data: Value) -> Result<(), String> {
     db_write_public(&format!("users/{}/discord", uid), &data, "PUT")
 }
@@ -884,7 +889,7 @@ pub fn fb_mirror_discord(uid: String, data: Value) -> Result<(), String> {
 
 /// SHA-256 hex of a string (WebCrypto equivalent). Used for the password
 /// hash mirror.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn sha256_hex(input: String) -> String {
     use sha2::{Digest, Sha256};
     let digest = Sha256::digest(input.as_bytes());
@@ -957,7 +962,7 @@ fn mod_session_path(inst: &Path) -> PathBuf {
 /// Adopt the mod's session file when we don't have our own. The file's keys
 /// are matched exactly (rename); anything else is skipped like the mod's
 /// FirebaseAuthSession would ignore it.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_mod_session_adopt() -> Result<FbState, String> {
     let own = load_session();
     if !own.id_token.is_empty() || !own.refresh_token.is_empty() {
@@ -994,7 +999,7 @@ pub fn fb_mod_session_adopt() -> Result<FbState, String> {
 
 /// Write our session into every installed instance's mod config so the game
 /// inherits the launcher sign-in. Best-effort per instance.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_mod_session_publish() -> Result<Value, String> {
     let st = ensure_token();
     let tok = st.token.ok_or("Not signed in.")?;
@@ -1023,7 +1028,7 @@ pub fn fb_mod_session_publish() -> Result<Value, String> {
 
 /// Sign-out completeness: drop the mod's copy of our session too, so a
 /// launcher sign-out can never be resurrected by `fb_mod_session_adopt`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fb_mod_session_clear() -> Result<Value, String> {
     let mut removed = 0;
     for inst in mod_instances() {

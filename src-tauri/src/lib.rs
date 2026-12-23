@@ -1369,7 +1369,7 @@ fn get_supported_loaders() -> Value {
 // COMMANDS — logs
 // ============================================================
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_logs(app: tauri::State<AppState>) -> Value {
     Value::Array(
         app.log_entries
@@ -1387,7 +1387,7 @@ fn clear_logs(app: tauri::State<AppState>) -> Value {
     json!({ "success": true })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_game_output(app: tauri::State<AppState>) -> Value {
     Value::Array(
         app.game_output
@@ -1421,7 +1421,7 @@ fn open_path(path: String) -> Value {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_system_info() -> Value {
     let os = std::env::consts::OS;
     let arch = std::env::consts::ARCH;
@@ -1474,7 +1474,7 @@ fn get_system_info() -> Value {
 }
 
 /// Full PC hardware snapshot for telemetry (admin-visible).
-#[tauri::command]
+#[tauri::command(async)]
 fn get_hardware_info() -> Value {
     let os = std::env::consts::OS.to_string();
     let arch = std::env::consts::ARCH.to_string();
@@ -1666,7 +1666,7 @@ fn get_hardware_info() -> Value {
 // so every REST call goes through here with the user's own token.
 // ============================================================
 
-#[tauri::command]
+#[tauri::command(async)]
 fn discord_api(method: String, path: String, token: String, body: Option<String>) -> Value {
     let url = format!("https://discord.com/api/v10{}", path);
     let m = method.to_uppercase();
@@ -1703,7 +1703,7 @@ fn discord_api(method: String, path: String, token: String, body: Option<String>
 // counts for our invite + a real-time online-member list from
 // the guild widget (right-hub community card).
 // ============================================================
-#[tauri::command]
+#[tauri::command(async)]
 fn discord_invite_info(code: String) -> Value {
     let code = code
         .trim()
@@ -2264,7 +2264,7 @@ fn scan_java(app: &AppState, use_cache: bool) -> Vec<Value> {
     out
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn detect_java(app: tauri::State<AppState>, rescan: bool) -> Value {
     let found = scan_java(&app, !rescan);
     let settings = load_settings(&app);
@@ -4110,7 +4110,7 @@ async fn authenticate_microsoft(handle: tauri::AppHandle) -> Value {
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn poll_microsoft_status(app: tauri::State<AppState>) -> Value {
     let guard = app.ms_auth_result.lock().unwrap();
     if app.ms_auth_polling.load(Ordering::Relaxed) {
@@ -4273,7 +4273,7 @@ fn fetch_authlib_injector_url() -> Option<String> {
     None
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn ensure_authlib_injector(app: tauri::State<AppState>) -> Value {
     let path = authlib_injector_path();
     if path.exists() && payload_ok(&path, &path) {
@@ -4339,7 +4339,7 @@ fn query_param(request: &str, key: &str) -> Option<String> {
 }
 
 /// Step 1: spin up a localhost callback server and open the Ely.by login page.
-#[tauri::command]
+#[tauri::command(async)]
 fn authenticate_elyby(app: tauri::State<AppState>, handle: tauri::AppHandle) -> Value {
     log_msg(&app, "[Auth/Ely.by] Starting OAuth2 flow...");
     *app.elyby_auth_code.lock().unwrap() = None;
@@ -4801,7 +4801,7 @@ fn install_mod_inner(
 
 // ---------- commands ----------
 
-#[tauri::command]
+#[tauri::command(async)]
 fn search_modrinth(
     query: String,
     project_type: String,
@@ -6745,7 +6745,7 @@ fn apply_fps_preset(
 // CRASH LOG ANALYZER
 // ============================================================
 
-#[tauri::command]
+#[tauri::command(async)]
 fn analyze_crash_log(instance: String) -> Value {
     let dir = instance_dir(&instance);
     let mut crash_logs: Vec<(String, PathBuf, u64)> = Vec::new();
@@ -6839,7 +6839,7 @@ fn analyze_crash_log(instance: String) -> Value {
 // PUBLIC IP
 // ============================================================
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_public_ip() -> Value {
     if let Ok(v) = http_get("https://api.ipify.org?format=json") {
         if let Some(ip) = v.get("ip").and_then(|i| i.as_str()) {
@@ -7013,7 +7013,7 @@ fn export_instance_config(
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn import_instance_config(app: tauri::State<AppState>, file_path: String) -> Value {
     let data = match std::fs::read_to_string(&file_path) {
         Ok(d) => d,
@@ -7064,7 +7064,7 @@ fn complete_first_launch(app: tauri::State<AppState>) -> Value {
 // NOTIFICATIONS
 // ============================================================
 
-#[tauri::command]
+#[tauri::command(async)]
 fn show_notification(title: String, body: String) -> Value {
     #[cfg(target_os = "windows")]
     {
@@ -7100,7 +7100,7 @@ fn show_notification(title: String, body: String) -> Value {
     json!({ "success": true })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn play_notification_sound() -> Value {
     // Play the platform event sound without pulling in an audio crate.
     #[cfg(target_os = "linux")]
@@ -7137,7 +7137,7 @@ fn play_notification_sound() -> Value {
 // FILE / DIRECTORY / SYSTEM HELPERS (config editor, tools)
 // ============================================================
 
-#[tauri::command]
+#[tauri::command(async)]
 fn read_file_content(path: String) -> Value {
     match std::fs::read_to_string(&path) {
         Ok(c) => json!({ "content": c }),
@@ -7215,7 +7215,7 @@ fn open_url(url: String) -> Value {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_game_logs(instance: String) -> Value {
     let path = instance_dir(&instance).join("logs").join("latest.log");
     let content = std::fs::read_to_string(&path).unwrap_or_default();
@@ -7429,7 +7429,7 @@ fn rpc_start_ts() -> i64 {
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn init_discord_rpc(app: tauri::State<AppState>, handle: tauri::AppHandle) -> Value {
     // Latch the elapsed timer at launcher start, even though presence itself
     // is only published once a game launches.
@@ -7993,7 +7993,7 @@ fn get_server_versions() -> Value {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_server_builds(mc_version: String) -> Value {
     let url = format!(
         "https://fill.papermc.io/v3/projects/paper/versions/{}/builds",
@@ -8508,7 +8508,7 @@ fn server_mgr_status(app: tauri::State<AppState>, name: String) -> Value {
     json!({ "running": running })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn server_mgr_logs(app: tauri::State<AppState>, name: String) -> Value {
     let name = sanitize_server_name(&name);
     let logs = app.server_logs.lock().unwrap();
@@ -8558,7 +8558,7 @@ fn server_mgr_delete(
 
 // ---- properties ----
 
-#[tauri::command]
+#[tauri::command(async)]
 fn server_mgr_get_properties(name: String) -> Value {
     let name = sanitize_server_name(&name);
     let path = server_dir(&name).join("server.properties");
@@ -8576,7 +8576,7 @@ fn server_mgr_get_properties(name: String) -> Value {
     json!({ "success": true, "properties": Value::Object(map) })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn server_mgr_set_properties(name: String, properties: HashMap<String, String>) -> Value {
     let name = sanitize_server_name(&name);
     let path = server_dir(&name).join("server.properties");
@@ -8784,7 +8784,7 @@ fn server_mgr_files_list(name: String, subpath: String) -> Value {
     json!({ "success": true, "path": subpath, "entries": entries })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn server_mgr_file_read(name: String, path: String) -> Value {
     let name = sanitize_server_name(&name);
     let base = server_dir(&name);
@@ -8987,7 +8987,7 @@ fn server_mgr_file_read_b64(name: String, path: String) -> Value {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn server_mgr_file_download(name: String, path: String) -> Value {
     let name = sanitize_server_name(&name);
     let base = server_dir(&name);
@@ -9383,7 +9383,7 @@ fn server_mgr_clone(
     json!({ "success": true, "server": meta })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn server_mgr_stats(app: tauri::State<AppState>, name: String) -> Value {
     let name = sanitize_server_name(&name);
     let procs = app.server_procs.lock().unwrap();
@@ -9651,7 +9651,7 @@ fn move_into_folder(instance_name: &str, source_path: &str, sub: &str) -> Value 
 }
 
 /// Append a pack to `resourcePacks:[...]` in the instance's options.txt.
-#[tauri::command]
+#[tauri::command(async)]
 fn auto_enable_resourcepack(instance_name: String, filename: String) -> Value {
     let options_path = instance_dir(&instance_name).join("options.txt");
     let mut content = std::fs::read_to_string(&options_path).unwrap_or_default();
@@ -10317,7 +10317,7 @@ fn newest_isolate_jar() -> Option<PathBuf> {
 }
 
 /// The mod's three cosmetic catalogs, parsed: { catalog, elySkins, cosmetica }.
-#[tauri::command]
+#[tauri::command(async)]
 fn mod_cosmetics_catalog() -> Result<Value, String> {
     let jar = newest_isolate_jar()
         .ok_or("The IsolateClient mod isn't installed in any profile yet.")?;
@@ -12226,7 +12226,7 @@ fn image_cache_get(url: String) -> Value {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn image_cache_warm(urls: Vec<String>) -> Value {
     // Pre-download the art shown on the launcher's first screens so opening a
     // page paints instantly from disk.
