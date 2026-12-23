@@ -6485,8 +6485,16 @@ fn read_var_int(data: &[u8], offset: &mut usize) -> Result<u32, String> {
 }
 
 /// Minecraft server-list ping (status protocol).
-#[tauri::command]
+// `async` + `blocking()`: this ping burns up to 3s connect + 3s read + 3s
+// write PER SERVER, and Home/RightHub ping sequentially on mount — as a sync
+// command it froze the main thread (Linux "isn't responding") for as long as
+// the worst server took to time out.
+#[tauri::command(async)]
 fn ping_server(address: String, port: u16) -> Value {
+    blocking(|| ping_server_blocking(address, port))
+}
+
+fn ping_server_blocking(address: String, port: u16) -> Value {
     use std::io::{Read, Write};
     use std::net::TcpStream;
     use std::time::Duration;
