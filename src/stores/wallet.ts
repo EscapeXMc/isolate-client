@@ -59,7 +59,7 @@ export type Purchase = {
   balanceAfter: number;
 };
 
-async function wget<T>(path: string, token: string): Promise<T | null> {
+async function wget<T>(path: string, token: string): Promise<T | null | undefined> {
   // Bounded: a hung RTDB request must never pile up behind the poll timer.
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), 8_000);
@@ -68,10 +68,14 @@ async function wget<T>(path: string, token: string): Promise<T | null> {
       `${RTDB}/${path}.json?auth=${encodeURIComponent(token)}`,
       { signal: ctrl.signal, cache: "no-store" },
     );
-    if (!r.ok) return null;
+    // undefined = the read FAILED (401 / timeout / network). null = the node
+    // is genuinely absent. Callers must never treat them the same — a flaky
+    // read used to look like "no balance" and fired the starter grant over
+    // a real balance.
+    if (!r.ok) return undefined;
     return ((await r.json()) as T) ?? null;
   } catch {
-    return null;
+    return undefined;
   } finally {
     window.clearTimeout(timer);
   }
@@ -211,6 +215,14 @@ export const useWallet = create<WalletState>((set, get) => {
           ? wget<Record<string, Purchase>>(`users/${uid}/purchases`, token)
           : Promise.resolve(null),
       ]);
+
+      // undefined = a read failed (401/timeout/network). Skip the whole
+      // poll: a failed fetch is NOT "node absent" (that used to fire the
+      // starter grant over a real balance) and must never be published
+      // as empty state either.
+      if (coins === undefined || owned === undefined || purchases === undefined) {
+        return;
+      }
 
       // Starter grant — 500 coins, ONLY while the node is absent, once per uid.
       if (coins === null && grantedFor !== uid) {

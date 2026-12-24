@@ -68,14 +68,17 @@ export function normUsername(u: string): string {
   return u.trim().toLowerCase();
 }
 
-async function gget<T>(path: string): Promise<T | null> {
+async function gget<T>(path: string): Promise<T | null | undefined> {
   try {
     const r = await fetch(`${RTDB}/${path}.json`);
-    if (!r.ok) return null;
+    // undefined = the read FAILED (non-OK / network). null = genuinely
+    // absent. Only a true absence may trigger create-on-missing writes —
+    // a flaky read must never stamp createdAt over the real record.
+    if (!r.ok) return undefined;
     const v = (await r.json()) as T;
     return v ?? null;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -198,7 +201,13 @@ export const useChat = create<ChatState>((set, get) => {
       username?: string;
       photo?: string;
     }>(`users/${uid}`);
-    if (!mine) {
+    if (mine === undefined) {
+      // The read failed (401/timeout/network). Fall back to local values
+      // but do NOT PATCH — a flaky read must never rewrite the real row
+      // (it used to stamp createdAt: now over the existing record).
+      mine = { name: emailName, email };
+    } else if (mine === null) {
+      // Genuinely absent — first time this uid chats: create the row.
       mine = { name: emailName, email };
       await wsend("PATCH", `users/${uid}`, token, {
         name: emailName,
