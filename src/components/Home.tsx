@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { useApp } from "../stores/app";
 import { useAccounts } from "../stores/accounts";
 import { api } from "../lib/tauri";
+import { afterPaint } from "../lib/afterPaint";
 import { playInstance, stopGame } from "../lib/actions";
 import { HeadAvatar } from "./Chat";
 import { useChat } from "../stores/chat";
@@ -145,12 +146,17 @@ export default function Home() {
   const [news, setNews] = useState<NewsItem[]>([]);
   useEffect(() => {
     let alive = true;
-    void api
-      .getNewsEnhanced()
-      .then((list) => {
-        if (alive && Array.isArray(list)) setNews(list.slice(0, 3));
-      })
-      .catch(() => {});
+    // Deferred: this hits the network (and its banner image decodes) during
+    // first paint otherwise. Local art paints first, news fills in after.
+    void afterPaint().then(() => {
+      if (!alive) return;
+      void api
+        .getNewsEnhanced()
+        .then((list) => {
+          if (alive && Array.isArray(list)) setNews(list.slice(0, 3));
+        })
+        .catch(() => {});
+    });
     return () => {
       alive = false;
     };
@@ -162,6 +168,10 @@ export default function Home() {
   useEffect(() => {
     let alive = true;
     void (async () => {
+      // Deferred: the ping pass below does real network I/O (3s timeouts per
+      // server) while Home is still painting otherwise.
+      await afterPaint();
+      if (!alive) return;
       try {
         const list = await api.getServers();
         if (!alive) return;

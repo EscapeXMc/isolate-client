@@ -104,6 +104,27 @@ const emptySettings: Settings = {
 let msTimer: number | null = null;
 let partnersTimer: number | null = null;
 let configTimer: number | null = null;
+
+// Resolves once the UI has had real frames to paint. rAF never fires while the
+// window is hidden, so a timer guarantees the deferred work still runs then.
+function afterFirstPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    };
+    const fallback = window.setTimeout(done, 2000);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        window.clearTimeout(fallback);
+        window.setTimeout(done, 300);
+      }),
+    );
+  });
+}
 function stopMsTimer() {
   if (msTimer !== null) {
     window.clearInterval(msTimer);
@@ -216,26 +237,31 @@ export const useApp = create<AppStore>((set, get) => ({
         booted: true,
       });
       void get().refreshBackground();
-      // Rich Presence starts with the launcher (backend no-ops when disabled).
-      void api.discordInit().catch(() => undefined);
-      // Partnerships: first fetch now, then live updates every 10s.
-      void get().refreshPartners();
-      if (partnersTimer === null) {
-        partnersTimer = window.setInterval(() => void get().refreshPartners(), 10_000);
-      }
-      // Telemetry: hardware + identity → Firebase (admin-visible).
-      void sendTelemetry({ kind: "boot" });
-      // Remote launcher config + ban + rank check: now, then every minute.
-      void get().refreshConfig();
-      void get().refreshBan();
-      void get().refreshRank();
-      if (configTimer === null) {
-        configTimer = window.setInterval(() => {
-          void get().refreshConfig();
-          void get().refreshBan();
-          void get().refreshRank();
-        }, 60_000);
-      }
+      // Everything below is outbound network work. Firing it the instant
+      // `booted` flips makes Home's first frames race 7 concurrent requests.
+      // Wait for real frames first, then start them.
+      void afterFirstPaint().then(() => {
+        // Rich Presence starts with the launcher (backend no-ops when disabled).
+        void api.discordInit().catch(() => undefined);
+        // Partnerships: first fetch now, then live updates every 10s.
+        void get().refreshPartners();
+        if (partnersTimer === null) {
+          partnersTimer = window.setInterval(() => void get().refreshPartners(), 10_000);
+        }
+        // Telemetry: hardware + identity → Firebase (admin-visible).
+        void sendTelemetry({ kind: "boot" });
+        // Remote launcher config + ban + rank check: now, then every minute.
+        void get().refreshConfig();
+        void get().refreshBan();
+        void get().refreshRank();
+        if (configTimer === null) {
+          configTimer = window.setInterval(() => {
+            void get().refreshConfig();
+            void get().refreshBan();
+            void get().refreshRank();
+          }, 60_000);
+        }
+      });
     } catch (e) {
       console.error("boot failed", e);
       set({ booted: true });
