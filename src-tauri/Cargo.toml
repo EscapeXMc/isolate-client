@@ -1,6 +1,6 @@
 [package]
 name = "isolate-client"
-version = "3.0.6"
+version = "3.0.7"
 description = "Isolate Client — a lean Minecraft launcher"
 authors = ["Isolate"]
 edition = "2021"

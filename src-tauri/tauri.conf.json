@@ -9,7 +9,7 @@
   },
   "package": {
     "productName": "Isolate Client",
-    "version": "3.0.6"
+    "version": "3.0.7"
   },
   "tauri": {
     "allowlist": {
